@@ -46,7 +46,7 @@ def embedding_server(workspace):
     import yaml
     profile = {'active': {'llm': 'local_llm', 'embedding': 'local_embedding'},
                'llm': {'model': 'mock-llm', 'base_url': 'http://127.0.0.1:1/v1'},
-               'embedding': {'model': 'mock-A', 'base_url': f'http://127.0.0.1:{server.server_port}/v1',
+               'embedding': {'model': 'bge-m3', 'revision': 'fixture-A', 'base_url': f'http://127.0.0.1:{server.server_port}/v1',
                              'endpoint': f'http://127.0.0.1:{server.server_port}/v1/embeddings',
                              'batch_size': 2, 'workers': 1, 'retry_attempts': 0, 'dimensions': 4}}
     folder = workspace / 'configs/theraskill'; folder.mkdir(parents=True)
@@ -63,15 +63,15 @@ def test_lexical_portable_and_policy_filtered(workspace):
     planned = plan_index(source)
     assert planned['counts']['total'] == 7 and planned['counts']['eligible'] == 6
     assert planned['network_requests_made'] == 0
-    first = workspace / 'first'; built = build_index(source, first)
+    first = workspace / 'first'; built = build_index(source, first, mode='lexical')
     assert built['counts']['excluded'] == 1
     moved = workspace / 'elsewhere'; shutil.move(first, moved)
     assert verify_index(moved)['status'] == 'complete'
     assert search_index(moved, 'uncertainty')[0]['release_unit_id'] == 'style_response_en'
     assert not search_index(moved, 'forbiddenphrase')
     with pytest.raises(ValueError, match='immutable'):
-        build_index(source, moved)
-    assert build_index(source, moved, resume=True)['index_id'] == built['index_id']
+        build_index(source, moved, mode='lexical')
+    assert build_index(source, moved, mode='lexical', resume=True)['index_id'] == built['index_id']
 
 
 def test_build_reports_source_byte_progress(workspace):
@@ -90,7 +90,8 @@ def test_verify_and_activate_report_real_progress(workspace):
     checks = [event for event in events if event['stage'] == 'verifying']
     assert checks[0]['bytes'] == 0
     assert checks[-1]['bytes'] == checks[-1]['total_bytes'] > 0
-    assert events[-1] == {'stage': 'checking_databases', 'completed': 3, 'total': 3}
+    assert {'stage': 'checking_databases', 'completed': 3, 'total': 3} in events
+    assert events[-1]['stage'] == 'checking_vectors'
     events.clear()
     resources.activate_index('progress-demo', progress=events.append)
     assert any(event['stage'] == 'verifying' for event in events)
@@ -100,8 +101,12 @@ def test_verify_and_activate_report_real_progress(workspace):
 def test_custom_mapping_and_phase6(workspace):
     source = workspace / 'custom.jsonl'
     source.write_text(json.dumps({'key': 'x', 'body': {'text': 'evidence quote'}, 'review_status': 'approved', 'retrieval_policy': {'retrieval_eligible': True}})+'\n')
-    build_index(source, workspace / 'custom', mapping={'id': 'key', 'text': 'body.text'})
-    assert search_index(workspace / 'custom', 'quote')
+    manifest = build_index(source, workspace / 'custom', mapping={'id': 'key', 'text': 'body.text'})
+    assert manifest['input']['mode'] == 'hybrid' and manifest['counts']['vectors'] == 0
+    from theraskill_agent.indexing.builder import retrieve_index
+    result = retrieve_index(workspace / 'custom', 'quote')
+    assert result['retrieval_mode'] == 'lexical'
+    assert [hit['release_unit_id'] for hit in result['matches']] == ['x']
     source.write_text(json.dumps({'release_unit_id': 'phase6', 'content': {'canonical_label': 'test', 'summary': 'traceable evidence'}, 'dedup_family': 'therapy_process', 'retrieval_policy': {'retrieval_eligible': True, 'embedding_eligible': False}})+'\n')
     assert build_index(source, workspace / 'phase6')['counts']['indexed'] == 1
 
@@ -137,11 +142,11 @@ def test_hybrid_resume_and_model_compatibility(workspace, embedding_server):
     assert sum(len(c['input']) for c in embedding_server) == 2
     with pytest.raises(ValueError, match='same input'):
         (workspace / 'configs/theraskill/providers.yaml').write_text(
-            (workspace / 'configs/theraskill/providers.yaml').read_text().replace('mock-A', 'mock-B').replace('dimensions: 4', 'dimensions: 6')
+            (workspace / 'configs/theraskill/providers.yaml').read_text().replace('fixture-A', 'fixture-B').replace('dimensions: 4', 'dimensions: 6')
         )
         build_index(DEMO, output, mode='hybrid', resume=True)
     (workspace / 'configs/theraskill/providers.yaml').write_text(
-        (workspace / 'configs/theraskill/providers.yaml').read_text().replace('mock-B', 'mock-A').replace('dimensions: 6', 'dimensions: 4')
+        (workspace / 'configs/theraskill/providers.yaml').read_text().replace('fixture-B', 'fixture-A').replace('dimensions: 6', 'dimensions: 4')
     )
     built = build_index(DEMO, output, mode='hybrid', resume=True)
     assert sum(len(c['input']) for c in embedding_server) == 6
@@ -152,7 +157,7 @@ def test_hybrid_resume_and_model_compatibility(workspace, embedding_server):
     assert len(filtered) == 1 and filtered[0]['primary_language'] == 'zh'
     before = len(embedding_server)
     (workspace / 'configs/theraskill/providers.yaml').write_text(
-        (workspace / 'configs/theraskill/providers.yaml').read_text().replace('mock-A', 'mock-B').replace('dimensions: 4', 'dimensions: 6')
+        (workspace / 'configs/theraskill/providers.yaml').read_text().replace('fixture-A', 'fixture-B').replace('dimensions: 4', 'dimensions: 6')
     )
     with pytest.raises(ValueError, match='differs'): search_index(output, 'evidence')
     assert len(embedding_server) == before
@@ -361,7 +366,7 @@ def test_resource_job_explains_storage_failure(workspace, monkeypatch, failure, 
 def test_managed_tools_do_not_require_a_legacy_release(workspace):
     from plugins.theraskill.tools import _handle_context, _handle_knowledge_search, _handle_resources
     output = resources.index_path('managed')
-    build_index(DEMO, output)
+    build_index(DEMO, output, mode='lexical')
     resources.activate_index('managed')
     assert _handle_context({})['ok']
     response = _handle_knowledge_search({'query': 'uncertainty'})

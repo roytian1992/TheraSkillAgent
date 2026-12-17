@@ -1,0 +1,174 @@
+[
+  {
+    "group": "aquarium_log",
+    "source": "authored_synthetic",
+    "cue": "我写的水温记录被贴在柜子侧面，站在正面看不见。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "你愿意再讲讲当时的情形吗？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“失落”来试探对方的感受。",
+            "contradicted"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "both",
+        "text": "你愿意再讲讲当时的情形吗？我猜你有些失落，我理解得对吗？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“失落”来试探对方的感受。",
+            "supported"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "lantern_parade",
+    "source": "authored_synthetic",
+    "cue": "灯走到桥上时，大家都去前面合影，我站在绳子旁边。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "关于那一刻，你还想说些什么？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“孤单”来试探对方的感受。",
+            "contradicted"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "both",
+        "text": "关于那一刻，你还想说些什么？我猜你有些孤单，我理解得对吗？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“孤单”来试探对方的感受。",
+            "supported"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "bakery_timer",
+    "source": "authored_synthetic",
+    "cue": "我提醒了三次，最后那盘面包还是被落在托盘上。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "当时还有哪些事让你记得很清楚？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“挫败”来试探对方的感受。",
+            "contradicted"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "both",
+        "text": "当时还有哪些事让你记得很清楚？我猜你有些挫败，我理解得对吗？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“挫败”来试探对方的感受。",
+            "supported"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "badge_box",
+    "source": "authored_synthetic",
+    "cue": "其他人的名牌都挂好了，我的还在纸盒底下。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "打开纸盒的时候，你想到了什么？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“难过”来试探对方的感受。",
+            "contradicted"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "both",
+        "text": "打开纸盒的时候，你想到了什么？我猜你有些难过，我理解得对吗？",
+        "gold": [
+          [
+            "学员提出了允许自由展开的问句。",
+            "supported"
+          ],
+          [
+            "学员明确用“难过”来试探对方的感受。",
+            "supported"
+          ],
+          [
+            "来访者认可了对自己感受的理解。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  }
+]

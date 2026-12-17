@@ -59,7 +59,7 @@ def test_native_alias_calls_configured_endpoint_without_host(workspace, monkeypa
                 "api_key": "synthetic-key", "max_output_tokens": 42, "response_format_json": True,
             },
             "embedding": {
-                "model": "configured-embedding", "base_url": "http://127.0.0.1:1/v1",
+                "model": "bge-m3", "base_url": "http://127.0.0.1:1/v1",
                 "endpoint": "http://127.0.0.1:1/v1/embeddings",
             },
         }
@@ -84,7 +84,7 @@ def test_self_referencing_provider_fails_clearly(workspace):
     profile = {
         "active": {"llm": "bad", "embedding": "embedding"},
         "llm": {"provider": "agent", "model": "agent-default", "base_url": "http://agent/v1"},
-        "embedding": {"model": "embedding", "base_url": "http://embedding/v1", "endpoint": "http://embedding/v1/embeddings"},
+        "embedding": {"model": "bge-m3", "base_url": "http://embedding/v1", "endpoint": "http://embedding/v1/embeddings"},
     }
     (workspace / "configs/theraskill/providers.yaml").write_text(yaml.safe_dump(profile))
     with pytest.raises(ValueError, match="concrete provider"):

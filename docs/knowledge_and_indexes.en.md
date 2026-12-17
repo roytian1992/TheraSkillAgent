@@ -12,7 +12,7 @@ an index does not approve candidates. Custom field paths can be supplied through
 
 ```bash
 theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v2
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v2 --mode hybrid
 theraskill-agent index verify --index demo-v2
 theraskill-agent index search --index demo-v2 --query uncertainty
 theraskill-agent knowledge activate --index demo-v2
@@ -20,16 +20,17 @@ theraskill-agent knowledge activate --index demo-v2
 
 The included bilingual demo contains six self-authored synthetic records. Full
 knowledge and simulation resources are distributed separately; there is currently
-no public download URL. Default indexes live in `data/theraskill/indexes/<id>/`.
-Lexical builds include the main FTS, a compact English FTS partition, metadata,
-and compact-label SQLite files. The English partition keeps language-scoped
-queries away from the full mixed-language corpus; older indexes can still run
-without it, with higher latency. Lexical builds require neither model requests
-nor NumPy/FAISS.
+no public download URL. New indexes default to hybrid retrieval with BGE-M3 and
+live in `data/theraskill/indexes/<id>/`. They include the main FTS, a compact
+English FTS partition, metadata, compact-label SQLite files and vectors. The
+English partition keeps language-scoped queries away from the full
+mixed-language corpus; older indexes can still run without it, with higher
+latency. Explicit `--mode lexical` builds a sparse-only index for diagnostics or
+compatibility.
 
-For hybrid indexes, install `pip install -e '.[retrieval]'` and add `--mode hybrid`
-to plan/build. The embedding model, URL and key come from the independent
-`embedding` block in `configs/theraskill/providers.yaml`. Model weights are not
+Hybrid indexes require `pip install -e '.[retrieval]'`. The embedding model, URL
+and key come from the independent `embedding` block in
+`configs/theraskill/providers.yaml`, which only accepts `bge-m3`. Model weights are not
 bundled. Planning estimates requests without making them; building calls the
 embedding service. Model identity and dimensions must match at query time.
 

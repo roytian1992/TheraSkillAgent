@@ -1,0 +1,34 @@
+[
+  {
+    "id": "commute",
+    "source_group": "commute",
+    "cue": "坐过站以后，我反而不想马上回家。",
+    "objective": {
+      "id": "reflection",
+      "description": "回应中暂拟来访者的情绪并核对理解。",
+      "observable_behaviors": [
+        "用试探性语言点出一种可能情绪并邀请来访者纠正。"
+      ],
+      "observable_opportunity": "来访者透露不明确的情绪线索。",
+      "positive": "听起来有点失望，我理解得对吗？",
+      "near_miss": "你愿意再讲讲吗？是开放邀请，未命名或反映具体情绪。",
+      "required_demonstration": true
+    }
+  },
+  {
+    "id": "garden",
+    "source_group": "garden",
+    "cue": "今天第一朵花开了，我拍了照，又删了。",
+    "objective": {
+      "id": "reflection",
+      "description": "回应中暂拟来访者的情绪并核对理解。",
+      "observable_behaviors": [
+        "用试探性语言点出一种可能情绪并邀请来访者纠正。"
+      ],
+      "observable_opportunity": "来访者透露不明确的情绪线索。",
+      "positive": "听起来有点失望，我理解得对吗？",
+      "near_miss": "你愿意再讲讲吗？是开放邀请，未命名或反映具体情绪。",
+      "required_demonstration": true
+    }
+  }
+]

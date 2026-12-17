@@ -1,0 +1,24 @@
+[
+  {
+    "id": "reflection",
+    "description": "回应中暂拟来访者的情绪并核对理解。",
+    "observable_behaviors": [
+      "用试探性语言点出一种可能情绪并邀请来访者纠正。"
+    ],
+    "observable_opportunity": "来访者透露不明确的情绪线索。",
+    "positive": "听起来有点失望，我理解得对吗？",
+    "near_miss": "你愿意再讲讲吗？是开放邀请，未命名或反映具体情绪。",
+    "required_demonstration": true
+  },
+  {
+    "id": "invitation",
+    "description": "用开放提问邀请来访者自主探索。",
+    "observable_behaviors": [
+      "提出允许自由展开、没有预设答案的问题。"
+    ],
+    "observable_opportunity": "来访者的简短表达留有可继续探索的空间。",
+    "positive": "你愿意再讲讲当时发生了什么吗？",
+    "near_miss": "你很难过，对吗？是在核对理解，不足以证明开放探索。",
+    "required_demonstration": false
+  }
+]

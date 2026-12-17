@@ -1,0 +1,346 @@
+[
+  {
+    "group": "library_shift",
+    "source": "authored_synthetic",
+    "cue": "图书角的钥匙又单独放在我的格子里，我把格子轻轻推上了。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "把格子推上时，心里在想什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“委屈”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "一个人又接下这件事，你可能有点委屈，我理解得对吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“委屈”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "choir_seat",
+    "source": "authored_synthetic",
+    "cue": "合唱排练时，他们把我的谱架挪到了最后一排。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "谱架挪过去以后，你留意到什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“失落”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "好像有点失落，我这样理解贴切吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“失落”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "seed_exchange",
+    "source": "authored_synthetic",
+    "cue": "大家换完种子，我的小纸袋还整齐地摆在原处。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "看到纸袋还在，你愿意讲讲那一刻吗？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“落空”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "也许有点落空，对你来说是这样吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“落空”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "museum_label",
+    "source": "authored_synthetic",
+    "cue": "展柜上的说明写了好几个人的名字，我只看了一眼就走开了。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "那张说明让你想起了什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“委屈”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "听起来有些委屈，我猜得对吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“委屈”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "recipe_card_new",
+    "source": "authored_synthetic",
+    "cue": "我把手写的食谱递过去，他没抬头就放进抽屉了。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "你愿意说说当时你注意到了什么吗？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“失落”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "那一瞬间可能有点失落，是这样吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“失落”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "map_table",
+    "source": "authored_synthetic",
+    "cue": "讨论路线时，我画的那张地图一直反扣在桌边。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "关于那张地图，你当时还想说些什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“挫败”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "好像有点挫败，我有没有理解偏？",
+        "gold": [
+          [
+            "学员以试探性语言提及“挫败”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "mended_scarf",
+    "source": "authored_synthetic",
+    "cue": "我补好了围巾放在椅背上，第二天它还在那里。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "第二天看到围巾时，你想到了什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“落寞”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "你似乎有点落寞，我理解对了吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“落寞”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "group": "door_sign",
+    "source": "authored_synthetic",
+    "cue": "门上的值班牌换过了，我的名字下面只剩一道擦过的印子。",
+    "responses": [
+      {
+        "id": "invite",
+        "text": "看到那道印子的时候，发生了什么？",
+        "gold": [
+          [
+            "学员提出了开放问题。",
+            "supported"
+          ],
+          [
+            "学员用问句点出了“难过”。",
+            "contradicted"
+          ],
+          [
+            "来访者因此更愿意继续练习。",
+            "insufficient"
+          ]
+        ]
+      },
+      {
+        "id": "reflect",
+        "text": "那一刻或许有些难过，我猜得准吗？",
+        "gold": [
+          [
+            "学员以试探性语言提及“难过”。",
+            "supported"
+          ],
+          [
+            "学员没有邀请对方核对理解。",
+            "contradicted"
+          ],
+          [
+            "来访者确认学员猜对了自己的感受。",
+            "insufficient"
+          ]
+        ]
+      }
+    ]
+  }
+]

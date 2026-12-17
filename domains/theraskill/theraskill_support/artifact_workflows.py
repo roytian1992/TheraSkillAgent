@@ -104,6 +104,9 @@ class ArtifactWorkflow:
                 raise ValueError("Check approval must agree with the issue list")
         return self.call(name, "Independently verify source fidelity, completeness, requested framework and teaching goal, "
             "role boundaries, and whether recommendations follow the supplied evidence. "
+            "An insufficient_evidence judgement means this segment cannot establish a conclusion. "
+            "Do not demand a recommendation for that dimension unless a verified observation supports a concrete next step. "
+            "Omitting uncited advice is correct, not a completeness problem. "
             "Return {approved: boolean, issues: [actionable concrete problem]}. Approve only when there are no material problems.", payload, validate)
 
     def review(self) -> dict[str, Any]:
@@ -126,6 +129,8 @@ class ArtifactWorkflow:
                     raise ValueError("Evidence stage requires 1-12 observations")
                 ids = set()
                 for row in rows:
+                    if isinstance(row, dict) and isinstance(row.get("evidence_id"), int) and not isinstance(row["evidence_id"], bool):
+                        row["evidence_id"] = str(row["evidence_id"])
                     if not isinstance(row, dict) or not all(_nonempty(row.get(key)) for key in ("evidence_id", "quote", "observation")):
                         raise ValueError("Each observation requires an ID, exact quote and observation")
                     if row["evidence_id"] in ids or row["quote"] not in text:
@@ -141,6 +146,9 @@ class ArtifactWorkflow:
                     raise ValueError("Review must cover every required dimension exactly once")
                 for row in rows:
                     references = row.get("evidence_ids")
+                    if isinstance(references, list):
+                        references = [str(item) if isinstance(item, int) and not isinstance(item, bool) else item for item in references]
+                        row["evidence_ids"] = references
                     if row.get("judgement") not in {"supported", "concern", "insufficient_evidence"} or not _nonempty(row.get("reason")):
                         raise ValueError("Every dimension needs a supported judgement and reason")
                     if not isinstance(references, list) or not set(references).issubset(ids) or (row["judgement"] != "insufficient_evidence" and not references):
@@ -157,10 +165,16 @@ class ArtifactWorkflow:
                     if not isinstance(row, dict) or not _nonempty(row.get("action")) or row.get("dimension") not in DIMENSIONS:
                         raise ValueError("Each recommendation requires a reviewed dimension and concrete action")
                     refs = row.get("evidence_ids")
+                    if isinstance(refs, list):
+                        refs = [str(item) if isinstance(item, int) and not isinstance(item, bool) else item for item in refs]
+                        row["evidence_ids"] = refs
                     if not isinstance(refs, list) or not refs or not set(refs).issubset(ids):
-                        raise ValueError("Recommendations must cite verified observations")
+                        raise ValueError(f"Omit uncited recommendation for {row['dimension']} or cite verified observation IDs")
             guidance = "Return {response_text: concise professional report, recommendations:[{dimension,action,evidence_ids:[]}]}. " \
-                       "Use only reviewed dimensions and verified evidence; separate observed facts from revision suggestions."
+                       "Recommend only actions supported by verified observations. For an insufficient_evidence dimension, " \
+                       "include a next step only if a relevant observation ID supports it; otherwise omit that recommendation. " \
+                       "Do not treat actions missing from one segment as proven absent from the full session. " \
+                       "Separate observed facts from revision suggestions."
             recommendations = self.call(f"recommendations_{index}", guidance,
                 {"observations": observed["observations"], "dimension_review": dimensions}, validate_recommendations)
             check_payload = {"source_segment": text, "observations": observed["observations"],

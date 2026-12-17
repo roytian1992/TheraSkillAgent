@@ -59,7 +59,7 @@ export default function SetupChecklist({ locale }: { locale: 'zh' | 'en' }) {
         <article>
           <h3>{t('模拟情景', 'Simulation scenarios')}</h3>
           <p>{data.simulation.ready ? t('素材已就绪', 'Resources are ready') : t('尚未安装情景素材', 'Scenario resources are missing')}</p>
-          {!data.simulation.ready && <a href="/?workspace=knowledge">{t('安装资源包', 'Install a resource package')}</a>}
+           {!data.simulation.ready && <a href="/?workspace=knowledge">{t('添加知识或场景资源', 'Add knowledge or simulation resources')}</a>}
           <p>{data.skills.filter(skill => skill.ready).length}/{data.skills.length} {t('项技能可用', 'skills available')}</p>
         </article>
       </div>

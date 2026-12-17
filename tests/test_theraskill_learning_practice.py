@@ -465,3 +465,95 @@ def test_production_signature_missing_provider_or_invalid_index_is_safe_unavaila
     assert signature['status'] == 'unavailable'
     assert 'secret-credential' not in json.dumps(signature)
     assert 'private-url.example' not in json.dumps(signature)
+
+
+def test_saved_feedback_corrections_and_rewrites_survive_version_changes(setup):
+    service, learning, judge, views = setup
+    evidence = [{"turn_id": "learner-1", "quote": "It sounds lonely."}]
+    finding = {"objective_id": "empathy", "rationale": "original interpretation", "transcript_evidence": evidence,
+               "knowledge_evidence": [{"unit_id": "k", "quote": "original passage"}],
+               "behaviors": [{"behavior_id": "b1", "rationale": "invites elaboration", "transcript_evidence": evidence}]}
+    judge.evaluate = lambda **kwargs: {"status": "complete", "assessment_kind": "formative", "objectives": [finding],
+                                       "references": [{"unit_id": "k", "text": "original passage"}]}
+    attempt = learning.link("assignment", "s")
+    job = finished(service, service.judge_attempt(attempt["id"], "en")["job_id"])
+    base = "/learning/judge-jobs/" + job["job_id"]
+    app = FastAPI()
+    def role(x_role: str = Header(default="human_therapist")):
+        return ActorRole(x_role)
+    app.include_router(create_practice_router(service, role))
+    target = {"objective_id": "empathy", "behavior_id": "b1"}
+    correction = dict(target, decision="revise", reason="This is an invitation to elaborate", reviewer="Teacher", request_id="c1",
+                      independent_judgment="Mira already expressed a choice.", near_neighbour="Keep an invitation when the request is unclear.")
+    with TestClient(app) as api:
+        assert api.post(base + "/corrections", json=correction).status_code == 403
+        revised = api.post(base + "/corrections", json=correction, headers={"X-Role":"instructor"}).json()
+        assert revised["evidence"]["transcript_evidence"] == evidence
+        from domains.theraskill.theraskill_simulation.correction_export import export_corrections
+        from domains.theraskill.theraskill_simulation.feedback_evolution import examples_from_corrections
+        stored_job = service.jobs.get(job["job_id"])
+        permit = {stored_job["request"]["source_id"]: {"source_group":"group1", "source":"authorized_teaching",
+                                                "export_authorized":True}}
+        stored = api.get(base + "/context").json()["actions"]
+        records = [row for row, _ in export_corrections([stored_job], stored, permit, b"test", identities=["Mira"])]
+        split = {"source_groups": {"group1":"development"}}
+        example, = examples_from_corrections(records, split)
+        assert example["value"]["behavior_id"] == "b1"
+        assert example["value"]["decision"] == "revise"
+        assert example["value"]["ai_visibility"] == "revealed"
+        assert example["value"]["independent_judgment"] == "[redacted] already expressed a choice."
+        assert example["value"]["near_neighbour"] == correction["near_neighbour"]
+        assert "independent_judgment" not in examples_from_corrections(records, split, include_reasons=False)[0]["value"]
+        for i in (1, 2):
+            body = dict(target, turn_id="learner-1", response=f"Alternative {i}", viewed=["comment"], request_id=f"r{i}")
+            saved = api.post(base + "/rewrites", json=body)
+            assert saved.status_code == 201
+            assert api.post(base + "/rewrites", json=body).json() == saved.json()
+        assert api.post(base + "/rewrites", json={**body, "response":"changed"}).status_code == 422
+        assert api.post(base + "/rewrites", json={**body, "turn_id":"patient-1"}).status_code == 422
+        views.data["s"]["transcript"][1]["text"] = "Later edit"
+        service.evaluation_signature = lambda: {"index": "new"}
+        pinned = api.get(base + "/context").json()
+        assert pinned["references"] == [{"unit_id": "k", "text": "original passage"}]
+        assert [a["request_id"] for a in pinned["actions"]] == ["c1", "r1", "r2"]
+        assert pinned["transcript"][1]["text"] == pinned["actions"][-1]["original"] == "It sounds lonely. Am I understanding?"
+        assert pinned["actions"][-1]["viewed"] == ["comment"]
+        assert pinned["branchable_turns"] == []
+        assert [a.alternative_response for a in learning.repo.list_annotations("s")] == ["Alternative 1", "Alternative 2"]
+        assert api.get(base).json()["result"]["objectives"][0]["rationale"] == "original interpretation"
+
+def test_submission_pins_guidance_and_explicit_regrade_keeps_both_jobs(setup, tmp_path, monkeypatch):
+    from theraskill_agent.skills import SkillManager
+    from domains.theraskill.theraskill_simulation.learning_judge import load_guidance
+    service, _, _, _ = setup
+    document = SkillManager().resolve("course-feedback-guidance").read_text()
+    installed = tmp_path / "skills/course-feedback-guidance/SKILL.md"
+    installed.parent.mkdir(parents=True)
+    monkeypatch.setenv("THERASKILL_AGENT_SKILLS_HOME", str(installed.parent.parent))
+    installed.write_text(document + "\nMarker A")
+    original = load_guidance()["sha256"]
+    sid = submit(service)["submission_id"]
+    installed.write_text(document + "\nMarker B")
+    updated = load_guidance()["sha256"]
+    first = finished(service, service.judge_submission(sid)["job_id"])
+    second = finished(service, service.judge_submission(sid, current_release=True)["job_id"])
+    assert first["status"] == second["status"] == "completed"
+    assert first["guidance_version"] == original != updated == second["guidance_version"]
+    assert [j["job_id"] for j in service.get_submission(sid)["judge_jobs"]] == [first["job_id"], second["job_id"]]
+
+def test_micro_review_becomes_a_conditioned_course_observation(setup):
+    from types import SimpleNamespace
+    from domains.theraskill.theraskill_simulation.course_mechanisms import CourseMechanisms
+    service, learning, _, views = setup
+    learning.practice = service
+    views.scenario_registry = SimpleNamespace(get=lambda k: {"scenario_id":k,"difficulty_band":"medium","risk_band":"low"})
+    mechanism = CourseMechanisms(learning)
+    cfg = mechanism.policies("assignment")["curriculum"]["config"]
+    cfg["micro_opportunities"] = {"micro-empathy":{"source_group":"family","cue":"implicit","skill":"empathy",
+                                                   "minutes":2,"difficulty":"medium"}}
+    mechanism.publish("assignment","curriculum",cfg,0,"teacher","Annotate exercise")
+    item = submit(service)
+    service.review_submission(item["submission_id"],decision="approved",comment="tested",reviewer="T",
+                              score=4,ai_visibility="hidden")
+    evidence = mechanism.decide("assignment","test")["observations"]
+    assert [(e["source"],e["support"],e["success"]) for e in evidence] == [("teacher_independent","hint",True)]

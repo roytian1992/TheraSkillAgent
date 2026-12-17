@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from domains.theraskill.theraskill_simulation.course_variants import VariantRequest, VariantAdmission
+
 import hashlib
 import json
 import os
@@ -467,6 +469,9 @@ def create_app(
                 row.update({"language": row.get("language") or request.language,
                             "batch_id": batch_id, "batch_index": index, "batch_size": request.count,
                             "review_status": "draft", "review_history": []})
+                gap = request.design_retrieval.get("course_opportunity_gap") or {}
+                if gap.get("parent_group"):
+                    row.update(source_group=gap["parent_group"], parent_scenario_id=gap["parent_scenario_id"])
                 row["quality_report"] = build_quality_report(row, generated_rows())
                 by_index[index] = registry.register_generated(row)
                 persisted = [by_index[i] for i in sorted(by_index)]
@@ -872,7 +877,7 @@ def create_app(
             risk_band=source.get("risk_band") or "low", language=source.get("language") or "zh",
             scenario_tags=source.get("scenario_tags") or [])
         generated = build_patient_scenario(request, resolved.generated_scenario_root, bundle=bundle)
-        row = {**generated["scenario"], "parent_scenario_id": scenario_id, "parent_revision": source.get("revision") or 1}
+        row = {**generated["scenario"], "source_group": source.get("source_group") or source.get("parent_scenario_id") or source.get("case_id") or scenario_id, "parent_scenario_id": scenario_id, "parent_revision": source.get("revision") or 1}
         if source.get("generation_workflow"):
             row["generation_workflow"] = {**source["generation_workflow"], "review_status": "stale"}
         row["quality_report"] = build_quality_report(row, generated_rows())
@@ -1364,6 +1369,30 @@ def create_app(
     from domains.theraskill.theraskill_simulation.learning_api import create_learning_router
     learning = LearningService(training_repository, service)
     app.include_router(create_learning_router(learning, service, caller_role))
+    from domains.theraskill.theraskill_simulation.course_variants import generation_request, admit
+
+    @app.post("/assignments/{assignment_id}/variants", status_code=202)
+    def generate_variants(assignment_id: str, body: VariantRequest, role: ActorRole = Depends(caller_role)):
+        if role != ActorRole.INSTRUCTOR:
+            raise HTTPException(403, "Instructor role is required")
+        try:
+            request = generation_request(learning, assignment_id, body)
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return create_scenario_batch_job(request, role, "course-instructor")
+
+    @app.post("/assignments/{assignment_id}/variants/{batch_id}/admit")
+    def admit_variants(assignment_id: str, batch_id: str, body: VariantAdmission, role: ActorRole = Depends(caller_role)):
+        if role != ActorRole.INSTRUCTOR:
+            raise HTTPException(403, "Instructor role is required")
+        job = batch_job_store.get(batch_id)
+        if not job:
+            raise HTTPException(404, "Unknown generation batch")
+        handoff, rows = batch_handoff_state(job)
+        try:
+            return admit(learning, assignment_id, job, handoff, rows, body)
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(422, str(exc)) from exc
     from domains.theraskill.theraskill_simulation.learning_judge import LearningJudge
     from domains.theraskill.theraskill_simulation.learning_practice import LearningPracticeService, create_practice_router, learning_evaluation_signature
     from domains.theraskill.theraskill_simulation.course_content import normalize_course_content
@@ -1376,6 +1405,7 @@ def create_app(
             (lambda: learning_evaluation_signature(resolved.model_config_path, resolved.extraction_config_path)),
     )
     app.state.learning_service = learning
+    learning.practice = learning_practice
     app.state.learning_practice = learning_practice
     app.include_router(create_practice_router(learning_practice, caller_role))
 
@@ -1794,9 +1824,11 @@ def create_app(
     ) -> dict[str, Any]:
         if role not in {ActorRole.HUMAN_THERAPIST, ActorRole.INSTRUCTOR, ActorRole.RESEARCHER}:
             raise HTTPException(status_code=403, detail="response comparison requires therapist training role")
+        snapshot = service.get_snapshot(session_id)
+        if snapshot.public_view.progress.get("unprompted_transfer") and snapshot.public_view.status != SessionStatus.COMPLETED:
+            raise HTTPException(409, "Response examples become available after the transfer attempt")
         if resolved_comparison_engine is None:
             raise HTTPException(status_code=503, detail="response comparison engine is unavailable")
-        snapshot = service.get_snapshot(session_id)
         turns = snapshot.public_view.transcript
         target_index = next(
             (index for index, turn in enumerate(turns) if turn.turn_id == request.target_turn_id),

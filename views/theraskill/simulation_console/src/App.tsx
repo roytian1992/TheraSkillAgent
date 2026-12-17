@@ -1131,6 +1131,9 @@ export default function App() {
                   </div>
                 </div>
 
+                {activeSession.progress.practice_branch === 1 && <p role="note">{locale === 'zh'
+                  ? '一种模拟走向 · 此会谈从保存的重写继续。'
+                  : 'One simulated outcome · This conversation continues from your saved rewrite.'}</p>}
                 <div className="transcript" aria-live="polite">
                   {activeSession.transcript.length === 0 && (
                     <div className="conversation-start">

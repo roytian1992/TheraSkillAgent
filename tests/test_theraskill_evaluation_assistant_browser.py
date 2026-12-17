@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 import pytest
 
 
-def test_evaluation_starts_with_a_plain_language_plan(tmp_path):
+def test_evaluation_explains_and_runs_baseline_and_retrieval_checks(tmp_path):
     playwright = pytest.importorskip("playwright.sync_api")
     assets = Path(__file__).parents[1] / "views/theraskill/workbench/dist"
     if not (assets / "index.html").is_file():
@@ -28,9 +28,14 @@ def test_evaluation_starts_with_a_plain_language_plan(tmp_path):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
 
+    submitted = []
+
     def api(route):
         path = urlparse(route.request.url).path
-        if path.endswith("/api/evaluations/retrieval/suite"):
+        if path.endswith("/api/tasks") and route.request.method == "POST":
+            submitted.append(route.request.post_data_json)
+            payload = {"id": "fixture-task", "status": "completed", "checkpoints": {}}
+        elif path.endswith("/api/evaluations/retrieval/suite"):
             payload = retrieval_suite
         elif path.endswith("/api/evaluations/suite"):
             payload = suite
@@ -56,14 +61,17 @@ def test_evaluation_starts_with_a_plain_language_plan(tmp_path):
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/?workspace=evaluation", wait_until="networkidle")
-                playwright.expect(page.get_by_role("heading", name="Check whether a change got worse")).to_be_visible()
-                page.get_by_role("button", name="Establish a baseline").click()
-                playwright.expect(page.get_by_role("status")).to_contain_text("Start by establishing a baseline")
-                assert page.locator(".evaluation-advanced").get_attribute("open") is None
-                page.get_by_placeholder("For example: I updated the risk communication Skill and want to check that output and evidence did not get worse.").fill("Check the latest knowledge index for regressions")
-                page.get_by_role("button", name="Prepare check").click()
-                playwright.expect(page.get_by_role("status")).to_contain_text("This is a knowledge or index check")
-                playwright.expect(page.locator(".evaluation-advanced")).to_have_attribute("open", "")
+                playwright.expect(page.get_by_role("heading", name="Pre-release behavior check")).to_be_visible()
+                playwright.expect(page.get_by_text("No candidate selected.", exact=False)).to_be_visible()
+                page.get_by_role("button", name="Establish baseline", exact=True).click()
+                playwright.expect(page.get_by_role("status")).to_contain_text("fixture-task")
+                assert submitted[0]["kind"] == "evaluation"
+                assert submitted[0]["inputs"] == {"suite": suite}
+                page.get_by_text("Advanced: check retrieval quality and concurrency", exact=True).click()
+                page.get_by_role("button", name="Run production retrieval evaluation").click()
+                playwright.expect(page.get_by_role("link", name="Timeline and recovery")).to_be_visible()
+                assert submitted[1]["kind"] == "retrieval_evaluation"
+                assert submitted[1]["inputs"]["suite"] == retrieval_suite
                 page.set_viewport_size({"width": 390, "height": 844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 page.screenshot(path=str(tmp_path / "evaluation-assistant-mobile.png"), full_page=True)

@@ -12,7 +12,7 @@ def add_commands(sub):
     for name in ('plan', 'build'):
         command = commands.add_parser(name)
         command.add_argument('--knowledge', required=True, help='JSONL path or installed knowledge ID')
-        command.add_argument('--mode', choices=['lexical', 'hybrid'], default='lexical')
+        command.add_argument('--mode', choices=['lexical', 'hybrid'], default='hybrid')
         command.add_argument('--mapping', help='JSON object of standard fields to dotted source paths')
         if name == 'build':
             command.add_argument('--id', help='installed index slot name')

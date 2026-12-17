@@ -55,6 +55,8 @@ def normalize_course_content(objectives, learning_units, knowledge_references):
         row['observation_statuses'] = _strings(row.get('observation_statuses', ['observed', 'not_observed', 'not_applicable']), 'observation_statuses', 3)
         if not row['observation_statuses'] or set(row['observation_statuses']) - STATUSES:
             raise ValueError('observation_statuses must use observed, not_observed or not_applicable')
+        if 'required_demonstration' in row and not isinstance(row['required_demonstration'], bool):
+            raise ValueError('required_demonstration must be a boolean')
         row['rubric'] = _rows(row.get('rubric', []), 'rubric', 12)
         levels = set()
         for anchor in row['rubric']:

@@ -91,6 +91,9 @@ def _candidate_block(kind: str, incoming: ProviderBlockInput | None) -> dict[str
         if values.get("api_key") == "":
             values.pop("api_key", None)
         current.update(values)
+    if kind == "embedding":
+        from domains.theraskill.provider_config import resolve_embedding_config
+        return resolve_embedding_config(current)
     return current
 
 

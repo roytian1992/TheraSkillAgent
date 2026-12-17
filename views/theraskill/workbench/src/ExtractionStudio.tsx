@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { CheckCircle2, ClipboardCheck, LoaderCircle, Play, Search, Square, Upload } from 'lucide-react'
 
 type Locale = 'zh' | 'en'
@@ -74,7 +74,7 @@ export default function ExtractionStudio({ locale, onBack }: { locale: Locale; o
     })
   }, [])
   useEffect(() => { sessionStorage.setItem('theraskill_extraction_draft', JSON.stringify({ sourcePath, goal, unit, schema, planExtras, semanticReview })) }, [sourcePath, goal, unit, schema, planExtras, semanticReview])
-  useEffect(() => { setTrialViewed(null); setTrialAccepted(false); setSkipTrial(false); setSkipReason(''); setPlanConfirmed(false); setPreview(null) }, [currentKey])
+  useLayoutEffect(() => { setTrialViewed(null); setTrialAccepted(false); setSkipTrial(false); setSkipReason(''); setPlanConfirmed(false); setPreview(null) }, [currentKey])
   useEffect(() => {
     if (!job?.job_id || !['queued', 'running', 'cancel_requested'].includes(job.status)) return
     const timer = window.setInterval(() => request('/v1/extraction/jobs/' + job.job_id).then(setJob).catch(error => setMessage(String(error))), 1500)

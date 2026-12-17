@@ -56,10 +56,10 @@ llm:
   base_url: https://你的LLM服务/v1
   api_key: "LLM 的密钥"
 embedding:
-  model: 你的Embedding模型名
-  base_url: https://你的Embedding服务/v1
-  endpoint: https://你的Embedding服务/v1/embeddings
-  api_key: "Embedding 的密钥"
+  model: bge-m3
+  base_url: http://127.0.0.1:8081/v1
+  endpoint: http://127.0.0.1:8081/v1/embeddings
+  api_key: ""
 ```
 
 `api_key` 可以不同；如果两个服务共用一个密钥，也分别填写同一值。

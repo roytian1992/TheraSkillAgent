@@ -26,12 +26,17 @@ def test_provider_settings_are_redacted_and_saved_locally(tmp_path, monkeypatch)
         payload = {
             "llm": {"model": "demo-llm", "base_url": "http://127.0.0.1:1/v1", "api_key": "sk-test-llm"},
             "embedding": {
-                "model": "demo-embedding",
+                "model": "bge-m3",
                 "base_url": "http://127.0.0.1:1/v1",
                 "endpoint": "http://127.0.0.1:1/v1/embeddings",
                 "api_key": "sk-test-embedding",
             },
         }
+        rejected = client.post("/api/resources/providers/config", json={
+            **payload, "embedding": {**payload["embedding"], "model": "unsupported-encoder"}
+        })
+        assert rejected.status_code == 400
+        assert not Path(tmp_path, "configs/theraskill/providers.local.yaml").exists()
         saved = client.post("/api/resources/providers/config", json=payload)
         assert saved.status_code == 200
         assert "sk-test" not in saved.text
@@ -64,7 +69,7 @@ def test_provider_test_accepts_masked_key_and_never_returns_it(tmp_path, monkeyp
             json={
                 "kind": "all",
                 "llm": {"model": "new-llm", "base_url": "http://llm/v1", "api_key": ""},
-                "embedding": {"model": "new-embedding", "base_url": "http://embedding/v1", "api_key": ""},
+                "embedding": {"model": "bge-m3", "base_url": "http://embedding/v1", "api_key": ""},
             },
         )
         assert result.status_code == 200

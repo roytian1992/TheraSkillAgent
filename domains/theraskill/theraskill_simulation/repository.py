@@ -89,6 +89,13 @@ class SQLiteSessionRepository:
                     PRIMARY KEY (session_id, idempotency_key),
                     FOREIGN KEY (session_id) REFERENCES sessions(session_id)
                 );
+                CREATE TABLE IF NOT EXISTS patient_transition_draws (
+                    session_id TEXT, sequence INTEGER, request_key TEXT, binding TEXT NOT NULL, payload TEXT NOT NULL,
+                    PRIMARY KEY(session_id,sequence,request_key)
+                );
+                CREATE TABLE IF NOT EXISTS patient_runtime_versions (
+                    digest TEXT PRIMARY KEY, runtime_json TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS feedback (
                     feedback_id TEXT PRIMARY KEY,
                     session_id TEXT NOT NULL,
@@ -182,6 +189,53 @@ class SQLiteSessionRepository:
             ).fetchone()
         if row is None:
             raise SessionNotFoundError(session_id)
+        return SessionSnapshot.model_validate_json(row["snapshot_json"])
+
+    def transition_draw(self, session_id, sequence, request_key, binding, proposal=None):
+        with self.transaction() as db:
+            row = db.execute("SELECT binding,payload FROM patient_transition_draws WHERE session_id=? AND sequence=? AND request_key=?",
+                             (session_id,sequence,request_key)).fetchone()
+            if row:
+                if row["binding"] != binding:
+                    raise ValueError("The pending transition belongs to a different learner action")
+                return json.loads(row["payload"])
+            if proposal is not None:
+                db.execute("INSERT INTO patient_transition_draws VALUES (?,?,?,?,?)",
+                           (session_id,sequence,request_key,binding,json.dumps(proposal,ensure_ascii=False)))
+            return proposal
+
+    def save_patient_runtime(self, digest: str, runtime: dict) -> None:
+        with self.transaction() as connection:
+            connection.execute("INSERT OR IGNORE INTO patient_runtime_versions VALUES (?,?)",
+                               (digest, json.dumps(runtime, ensure_ascii=False)))
+
+    def patient_runtime(self, digest: str) -> dict:
+        with self._connect() as connection:
+            row = connection.execute("SELECT runtime_json FROM patient_runtime_versions WHERE digest=?", (digest,)).fetchone()
+        if row is None:
+            raise ValueError("The patient version for this turn is unavailable")
+        return json.loads(row[0])
+
+    def branchable_turns(self, session_id: str) -> list[str]:
+        with self._connect() as connection:
+            return [row[0] for row in connection.execute(
+                """SELECT json_extract(e.event_json,'$.payload.turn.turn_id') FROM events e JOIN snapshots s
+                   ON s.session_id=e.session_id AND s.through_event_sequence=e.sequence-1
+                   JOIN patient_runtime_versions v ON v.digest=json_extract(s.snapshot_json,'$.session.metadata.patient_runtime_version')
+                   WHERE e.session_id=? AND json_extract(e.event_json,'$.event_type')='human_turn_submitted'""",
+                (session_id,))]
+
+    def snapshot_before_turn(self, session_id: str, turn_id: str) -> SessionSnapshot:
+        """A usable branch must have the exact committed predecessor of the learner action."""
+        with self._connect() as connection:
+            row = connection.execute(
+                """SELECT s.snapshot_json FROM events e JOIN snapshots s
+                   ON s.session_id=e.session_id AND s.through_event_sequence=e.sequence-1
+                   WHERE e.session_id=? AND json_extract(e.event_json,'$.event_type')='human_turn_submitted'
+                   AND json_extract(e.event_json,'$.payload.turn.turn_id')=?""", (session_id, turn_id)
+            ).fetchone()
+        if row is None:
+            raise ValueError("No restorable snapshot for this turn; single-turn rewriting is available")
         return SessionSnapshot.model_validate_json(row["snapshot_json"])
 
     def list_events(self, session_id: str) -> list[SessionEvent]:

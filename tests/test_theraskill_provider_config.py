@@ -47,7 +47,7 @@ llm:
   base_url: https://chat.example/v1
   api_key: test-secret
 embedding:
-  model: configured-vector
+  model: bge-m3
   base_url: https://vector.example/v1
   endpoint: https://vector.example/v1/embeddings
   api_key: vector-secret
@@ -82,7 +82,7 @@ llm:
   model: base-llm
   base_url: http://base-llm/v1
 embedding:
-  model: base-embedding
+  model: bge-m3
   base_url: http://base-embedding/v1
   endpoint: http://base-embedding/v1/embeddings
 """,
@@ -95,7 +95,7 @@ llm:
   base_url: https://llm.example/v1
   api_key: llm-secret
 embedding:
-  model: custom-vector
+  model: bge-m3
   base_url: https://embedding.example/v1
   endpoint: https://embedding.example/v1/embeddings
   api_key: embedding-secret

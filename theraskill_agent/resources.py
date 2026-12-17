@@ -127,8 +127,17 @@ def activate_index(index, *, knowledge=None, scratch_root=None, report_id=None, 
 def rollback_index():
     root = data_root().resolve()
     with exclusive(root / '.activation.lock'):
-        previous = read_json(root / 'previous-index.json')
-        verify_index(safe_path(root, previous['index']))
+        previous_path = root / 'previous-index.json'
+        if not previous_path.is_file():
+            raise ValueError('No previous knowledge index is available')
+        previous = read_json(previous_path)
+        try:
+            previous_directory = safe_path(root, previous['index'])
+        except (KeyError, ValueError) as exc:
+            raise ValueError('The previous knowledge index pointer is invalid') from exc
+        if not (previous_directory / 'manifest.json').is_file():
+            raise ValueError('The previous knowledge index is no longer installed')
+        verify_index(previous_directory)
         current = read_json(root / 'active-index.json')
         write_json(root / 'active-index.json', previous)
         write_json(root / 'previous-index.json', current)

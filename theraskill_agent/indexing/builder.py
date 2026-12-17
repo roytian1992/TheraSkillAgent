@@ -35,7 +35,7 @@ def _counts():
     return dict(total=0, eligible=0, indexed=0, excluded=0, embedding_eligible=0, vectors=0, failed=0)
 
 
-def plan_index(knowledge, *, mode='lexical', mapping=None, embedding_config=None):
+def plan_index(knowledge, *, mode='hybrid', mapping=None, embedding_config=None):
     if mode not in {'lexical', 'hybrid'}:
         raise ValueError('mode must be lexical or hybrid')
     path = Path(knowledge).expanduser().resolve()
@@ -275,7 +275,7 @@ def _dense(output, config, counts, progress, cancel):
     return embedding
 
 
-def build_index(knowledge, output, *, mode='lexical', embedding_config=None,
+def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
                 mapping=None, resume=False, progress=None, cancel=None, lexical_index=None):
     if mode not in {'lexical', 'hybrid'}:
         raise ValueError('mode must be lexical or hybrid')
@@ -497,7 +497,7 @@ def search_index(path, query, *, limit=8, embedding_config=None, skill=None, fil
         return []
     candidate_limit = max(limit * 6, 80)
     hits = lexical_candidates(root / DB, understanding, candidate_limit)
-    if not manifest.get('embedding'):
+    if not manifest.get('embedding') or manifest['counts'].get('vectors') == 0:
         return hits[:limit]
     with closing(sqlite3.connect(f'{(root / DB).as_uri()}?mode=ro', uri=True)) as db:
         db.row_factory = sqlite3.Row
@@ -567,7 +567,7 @@ def retrieve_index(path, query, *, limit=8, embedding_config=None, skill=None, f
         'query': str(query or ''),
         'index_id': manifest.get('index_id'),
         'knowledge_sha256': (manifest.get('input') or {}).get('knowledge_sha256'),
-        'retrieval_mode': 'hybrid' if manifest.get('embedding') else 'lexical',
+        'retrieval_mode': 'hybrid' if manifest.get('embedding') and manifest['counts'].get('vectors') != 0 else 'lexical',
         'skill': skill or 'general',
         'query_understanding': understanding,
         'filters': understanding['filters'],

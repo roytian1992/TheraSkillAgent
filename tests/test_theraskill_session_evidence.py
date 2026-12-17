@@ -167,6 +167,30 @@ def test_comparison_rejects_citations_to_sources_not_supplied():
     assert len(received) == 2
 
 from domains.theraskill.theraskill_support.artifact_workflows import ArtifactWorkflow, DIMENSIONS, _source_request
+from domains.theraskill.theraskill_llm import chat_json_with_repair
+
+
+def test_json_retry_explains_failed_output_contract():
+    class Client:
+        def __init__(self):
+            self.instructions = []
+
+        def chat(self, prompt, payload, **kwargs):
+            instruction = kwargs.get("extra_user_instruction") or ""
+            self.instructions.append(instruction)
+            if "missing observation" in instruction:
+                return json.dumps({"observations": [{"quote": "source", "observation": "fact"}]})
+            return json.dumps({"observations": [{"quote": "source"}]})
+
+    client = Client()
+
+    def validate(value):
+        if not value["observations"][0].get("observation"):
+            raise ValueError("missing observation")
+
+    result = chat_json_with_repair(client, "Extract facts", {"source": "source"}, parse_retries=1, validate=validate)
+    assert result["observations"][0]["observation"] == "fact"
+    assert client.instructions == ["", "Your previous JSON failed this output requirement: missing observation. Return a corrected complete JSON object."]
 
 
 class ArtifactClient:
@@ -214,6 +238,44 @@ def test_teaching_draft_requires_independent_review_and_rechecks_repairs(tmp_pat
     assert all(turn["text"] == "Repaired" for turn in result["structured_content"]["dialogue"])
     assert result["structured_content"]["construction_metadata"]["source_type"] == "synthetic"
     assert "Synthetic teaching dialogue" in result["response_text"]
+
+
+def test_expert_review_accepts_numeric_evidence_ids_from_model(tmp_path):
+    class NumericIdClient(ArtifactClient):
+        def chat(self, prompt, payload, **kwargs):
+            value = json.loads(super().chat(prompt, payload, **kwargs))
+            if "observations" in value:
+                value["observations"][0]["evidence_id"] = 1
+            for key in ("dimensions", "recommendations"):
+                for row in value.get(key, []):
+                    row["evidence_ids"] = [1]
+            return json.dumps(value)
+
+    result = artifact_runner(tmp_path, NumericIdClient(), workflow="response_review",
+                             request={"transcript_or_response": "Patient: I am worried. Therapist: Tell me more."}).run()
+    segment = result["structured_content"]["review_segments"][0]
+    assert segment["observations"][0]["evidence_id"] == "1"
+    assert segment["dimensions"][0]["evidence_ids"] == ["1"]
+    assert segment["recommendations"][0]["evidence_ids"] == ["1"]
+
+
+def test_expert_review_retries_uncited_recommendation_with_specific_feedback(tmp_path):
+    class UncitedClient(ArtifactClient):
+        def chat(self, prompt, payload, **kwargs):
+            value = json.loads(super().chat(prompt, payload, **kwargs))
+            if "stage: dimensions_" in prompt:
+                value["dimensions"][-1] = {"dimension": "limitations", "judgement": "insufficient_evidence",
+                                             "reason": "No evidence in this segment", "evidence_ids": []}
+            if "stage: recommendations_" in prompt and not kwargs.get("extra_user_instruction"):
+                value["recommendations"].append({"dimension": "limitations", "action": "Explain limits", "evidence_ids": []})
+            return json.dumps(value)
+
+    client = UncitedClient()
+    result = artifact_runner(tmp_path, client, workflow="response_review",
+                             request={"transcript_or_response": "Patient: I am worried. Therapist: Tell me more."}).run()
+    recommendations = result["structured_content"]["review_segments"][0]["recommendations"]
+    assert all(row["dimension"] != "limitations" for row in recommendations)
+    assert client.stages.count("recommendations_1") == 2
 
 
 def test_teaching_rejection_after_repair_fails_job(tmp_path):

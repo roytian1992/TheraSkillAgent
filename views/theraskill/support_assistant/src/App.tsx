@@ -28,6 +28,7 @@ import {
 import MemoryDrawer from './MemoryDrawer'
 import KnowledgeEntry from '../../shared/KnowledgeEntry'
 import { knowledgeLabel, knowledgePreview } from '../../shared/knowledgePresentation'
+import { professionalStarters } from '../../shared/professionalTasks'
 import {
   completeSession,
   createSession,
@@ -254,7 +255,12 @@ function Message({ message, sessionId, onError, onFeedbackSubmitted, onOpenEvide
       <div className="message-meta">{isUser ? tr('你') : 'TheraSkill'}</div>
       <div className="message-body">
         <p>{message.text}</p>
-        {!isUser && <StructuredContent value={message.structured_content} />}
+        {!isUser && Object.keys(message.structured_content || {}).length > 0 && (
+          <details className="structured-details">
+            <summary>{t('详细记录', 'Detailed notes')}</summary>
+            <StructuredContent value={message.structured_content} />
+          </details>
+        )}
         {!isUser && message.retrieval_summary?.retrieval_skipped && (
           <div className="retrieval-status" role="status">
             <BookOpen size={13} />
@@ -316,6 +322,7 @@ function SafetyAndPlanCard({ session, onSession, onError }: {
   const [editedActions, setEditedActions] = useState('')
   const safety = session.safety
   const hasSafety = safety.attention_level !== 'none'
+  const hasPlan = session.plan.goals.length > 0 || session.plan.action_items.length > 0
   const savePlan = async () => {
     const goals = [...session.plan.goals.map((item) => item.text), ...(goal.trim() ? [goal.trim()] : [])]
     const actionItems = [...session.plan.action_items, ...(actionItem.trim() ? [actionItem.trim()] : [])]
@@ -351,13 +358,15 @@ function SafetyAndPlanCard({ session, onSession, onError }: {
       setSaving(false)
     }
   }
+  if (!hasSafety && !hasPlan) return null
   return (
     <section className={`support-plan-card ${hasSafety ? `safety-${safety.attention_level}` : ''}`}>
       {hasSafety && (
         <div className="safety-action-panel">
-          <strong>{safety.attention_level === 'urgent' ? tr('现在需要优先确认安全') : tr('这段对话出现了需要关注的安全信号')}</strong>
-          <p>{tr("请根据你的实际情况联系身边可信任的人、当地专业服务或当地急救资源。这些按钮用于记录你的选择，不会代你拨号或联系他人。")}</p>
+          <strong>{safety.attention_level === 'urgent' ? t('发现需要立即核实的安全线索', 'Safety cues need prompt assessment') : t('这段内容包含需要关注的安全线索', 'This content contains safety cues')}</strong>
+          <p>{t('如果线索来自来访者材料，请及时直接评估并遵循当地临床处置流程；如果涉及你本人，请联系可信任的人或当地紧急服务。下方按钮只记录本人采取的行动，不会代为联系。', 'If these cues are from client material, assess them directly and follow local clinical procedures. If they concern you personally, contact someone you trust or local emergency services. The buttons below only record your own actions; they do not contact anyone.')}</p>
           {safety.last_action && <p role="status">{t('已记录你的联系选择：', 'Your contact choice is recorded: ')}{safety.last_action}</p>}{safety.check_in_status !== 'not_requested' && <p role="status">{t('安全确认状态：', 'Check-in status: ')}{safety.check_in_status}</p>}
+          <span className="safety-personal-label">{t('如果风险涉及你本人：', 'If the risk concerns you personally:')}</span>
           <div className="safety-action-row">
             <button onClick={() => void safetyAction('trusted_person')} disabled={saving}>{tr("联系可信任的人")}</button>
             <button onClick={() => void safetyAction('professional')} disabled={saving}>{tr("联系专业人员")}</button>
@@ -367,7 +376,7 @@ function SafetyAndPlanCard({ session, onSession, onError }: {
           </div>
         </div>
       )}
-      <details>
+      {hasPlan && <details>
         <summary>{t('我的目标与下一步', 'My goals and next steps')}</summary>
         <button onClick={() => { setEditedGoals(session.plan.goals.map(item=>item.text).join('\n')); setEditedActions(session.plan.action_items.join('\n')); setEditingPlan(!editingPlan) }}>{t('编辑已有目标与行动', 'Edit saved goals and actions')}</button>
         {editingPlan && <div className="support-plan-inputs"><label>{t('目标，每行一项', 'Goals, one per line')}<textarea value={editedGoals} onChange={event=>setEditedGoals(event.target.value)} /></label><label>{t('行动，每行一项', 'Actions, one per line')}<textarea value={editedActions} onChange={event=>setEditedActions(event.target.value)} /></label><button disabled={saving} onClick={async()=>{setSaving(true);try{onSession(await updatePlan(session.session_id,{goals:editedGoals.split('\n').filter(x=>x.trim()),action_items:editedActions.split('\n').filter(x=>x.trim())}));setEditingPlan(false)}catch(error){onError(String(error))}finally{setSaving(false)}}}>{t('保存修改', 'Save changes')}</button></div>}
@@ -378,7 +387,7 @@ function SafetyAndPlanCard({ session, onSession, onError }: {
           <input value={actionItem} onChange={(event) => setActionItem(event.target.value)} placeholder={tr("添加一个下一步行动")} maxLength={500} />
           <button onClick={() => void savePlan()} disabled={saving || (!goal.trim() && !actionItem.trim())}>{tr("保存")}</button>
         </div>
-      </details>
+      </details>}
     </section>
   )
 }
@@ -390,7 +399,7 @@ export default function App() {
   const t = (zh: string, en: string) => locale === 'zh' ? zh : en
   const [sessions, setSessions] = useState<SupportSession[]>([])
   const [session, setSession] = useState<SupportSession | null>(null)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(() => new URLSearchParams(window.location.search).get('draft') || '')
   const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(false)
@@ -413,10 +422,10 @@ export default function App() {
   const pending = session?.generation.status === 'pending'
   const failed = session?.generation.status === 'failed'
   const active = session?.status === 'active'
+  const starterTasks = professionalStarters(locale)
   const lastUserMessage = [...(session?.messages || [])].reverse().find(message => message.role === 'user')
   const savedStart = lastUserMessage ? Date.parse(lastUserMessage.created_at) : NaN
   const elapsedSeconds = Math.max(0, Math.floor((clock - (pending && Number.isFinite(savedStart) ? savedStart : responseStartedAt)) / 1000))
-
   const diagnosticLabel = (code?: string) => ({
     index_unavailable: t('知识索引不可用', 'Knowledge index unavailable'),
     embedding_mismatch: t('向量模型与索引不匹配', 'Embedding model does not match the index'),
@@ -448,6 +457,13 @@ export default function App() {
     const timer = window.setInterval(() => setClock(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [pending, sending])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has('draft')) return
+    url.searchParams.delete('draft')
+    window.history.replaceState(window.history.state, '', url)
+  }, [])
 
   const refreshList = async () => {
     const rows = await listSessions()
@@ -663,7 +679,7 @@ export default function App() {
 
         <div className="conversation" ref={conversationRef}>
           {!session?.messages.length && (
-            <div className="empty-state"><div className="assistant-welcome-mark"><MessageCircle size={30} /></div><p className="empty-kicker">{tr('TheraSkill 助手')}</p><h2>{tr("今天想完成什么？")}</h2><p className="empty-description">{tr('可以从一个问题、一段对话或一个教学目标开始。我会先理解你的意图，再决定是否需要知识、技能或任务。')}</p><div className="starter-prompts"><button onClick={() => setDraft(tr('帮我理解这段对话'))}>{tr('帮我理解这段对话')}</button><button onClick={() => setDraft(tr('查找适用的治疗知识'))}>{tr('查找适用的治疗知识')}</button><button onClick={() => setDraft(tr('帮我设计一个练习'))}>{tr('帮我设计一个练习')}</button></div><div className="assistant-workspaces"><span className="assistant-workspaces-label">{tr('需要直接处理时：')}</span><nav aria-label={tr('专业工作区')}><a href={workbenchHref('learning')}><BookOpen size={14} /><span>{tr('课程与学习')}</span></a><a href={workbenchHref('transcript')}><FileText size={14} /><span>{tr('对话分析')}</span></a><a href={workbenchHref('extraction')}><Database size={14} /><span>{tr('知识抽取')}</span></a><a href={workbenchHref('knowledge')}><Database size={14} /><span>{tr('知识与索引')}</span></a><a href={workbenchHref('tasks')}><ClipboardList size={14} /><span>{tr('任务与历史')}</span></a></nav></div></div>
+            <div className="empty-state"><div className="assistant-welcome-mark"><MessageCircle size={30} /></div><p className="empty-kicker">{tr('TheraSkill 助手')}</p><h2>{tr('今天在处理什么工作？')}</h2><p className="empty-description">{tr('可以讨论匿名个案、梳理会谈材料或评阅咨询回应。描述你的目标；如果还缺少背景，我们可以先把问题厘清。')}</p><div className="starter-prompts">{starterTasks.map(task => <button key={task.label} onClick={() => setDraft(task.draft)}>{task.label}</button>)}</div><div className="assistant-workspaces"><span className="assistant-workspaces-label">{tr('需要直接处理时：')}</span><nav aria-label={tr('专业工作区')}><a href={workbenchHref('learning')}><BookOpen size={14} /><span>{tr('课程与学习')}</span></a><a href={workbenchHref('transcript')}><FileText size={14} /><span>{tr('对话分析')}</span></a><a href={workbenchHref('extraction')}><Database size={14} /><span>{tr('知识抽取')}</span></a><a href={workbenchHref('knowledge')}><Database size={14} /><span>{tr('知识与索引')}</span></a><a href={workbenchHref('tasks')}><ClipboardList size={14} /><span>{tr('任务与历史')}</span></a></nav></div></div>
           )}
           {session?.messages.map((message) => (
             <Message
@@ -711,7 +727,7 @@ export default function App() {
                     void send()
                   }
                 }}
-                placeholder={tr("输入你想说的内容")}
+                placeholder={tr('描述要处理的工作，或粘贴已去标识化的材料')}
                 rows={2}
                 disabled={pending || sending}
               />

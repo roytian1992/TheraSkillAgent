@@ -25,8 +25,9 @@ def test_runtime_dependencies_are_small_and_do_not_pull_model_stacks() -> None:
         "uvicorn",
         "httpx",
         "json-repair",
+        "numpy", "faiss-cpu",
     }
-    assert not names & {"torch", "transformers", "faiss-cpu", "chromadb", "sentence-transformers"}
+    assert not names & {"torch", "transformers", "chromadb", "sentence-transformers"}
 
 
 def test_wheel_package_selection_excludes_legacy_host_packages() -> None:

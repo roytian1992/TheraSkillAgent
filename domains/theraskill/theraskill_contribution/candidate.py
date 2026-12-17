@@ -235,19 +235,34 @@ class Phase6SemanticDeduplicator:
         self.shards_dir = retrieval_root / "faiss_bge_m3_shards_v1"
         self.fts_db = retrieval_root / "phase6_retrieval_fts.sqlite"
 
-    def _nearest(self, candidate: StructuredKnowledgeCandidate, vector: list[float]) -> list[dict[str, Any]]:
-        from retrieve_hybrid_v3_llm_structured import faiss_shard_search
+    def _nearest(self, candidate: StructuredKnowledgeCandidate, vector: list[float] | None) -> list[dict[str, Any]]:
         from theraskill_agent.resources import active_index
-        from theraskill_agent.indexing.embedding import require_compatible
-        from theraskill_agent.indexing.common import safe_path
         selected = active_index()
         if selected:
             directory, manifest = selected
+            if vector is None:
+                from theraskill_agent.indexing.builder import retrieve_index
+                matches = retrieve_index(directory, candidate_text(candidate), limit=self.nearest_k,
+                    filters={"dedup_family": candidate.dedup_family})["matches"]
+                return [{
+                    "retrieval_id": hit.get("retrieval_id"),
+                    "release_unit_id": hit.get("release_unit_id"),
+                    "dedup_family": hit.get("dedup_family"),
+                    "canonical_label": hit.get("canonical_label"),
+                    "primary_dataset": hit.get("primary_dataset"),
+                    "primary_knowledge_type": hit.get("primary_knowledge_type"),
+                    "text_preview": str(hit.get("retrieval_text") or "")[:1600],
+                    "retrieval_score": hit.get("score"),
+                } for hit in matches]
+            from theraskill_agent.indexing.embedding import require_compatible
+            from theraskill_agent.indexing.common import safe_path
             require_compatible(manifest.get("embedding"), self.embedding_config)
             self.shards_dir = safe_path(directory, manifest["artifacts"]["faiss_shards"]).parent
             self.fts_db = safe_path(directory, manifest["artifacts"]["sqlite_fts"])
         elif self.embedding_model != "bge-m3":
             raise ValueError("legacy BGE index is incompatible with this embedding model")
+
+        from retrieve_hybrid_v3_llm_structured import faiss_shard_search
 
         plan = {
             "metadata_filters": {"dedup_family": [candidate.dedup_family], "default_route": []},
@@ -283,13 +298,17 @@ class Phase6SemanticDeduplicator:
         return nearest
 
     def check(self, candidate: StructuredKnowledgeCandidate) -> CandidateDedupResult:
+        from theraskill_agent.resources import active_index
         text = candidate_text(candidate)
-        vector = self.embedding_client.embed([text])[0]
+        selected = active_index()
+        lexical_only = bool(selected and not selected[1].get("embedding"))
+        vector = None if lexical_only else self.embedding_client.embed([text])[0]
         nearest = self._nearest(candidate, vector)
         raw = chat_json_with_repair(
             self.llm_client,
             self.prompt,
-            {"candidate": candidate.model_dump(mode="json"), "nearest_release_units": nearest},
+            {"candidate": candidate.model_dump(mode="json"), "nearest_release_units": nearest,
+             "retrieval_mode": "lexical" if lexical_only else "semantic"},
             parse_retries=1,
             max_prompt_tokens=12000,
             force_json_first=True,
@@ -305,11 +324,11 @@ class Phase6SemanticDeduplicator:
             disposition = "needs_adjudication"
         return CandidateDedupResult(
             nearest_release_units=nearest,
-            max_cosine_similarity=max((float(item["cosine_similarity"]) for item in nearest), default=None),
+            max_cosine_similarity=max((float(item["cosine_similarity"]) for item in nearest if "cosine_similarity" in item), default=None),
             llm_relation=relation,
             disposition=disposition,
             rationale=str(raw.get("rationale") or ""),
-            embedding_model=self.embedding_model,
+            embedding_model="lexical-only" if lexical_only else self.embedding_model,
             llm_model=self.llm_model,
         )
 

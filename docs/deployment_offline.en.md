@@ -70,7 +70,7 @@ llm:
   base_url: http://127.0.0.1:8000/v1
   api_key: ""
 embedding:
-  model: your-embedding-model
+  model: bge-m3
   base_url: http://127.0.0.1:8081/v1
   endpoint: http://127.0.0.1:8081/v1/embeddings
   api_key: ""
@@ -107,17 +107,16 @@ required. The installer validates each ZIP's internal `package.json`.
 
 Knowledge installation does not automatically build or activate an index.
 Inspect the build size with `index plan`, then build from the workbench or CLI.
-The lexical example below does not call the embedding service but may take
-time for the full corpus. Its rough index estimate is 37.7 GiB beyond the
-6.3 GiB unpacked knowledge file; check the user's quota as well as
-filesystem-wide free space. Use `--mode hybrid` for semantic retrieval after
-the embedding connection passes its live check:
+Production indexes use BGE-M3 hybrid retrieval. The current full release's
+active index occupies about 22.2 GiB, in addition to about 6.3 GiB for unpacked
+knowledge. Pass the BGE-M3 embedding live check and check both the user's quota
+and filesystem-wide free space before building:
 
 ```bash
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
   index plan --knowledge knowledge-phase7-20261028
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index build --knowledge knowledge-phase7-20261028 --id knowledge-v1 --mode lexical
+  index build --knowledge knowledge-phase7-20261028 --id knowledge-v1 --mode hybrid
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
   index verify --index knowledge-v1
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \

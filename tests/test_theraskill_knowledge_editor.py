@@ -29,7 +29,7 @@ def _row(identifier='unit_a', summary='obsoletephrase old semantic description')
 
 
 @pytest.fixture
-def workspace(tmp_path, monkeypatch):
+def workspace(tmp_path, monkeypatch, request):
     monkeypatch.setenv('THERASKILL_AGENT_ROOT', str(tmp_path))
     from theraskill_agent.paths import data_root
     root = data_root(); package = root / 'knowledge' / 'fixture'; package.mkdir(parents=True)
@@ -37,7 +37,7 @@ def workspace(tmp_path, monkeypatch):
     source.write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in [_row(), _row('unit_b', 'second original text')]), encoding='utf-8')
     write_json(package / 'manifest.json', {'knowledge_sha256': digest(source)})
     output = root / 'indexes' / 'base'
-    manifest = build_index(source, output)
+    manifest = build_index(source, output, mode=getattr(request, 'param', 'hybrid'))
     resources.activate_index('base')
     return {'root': root, 'source': source, 'output': output, 'manifest': manifest, 'editor': KnowledgeEditor(root=root)}
 
@@ -119,6 +119,7 @@ def test_invalid_or_missing_id_never_reads_arbitrary_files(workspace, identifier
     with pytest.raises(KnowledgeUnitNotFound): workspace['editor'].get(identifier)
 
 
+@pytest.mark.parametrize('workspace', ['lexical'], indirect=True)
 def test_real_lexical_rebuild_applies_exact_snapshot_and_keeps_active_immutable(workspace, monkeypatch):
     w = workspace; original_bytes = w['source'].read_bytes(); active_before = read_json(w['root'] / 'active-index.json')
     _save(w, {'summary': 'replacementsemantic corrected content', 'canonical_label': 'newlabel', 'allowed_use': ['one', 'two']})
@@ -263,7 +264,7 @@ def test_custom_mapped_source_edits_survive_projection_and_rebuild(workspace):
            'retrieval_policy': {'retrieval_eligible': True, 'embedding_eligible': True}}
     source.write_text(json.dumps(row) + '\n'); write_json(source.parent / 'manifest.json', {'knowledge_sha256': digest(source)})
     mapping = {'id': 'key', 'title': 'body.title', 'text': 'body.text'}
-    output = root / 'indexes' / 'mapped'; manifest = build_index(source, output, mapping=mapping)
+    output = root / 'indexes' / 'mapped'; manifest = build_index(source, output, mapping=mapping, mode='lexical')
     # Isolated fixture activation only: this test is about source mapping.
     write_json(root / 'active-index.json', {'index': 'indexes/mapped', 'index_id': manifest['index_id']})
     editor = w['editor']; assert editor.get('mapped_entry')['summary'] == 'beforetext'

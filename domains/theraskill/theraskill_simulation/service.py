@@ -37,7 +37,7 @@ from .persona_compiler import (
     effective_initially_disclosed_fact_ids,
     public_marital_status,
 )
-from .repository import SQLiteSessionRepository
+from .repository import SQLiteSessionRepository, SessionConflictError
 from .scenarios import ScenarioRegistry
 from .visibility import ExportScope, export_snapshot
 
@@ -120,6 +120,10 @@ class SimulationSessionService:
 
     def _session_scenario_row(self, snapshot: SessionSnapshot) -> dict[str, Any]:
         """Keep an ongoing/reviewed conversation on its original patient version."""
+        version = snapshot.session.metadata.get("patient_runtime_version")
+        if version:
+            runtime = self.repository.patient_runtime(version)
+            return {**runtime["scenario"], "_patient_runtime_version": version}
         row = dict(self.scenario_registry.get(snapshot.session.scenario.scenario_id, language=str(snapshot.session.language)))
         row.update(snapshot.session.scenario.model_dump(mode="json"))
         if snapshot.session.metadata.get("case_bundle_path"):
@@ -215,6 +219,9 @@ class SimulationSessionService:
         *,
         language: str = "zh",
     ) -> tuple[dict[str, Any], dict[str, Any] | None, Path | None]:
+        if version := scenario_row.get("_patient_runtime_version"):
+            runtime = self.repository.patient_runtime(version)
+            return runtime["bundle"], runtime["bundle"].get("_patient_persona_v2"), None
         case_bundle = read_json(self._resolve_case_bundle_path(scenario_row["case_bundle_path"]))
         embedded = case_bundle.get("_patient_persona_v2")
         if isinstance(embedded, dict):
@@ -398,6 +405,7 @@ class SimulationSessionService:
         session_id: str | None = None,
         parent_session_id: str | None = None,
         source_session_id: str | None = None,
+        course_run: dict | None = None,
     ) -> SessionSnapshot:
         resolved_mode = SessionMode(mode)
         resolved_language = SessionLanguage(language)
@@ -438,6 +446,7 @@ class SimulationSessionService:
             runtime_version=self.runtime_version,
             knowledge_release_id=self.knowledge_release_id,
             metadata={
+                **({"course_run": course_run} if course_run else {}),
                 "case_bundle_path": scenario_row.get("case_bundle_path"),
                 "patient_revision": scenario_row.get("revision") or 1,
                 "case_bundle_sha256": scenario_row.get("bundle_sha256"),
@@ -465,6 +474,13 @@ class SimulationSessionService:
                 scenario_row,
                 language=resolved_language.value,
             )
+            if resolved_mode == SessionMode.HUMAN_THERAPIST_VS_PATIENT:
+                runtime = {"scenario": scenario_row, "bundle": case_bundle}
+                version = canonical_json_sha256(runtime)
+                self.repository.save_patient_runtime(version, runtime)
+                session.metadata["patient_runtime_version"] = version
+                if callable(getattr(self.patient_engine,"model_binding",None)):
+                    session.metadata["patient_model_binding"] = self.patient_engine.model_binding(resolved_language.value)
             authoritative = case_bundle.get("authoritative_layer") or {}
             hidden = authoritative.get("hidden_profile") or {}
             runtime_seed = case_bundle.get("runtime_state_seed") or {}
@@ -677,6 +693,7 @@ class SimulationSessionService:
             progress={
                 "recommended_turn_budget": scenario.recommended_turn_budget,
                 "agent_response_count": sum(row.role == "patient" for row in transcript),
+                **({"unprompted_transfer":1} if (course_run or {}).get("transfer") else {}),
             },
             created_at=now,
             updated_at=now,
@@ -701,6 +718,32 @@ class SimulationSessionService:
         )
         self.repository.create(snapshot, events)
         return snapshot
+
+    def branch_before_turn(self, session_id: str, turn_id: str, branch_id: str) -> SessionSnapshot:
+        prior = self.repository.snapshot_before_turn(session_id, turn_id)
+        if prior.session.mode != SessionMode.HUMAN_THERAPIST_VS_PATIENT or prior.private_patient_state is None:
+            raise ValueError("Branch practice requires a learner session with patient state")
+        if not prior.session.metadata.get("patient_runtime_version"):
+            raise ValueError("The historical patient version is unavailable for this turn")
+        origin = {"session_id": session_id, "turn_id": turn_id, "snapshot_id": prior.snapshot_id,
+                  "through_event_sequence": prior.through_event_sequence, "visible_prefix_sha256": canonical_json_sha256(
+                      [t.model_dump(mode="json") for t in prior.public_view.transcript])}
+        if not self.repository.exists(branch_id):
+            now = utc_now()
+            session = prior.session.model_copy(update={"session_id": branch_id, "created_at": now, "updated_at": now,
+                "metadata": {**prior.session.metadata, "practice_branch": origin}})
+            public = prior.public_view.model_copy(update={"session_id": branch_id, "created_at": now, "updated_at": now,
+                "progress": {**prior.public_view.progress, "practice_branch": 1}})
+            snapshot = self._snapshot(session, public, prior.private_patient_state, prior.private_therapist_state, 0)
+            event = self._event(branch_id, 0, EventType.SESSION_CREATED, ActorRole.SYSTEM, payload=origin)
+            try:
+                self.repository.create(snapshot, [event])
+            except SessionConflictError:
+                pass  # A concurrent retry may have created the same branch.
+        branch = self.repository.get_latest_snapshot(branch_id)
+        if branch.session.metadata.get("practice_branch") != origin:
+            raise ValueError("Branch ID belongs to another turn")
+        return branch
 
     def get_snapshot(self, session_id: str) -> SessionSnapshot:
         return self.repository.get_latest_snapshot(session_id)
@@ -878,6 +921,24 @@ class SimulationSessionService:
             scenario_row,
             language=str(session.language),
         )
+        course_run = session.metadata.get("course_run", {})
+        patient = course_run.get("patient", {})
+        policy = patient.get("config", {})
+        pinned = session.metadata.get("patient_model_binding")
+        if pinned and pinned != self.patient_engine.model_binding(str(session.language)):
+            raise SessionOperationError("The pinned patient expression model or prompt is unavailable")
+        if policy.get("strategy") in {"direct","conditional"}:
+            if not hasattr(self.patient_engine, "generate_policy_turn"):
+                raise SessionOperationError("The selected patient engine does not support a transition policy")
+            if not pinned:
+                raise SessionOperationError("The pinned patient expression model or prompt is unavailable")
+            binding = canonical_json_sha256([patient["version"],pinned,clean_text,snapshot.checksum])
+            def draw(proposal=None):
+                return self.repository.transition_draw(session_id, snapshot.through_event_sequence,
+                                                       idempotency_key, binding, proposal)
+            request = {"saved":draw(), "persist":draw, "policy": policy, "seed_key": [policy["seed"], session_id, snapshot.through_event_sequence],
+                       "version": patient["version"]}
+            scenario_row = {**scenario_row, "_transition_request": request}
         result = self.patient_engine.generate_turn(
             scenario=scenario_row,
             case_bundle=case_bundle,
@@ -1026,6 +1087,9 @@ class SimulationSessionService:
         )
 
         try:
+            pinned = snapshot.session.metadata.get("patient_model_binding")
+            if pinned and pinned != self.patient_engine.model_binding(str(snapshot.session.language)):
+                raise SessionOperationError("The pinned patient state model or prompt is unavailable")
             result = self.patient_engine.finalize_turn(
                 case_bundle=case_bundle,
                 transcript=snapshot.public_view.transcript,
@@ -2072,7 +2136,9 @@ class SimulationSessionService:
             and (terminal or resolved_scope == ExportScope.RESEARCHER)
         ):
             persona = None
-            if persona_path and Path(str(persona_path)).exists():
+            if version := snapshot.session.metadata.get("patient_runtime_version"):
+                persona = self.repository.patient_runtime(version)["bundle"].get("_patient_persona_v2")
+            elif persona_path and Path(str(persona_path)).exists():
                 persona = read_json(Path(str(persona_path)))
             elif snapshot.session.metadata.get("case_bundle_path"):
                 _, persona, _ = self._load_case_bundle(self._session_scenario_row(snapshot), language=str(snapshot.session.language))

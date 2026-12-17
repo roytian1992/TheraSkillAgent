@@ -53,6 +53,27 @@ def test_skill_question_resume_and_tool_failure_retry_does_not_repeat_completed_
     finally:e.close()
 
 
+def test_skill_transcript_tool_uses_inline_task_text_without_file_path(tmp_path):
+    record=SkillManager().inspect('transcript-normalizer').to_dict()
+    def decide(task):
+        history=task['checkpoints'].get('skill_history',[])
+        if not any('tool' in item for item in history):
+            decision={'action':'tool','tool':'theraskill_transcript','arguments':{'operation':'inspect','path':'','language':'zh'}}
+        else:
+            document=next(item['result']['document'] for item in history if item.get('tool')=='theraskill_transcript')
+            decision={'action':'finish','result':{'answer':'Two turns identified','evidence_ids':[document['document_id']]}}
+        return {'decision':decision,'provenance':{'fixture':True},'skill_snapshot':record}
+    engine=TaskEngine(TaskStore(tmp_path/'tasks.sqlite'),skill_step=decide)
+    try:
+        task=engine.create('skill','Identify speakers','zh',{'skill':'transcript-normalizer',
+            'source_path':'','text':'来访者：最近很焦虑。\n咨询师：请多说一点。'})
+        completed=wait(engine,task['id'],{'completed','failed'})
+        assert completed['status']=='completed',completed.get('error')
+        tool_result=next(item['result'] for item in completed['checkpoints']['skill_history'] if item.get('tool')=='theraskill_transcript')
+        assert len(tool_result['document']['turns'])==2
+    finally:engine.close()
+
+
 def test_mutating_skill_tool_waits_for_user_and_decline_never_executes(tmp_path):
     record=SkillManager().inspect('knowledge-index-manager').to_dict();executed=[]
     def decide(t):

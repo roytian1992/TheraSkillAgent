@@ -22,7 +22,7 @@ def main():
         os.environ["THERASKILL_AGENT_ROOT"] = str(root)
         for key in ("HERMES_HOME",):
             os.environ.pop(key, None)
-        for name in ("agent", "tools", "gateway", "providers", "hermes_cli", "torch", "transformers", "numpy", "faiss"):
+        for name in ("agent", "tools", "gateway", "providers", "hermes_cli", "torch", "transformers"):
             assert importlib.util.find_spec(name) is None, f"not a lean isolated installation: {name}"
 
         import yaml
@@ -62,9 +62,9 @@ def main():
         thread.start()
         try:
             profile = {
-                "active": {"llm": "fixture", "embedding": "fixture-embedding"},
+                "active": {"llm": "fixture", "embedding": "bge-m3"},
                 "llm": {"model": "fixture-model", "base_url": f"http://127.0.0.1:{server.server_port}/v1", "retry_attempts": 0},
-                "embedding": {"model": "fixture-embedding", "base_url": f"http://127.0.0.1:{server.server_port}/v1"},
+                "embedding": {"model": "bge-m3", "base_url": f"http://127.0.0.1:{server.server_port}/v1"},
             }
             (root / "configs/theraskill/providers.yaml").write_text(yaml.safe_dump(profile))
             result = AgentRuntime(root).run({"kind": "text.normalize", "text": "  one   two  "})
@@ -75,7 +75,7 @@ def main():
                 "knowledge-index-manager", "rebt-belief-work-support", "risk-triage",
                 "simulated-patient-builder", "synthetic-dialogue-builder", "theraskill-agent-operator",
                 "therapy-response-reviewer", "transcript-evaluator", "transcript-normalizer",
-                "transcript-quality-reviewer",
+                "transcript-quality-reviewer", "course-feedback-guidance",
             }
             assert {skill.name for skill in manager.list_skills()} == expected_skills
             source = root / "incoming/demo"

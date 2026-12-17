@@ -172,25 +172,29 @@ class SQLiteTrainingRepository:
 
     def add_annotation(self, value: TurnAnnotation) -> None:
         with self._connect() as connection:
-            existing = connection.execute(
-                "SELECT payload_json FROM turn_annotations WHERE annotation_id=?",
-                (value.annotation_id,),
-            ).fetchone()
-            if existing:
-                stored = TurnAnnotation.model_validate_json(existing[0])
-                if self._json(stored) != self._json(value):
-                    raise ValueError("annotation id reused with different content")
-                return
-            connection.execute(
-                "INSERT INTO turn_annotations VALUES (?, ?, ?, ?, ?)",
-                (
-                    value.annotation_id,
-                    value.session_id,
-                    value.turn_id,
-                    value.created_at.isoformat(),
-                    self._json(value),
-                ),
-            )
+            connection.execute("BEGIN IMMEDIATE")
+            self.write_annotation(connection, value)
+
+    def write_annotation(self, connection: sqlite3.Connection, value: TurnAnnotation) -> None:
+        existing = connection.execute(
+            "SELECT payload_json FROM turn_annotations WHERE annotation_id=?",
+            (value.annotation_id,),
+        ).fetchone()
+        if existing:
+            stored = TurnAnnotation.model_validate_json(existing[0])
+            if self._json(stored) != self._json(value):
+                raise ValueError("annotation id reused with different content")
+            return
+        connection.execute(
+            "INSERT INTO turn_annotations VALUES (?, ?, ?, ?, ?)",
+            (
+                value.annotation_id,
+                value.session_id,
+                value.turn_id,
+                value.created_at.isoformat(),
+                self._json(value),
+            ),
+        )
 
     def list_annotations(self, session_id: str) -> list[TurnAnnotation]:
         with self._connect() as connection:

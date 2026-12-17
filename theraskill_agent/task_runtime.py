@@ -133,7 +133,7 @@ class TaskEngine:
                         raise ValueError('Release must be promoted and contain all candidates from this task')
                     cp['release']=release
                     cp['base_knowledge']=values.get('base_knowledge','')
-                    cp['index_mode']=values.get('index_mode','lexical')
+                    cp['index_mode']=values.get('index_mode','hybrid')
                     if cp['index_mode'] not in {'lexical','hybrid'}:
                         raise ValueError('Index mode must be lexical or hybrid')
                     t['stage']='build_index'
@@ -226,7 +226,10 @@ class TaskEngine:
                 if pending.get('requires_approval') and not pending.get('approved'):
                     self._wait(t,'tool_approval','tool_approval',pending);return None
                 decision=pending['decision']
-                result=self.tool(decision['tool'],{**decision.get('arguments',{}),'_call_id':pending['call_id']},skill_path=pending['skill_path'])
+                arguments={**decision.get('arguments',{}),'_call_id':pending['call_id']}
+                if decision['tool'] in {'theraskill_transcript','transcript.analyze'} and not (arguments.get('path') or arguments.get('source_path')):
+                    arguments['text']=t['inputs'].get('text') or ''
+                result=self.tool(decision['tool'],arguments,skill_path=pending['skill_path'])
                 cp.setdefault('skill_history',[]).append({'tool':decision['tool'],'arguments':decision.get('arguments',{}),'result':result})
                 if decision['tool']=='theraskill_resources' and isinstance(result,dict) and str(result.get('id','')).startswith('resource_'):
                     cp.setdefault('resource_children',[]).append(result['id'])

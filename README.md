@@ -1,4 +1,5 @@
 # TheraSkillAgent
+> **0.6.0rc1** · [V8 installation and private resources](docs/support-v8.md). Support chat requires V8 resources.
 
 TheraSkillAgent is a local agent workbench for **psychotherapy and counseling training, research, and therapeutic knowledge engineering**.
 
@@ -150,7 +151,7 @@ Open `http://127.0.0.1:5176/`, then use **Models & connections** to configure an
 
 ## Model configuration
 
-LLM and embedding use separate direct configuration blocks. Their model IDs, URLs, and credentials are independent:
+LLM and embedding use separate direct configuration blocks. Knowledge indexing and semantic queries use the same local BGE-M3 service.
 
 ```yaml
 active:
@@ -163,13 +164,13 @@ llm:
   api_key: "LLM_API_KEY"
 
 embedding:
-  model: your-embedding-model
-  base_url: https://your-embedding-service/v1
-  endpoint: https://your-embedding-service/v1/embeddings
-  api_key: "EMBEDDING_API_KEY"
+  model: bge-m3
+  base_url: http://127.0.0.1:8081/v1
+  endpoint: http://127.0.0.1:8081/v1/embeddings
+  api_key: ""
 ```
 
-Keep machine-specific settings in the Git-ignored `configs/theraskill/providers.local.yaml`. The project supports local services and OpenAI-compatible APIs, including local Qwen/BGE deployments and remote LLM or embedding services.
+Keep machine-specific settings in the Git-ignored `configs/theraskill/providers.local.yaml`. The chat provider uses an OpenAI-compatible API. The default local BGE-M3 service returns 1024-dimensional vectors.
 
 You can inspect or test providers from the CLI:
 
@@ -193,6 +194,8 @@ theraskill-agent index search --index demo-v1 --query uncertainty
 Full knowledge and simulation collections are distributed as separate resource packages. Install them through the browser or CLI, then build an index for the active embedding model. Keeping large resources separate makes data licensing, versioning, and machine capacity easier to manage. See [Knowledge, indexes, and resource packages](docs/knowledge_and_indexes.en.md) and the [resource installation guide](docs/resource_installation.en.md).
 
 ## Development and validation
+
+The [training feature roadmap (Chinese)](docs/training_improvements.zh.md) lists the current priorities and acceptance scenarios.
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'

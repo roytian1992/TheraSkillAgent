@@ -12,14 +12,14 @@
 
 ```bash
 theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode hybrid
 theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 theraskill-agent knowledge activate --index demo-v1
 theraskill-agent knowledge list
 ```
 
-默认产物位于 `data/theraskill/indexes/<id>/`。词法构建生成主 FTS、英文分区 FTS、metadata 和 compact-label SQLite 文件，保留旧检索器使用的来源与路由字段。英文分区索引让语言过滤不必扫描全量混合语料；旧索引没有该文件时仍可正常使用，只是可能较慢。词法构建不会调用 LLM 或 embedding 服务，也不要求安装 NumPy / FAISS。
+默认新建索引使用 hybrid 和 BGE-M3，产物位于 `data/theraskill/indexes/<id>/`。它同时生成主 FTS、英文分区 FTS、metadata、compact-label SQLite 和向量文件。英文分区索引让语言过滤不必扫描全量混合语料；旧索引没有该文件时仍可正常使用，只是可能较慢。只有显式指定 `--mode lexical` 时才构建词法索引，该模式不调用 embedding 服务，适合稀疏检索诊断或兼容用途。
 
 ```bash
 pip install -e '.[retrieval]'
@@ -28,7 +28,7 @@ theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo
 theraskill-agent index search --index demo-bge --query uncertainty
 ```
 
-`plan` 扫描输入并估计请求量，不发 embedding 请求。磁盘估算为粗略的词法估算，向量另需空间。完整文件的扫描和 hash 会耗时。`build` 才调用 `providers.yaml` 的 `embedding` 服务；可在该块设置 `dimensions`、`batch_size`、`revision`。`dimensions` 会发送给服务，并验证响应。模型服务不提供 revision 时应自行维护配置版本，系统无法识别同名服务在后台静默换权重。
+`plan` 扫描输入并估计请求量，不发 embedding 请求。磁盘估算为粗略值，完整文件的扫描和 hash 会耗时。`build` 调用 `providers.yaml` 的 `embedding` 服务，该配置只接受 `bge-m3`；可在该块设置 `dimensions`、`batch_size`、`revision`。`dimensions` 会发送给服务，并验证响应。模型服务不提供 revision 时应自行维护配置版本，系统无法识别同名服务在后台静默换权重。
 
 ## 查询理解和功能路由
 
@@ -99,7 +99,7 @@ theraskill-agent index search --index demo-v1 \
 
 输出清单记录所有文件 hash / 大小、输入知识 hash、模型身份、维度和覆盖数量。`total` 是知识总数，`indexed` 是可词法检索数量，`embedding_eligible` / `vectors` 是可嵌入 / 实际嵌入数量；不能把总知识数当向量数。
 
-新增向量或更换 embedding 模型时，可用 `--reuse-lexical 已完成索引ID` 和新的输出 ID 复用词法文件。系统先验证源索引，要求知识 hash、投影版本和字段映射完全一致，再复制词法文件（包括可选的英文分区文件）；不会复用其他模型的向量。界面混合构建也提供此选项。
+新增 BGE-M3 向量或更新同一模型的权重版本时，可用 `--reuse-lexical 已完成索引ID` 和新的输出 ID 复用词法文件。系统先验证源索引，要求知识 hash、投影版本和字段映射完全一致，再复制词法文件（包括可选的英文分区文件）；不会复用其他模型的向量。界面混合构建也提供此选项。
 
 直接 `embedding` 配置可设置 `batch_size` 和 `workers`（默认 1，最高 32）。请求可并发执行，但向量批次与恢复游标按来源顺序提交，避免后完成的失败批次被跳过。这两个吞吐设置不影响模型身份。取消时可能已有未提交的请求在执行，恢复可能重复这部分请求，但不会漏掉或重复保存知识 ID。
 

@@ -195,3 +195,10 @@
 .knowledge-plan-summary p{margin:7px 0 10px}
 .extraction-source-preview{margin:14px 0;padding:12px 14px;border:1px solid #d7e5dc;border-radius:7px;background:#f8fbf9}.extraction-source-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#275846}.extraction-source-preview details{margin-top:10px}.extraction-source-preview summary{cursor:pointer;color:#276a53}.extraction-source-preview pre{max-height:280px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.extraction-sample{margin:10px 0;padding:12px;border-left:3px solid #67a68e;background:#fff}.extraction-sample strong,.extraction-sample small{display:block}.extraction-sample small{color:#60776b;margin-top:4px}.extraction-sample p{margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .extraction-candidate-list{margin:16px 0}.extraction-candidate-list>details{margin-top:12px}.extraction-candidate{margin:12px 0;padding:14px;border:1px solid #dce8df;border-radius:6px;background:#fbfdfb}.extraction-candidate>div{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}.extraction-candidate span,.extraction-candidate small{color:#64786b}.extraction-candidate p{white-space:pre-wrap;overflow-wrap:anywhere}.extraction-candidate blockquote{margin:10px 0;padding:9px 12px;border-left:3px solid #6ca991;background:#f0f7f2;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.learning-rewrite-comparison {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; align-items: start;}
+.learning-rewrite-comparison p, .learning-evidence mark {white-space: pre-wrap; overflow-wrap: anywhere;}
+
+.branch-dialogues { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; }
+.branch-dialogues section { min-width:0; border-inline-start:2px solid currentColor; padding-inline-start:.75rem; }
+.branch-debrief { grid-column:1 / -1; }

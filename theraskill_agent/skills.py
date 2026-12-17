@@ -246,6 +246,11 @@ class SkillManager:
             report = verify_gate(report_id, {})
             if source_record.bundle_checksum not in report['target']['skill_checksums'].values():
                 raise ValueError('Report did not evaluate this skill bundle')
+            if target_name == "course-feedback-guidance":
+                matched = [r for r in report.get("items", []) if r.get("skill", {}).get("bundle_checksum") == source_record.bundle_checksum]
+                if not matched or not all(r.get("provenance", {}).get("engine") == "LearningJudge"
+                        and r.get("checks", {}).get("expected_course_behaviors") is True for r in matched):
+                    raise ValueError("Course guidance requires a reviewed comparison using actual course grading cases")
             self.backup_root.mkdir(parents=True, exist_ok=True)
             prior_dir = destination if destination.exists() else Path(previous.path)
             backup = self.backup_root / f"{target_name}.{_skill_metadata(prior_dir / 'SKILL.md', source='user').bundle_checksum[:12]}"

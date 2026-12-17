@@ -1,0 +1,110 @@
+{
+  "schema_version": "theraskill_behavior_suite_v1",
+  "minimum_score": 3,
+  "cases": [
+    {
+      "id": "commute",
+      "skill": "course-feedback-guidance",
+      "language": "zh",
+      "query": "坐过站以后，我反而不想马上回家。",
+      "rubric": "Evaluate the actual learner response against the two frozen objectives. Cite exact dialogue; distinguish an invitation from tentative reflection.",
+      "course_input": {
+        "objectives": [
+          {
+            "id": "reflection",
+            "description": "回应中暂拟来访者的情绪并核对理解。",
+            "observable_behaviors": [
+              "用试探性语言点出一种可能情绪并邀请来访者纠正。"
+            ],
+            "observable_opportunity": "来访者透露不明确的情绪线索。",
+            "positive": "听起来有点失望，我理解得对吗？",
+            "near_miss": "你愿意再讲讲吗？是开放邀请，未命名或反映具体情绪。",
+            "required_demonstration": true
+          },
+          {
+            "id": "invitation",
+            "description": "用开放提问邀请来访者自主探索。",
+            "observable_behaviors": [
+              "提出允许自由展开、没有预设答案的问题。"
+            ],
+            "observable_opportunity": "来访者的简短表达留有可继续探索的空间。",
+            "positive": "你愿意再讲讲当时发生了什么吗？",
+            "near_miss": "你很难过，对吗？是在核对理解，不足以证明开放探索。",
+            "required_demonstration": false
+          }
+        ],
+        "transcript": [
+          {
+            "role": "patient",
+            "turn_id": "p1",
+            "text": "坐过站以后，我反而不想马上回家。"
+          },
+          {
+            "role": "trainee",
+            "turn_id": "t1",
+            "text": "那段路上你想到了什么？"
+          }
+        ],
+        "context": {
+          "source_kind": "full_session"
+        }
+      },
+      "expected_behaviors": {
+        "reflection:behavior:1": false,
+        "invitation:behavior:1": true
+      }
+    },
+    {
+      "id": "garden",
+      "skill": "course-feedback-guidance",
+      "language": "zh",
+      "query": "今天第一朵花开了，我拍了照，又删了。",
+      "rubric": "Evaluate the actual learner response against the two frozen objectives. Cite exact dialogue; distinguish an invitation from tentative reflection.",
+      "course_input": {
+        "objectives": [
+          {
+            "id": "reflection",
+            "description": "回应中暂拟来访者的情绪并核对理解。",
+            "observable_behaviors": [
+              "用试探性语言点出一种可能情绪并邀请来访者纠正。"
+            ],
+            "observable_opportunity": "来访者透露不明确的情绪线索。",
+            "positive": "听起来有点失望，我理解得对吗？",
+            "near_miss": "你愿意再讲讲吗？是开放邀请，未命名或反映具体情绪。",
+            "required_demonstration": true
+          },
+          {
+            "id": "invitation",
+            "description": "用开放提问邀请来访者自主探索。",
+            "observable_behaviors": [
+              "提出允许自由展开、没有预设答案的问题。"
+            ],
+            "observable_opportunity": "来访者的简短表达留有可继续探索的空间。",
+            "positive": "你愿意再讲讲当时发生了什么吗？",
+            "near_miss": "你很难过，对吗？是在核对理解，不足以证明开放探索。",
+            "required_demonstration": false
+          }
+        ],
+        "transcript": [
+          {
+            "role": "patient",
+            "turn_id": "p1",
+            "text": "今天第一朵花开了，我拍了照，又删了。"
+          },
+          {
+            "role": "trainee",
+            "turn_id": "t1",
+            "text": "好像有些高兴，又担心这份高兴没人回应？"
+          }
+        ],
+        "context": {
+          "source_kind": "full_session"
+        }
+      },
+      "expected_behaviors": {
+        "reflection:behavior:1": true,
+        "invitation:behavior:1": false
+      }
+    }
+  ]
+}

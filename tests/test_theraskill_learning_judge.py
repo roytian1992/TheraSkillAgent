@@ -220,3 +220,49 @@ def test_micro_exercise_context_cannot_be_mistaken_for_learner_evidence(tmp_path
         row["transcript_evidence"] = [{"turn_id": "stimulus:1", "quote": "感到孤单"}]
     with pytest.raises(LearningJudgeError):
         judge(tmp_path, Client(cite_stimulus_only)).evaluate(objectives=OBJECTIVES, transcript=transcript)
+
+
+def test_long_dialogue_resumes_checked_windows_and_cites_beginning_boundary_end(tmp_path):
+    from domains.theraskill.theraskill_simulation.learning_judge import EVIDENCE_PROMPT, PROMPT_BUDGET, _objectives
+    from domains.theraskill.theraskill_simulation.session_analysis import _segments
+
+    transcript = [{"turn_id": f"t{i}", "role": "trainee", "text": "练习对话" * 25} for i in range(420)]
+    obj = _objectives(OBJECTIVES)[0]
+    segments = _segments(EVIDENCE_PROMPT, {"objective": obj, "transcript": transcript}, PROMPT_BUDGET * 3 // 4)
+    boundary = int(segments[1]["transcript"][0]["turn_id"][1:])
+    markers = {0: "开头线索", boundary - 1: "跨段提问", boundary: "跨段回应", 419: "最后回应"}
+    for i, marker in markers.items():
+        transcript[i]["text"] = transcript[i]["text"][:-4] + marker
+    transcript[boundary - 1]["role"] = "patient"
+
+    class WindowClient(Client):
+        fail = True
+        def chat(self, prompt, payload, **kwargs):
+            if prompt != EVIDENCE_PROMPT:
+                result = feedback(payload)
+                quotes = [{"turn_id": r["turn_id"], "quote": r["text"]} for r in payload["transcript"]]
+                for finding in [result, *result["behaviors"]]:
+                    finding["transcript_evidence"] = quotes
+                return json.dumps(result, ensure_ascii=False)
+            ids = [r["turn_id"] for r in payload["transcript"]]
+            self.calls.append(ids)
+            if self.fail and f"t{boundary}" in ids:
+                raise RuntimeError("Simulated interruption in middle window")
+            evidence = [{"turn_id": r["turn_id"], "quote": marker} for r in payload["transcript"]
+                        for marker in markers.values() if marker in r["text"]]
+            return json.dumps({"evidence": evidence}, ensure_ascii=False)
+
+    client = WindowClient()
+    evaluator = judge(tmp_path, client)
+    options = dict(objectives=OBJECTIVES, transcript=transcript, checkpoint_dir=tmp_path / "stages")
+    with pytest.raises(LearningJudgeError):
+        evaluator.evaluate(**options)
+    assert len(list(options["checkpoint_dir"].glob("evidence-*.json"))) == 1
+    first_window = client.calls[0]
+    client.fail = False
+    result = evaluator.evaluate(**options)
+    assert client.calls.count(first_window) == 1
+    assert any(f"t{boundary-1}" in window and f"t{boundary}" in window for window in client.calls)
+    assert result["segment_coverage"]["alliance"] == [[r["turn_id"], 0, len(r["text"])] for r in transcript]
+    assert result["objectives"][0]["transcript_evidence"] == [{"turn_id": f"t{i}", "quote": s} for i, s in markers.items()]
+    assert len(list(options["checkpoint_dir"].glob("objective-*.json"))) == 1

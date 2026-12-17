@@ -15,7 +15,7 @@
 
 每个 ZIP 内的 `package.json` 已包含包类型、文件大小、SHA-256 和来源/许可说明；安装器会自动核对，不需要外置 catalog 或 provenance 文件。包内不含模型权重、预构建向量索引、本机密钥、用户会话、业务数据库或生成草稿。代码许可不能代替原数据集的使用和再分发条件。
 
-安装资源本身约需 7 GiB；另外为 ZIP、临时解包、日志和索引预留空间。索引大小取决于模式、可检索记录与 embedding 维度，先运行 `index plan`。全量 hybrid 构建会产生真实 embedding 请求和服务费用。
+安装资源本身约需 7 GiB；另外为 ZIP、临时解包、日志和索引预留空间。索引大小取决于模式、可检索记录与 embedding 维度，先运行 `index plan`。全量 hybrid 构建会占用本地 BGE-M3 的推理资源。
 
 ## 安装和首次启用
 
@@ -30,13 +30,13 @@ theraskill-agent --project ~/TheraSkillAgent simulation install \
 theraskill-agent --project ~/TheraSkillAgent index plan \
   --knowledge knowledge-phase7-20261028
 theraskill-agent --project ~/TheraSkillAgent index build \
-  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode lexical
+  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode hybrid
 theraskill-agent --project ~/TheraSkillAgent knowledge activate \
   --index my-knowledge --knowledge knowledge-phase7-20261028
 theraskill-agent --project ~/TheraSkillAgent ui
 ```
 
-源码项目在别处时，把所有 `~/TheraSkillAgent` 换成实际路径。Lexical 构建不需要模型或 FAISS；首次全量构建仍需读取数百万条记录。Hybrid 检索需要安装 `retrieval` extra，再将构建命令改为 `--mode hybrid`，并使用新索引名。中断后可用相同输入和配置加 `--resume` 继续。
+源码项目在别处时，把所有 `~/TheraSkillAgent` 换成实际路径。生产索引使用 BGE-M3 hybrid 模式，需先安装 `retrieval` extra 并通过 embedding 连接检查。首次全量构建会读取数百万条记录并调用本地 BGE-M3；中断后可用相同输入和配置加 `--resume` 继续。
 
 首次安装模拟素材会在空工作目录中自动选中；已运行的应用需要重启。安装新版本不会覆盖已有资源，也不会自动替换活动知识索引。替换现有索引要完成效果对比和人工复核；上面的首次启用命令仅适用于尚无活动索引的设备。
 

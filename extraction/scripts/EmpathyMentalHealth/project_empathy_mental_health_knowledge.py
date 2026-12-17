@@ -42,8 +42,10 @@ MECHANISM_DEFINITIONS = {
     "explorations": "Response invites further disclosure, elaboration, or collaborative exploration of the seeker's experience.",
 }
 
+# Sharma et al. (2020), section 3. A zero applies to one mechanism only.
+# https://aclanthology.org/2020.emnlp-main.425.pdf#page=3
 LEVEL_DEFINITIONS = {
-    "0": "no_or_weak_source_evidence",
+    "0": "no_communication",
     "1": "weak_communication",
     "2": "strong_communication",
 }
@@ -212,7 +214,38 @@ def load_mechanism_rows(source_root: Path) -> dict[str, list[dict[str, str]]]:
     return rows
 
 
+def validate_mechanisms(rows: dict[str, list[dict[str, str]]]) -> None:
+    """Refuse to join role labels to another source pair or silently drop a row."""
+    if set(rows) != set(MECHANISM_FILES):
+        raise ValueError("Expected exactly three annotation mechanisms")
+    base = rows[next(iter(MECHANISM_FILES))]
+    if not base or any(len(items) != len(base) for items in rows.values()):
+        raise ValueError("Empty or unequal annotation files")
+    for mechanism, items in rows.items():
+        for i, row in enumerate(items):
+            key = (row.get("sp_id"), row.get("rp_id"))
+            if not all(x and x.strip() for x in key) or key != (base[i].get("sp_id"), base[i].get("rp_id")):
+                raise ValueError(f"Misaligned pair at {mechanism} row {i}")
+            if row.get("level") not in LEVEL_DEFINITIONS:
+                raise ValueError(f"Unknown level at {mechanism} row {i}")
+
+
+def rationale_status(level: str, spans: list[str], response: str) -> str:
+    """Preserve the original annotation even when a rationale cannot be located."""
+    if not spans:
+        return "not_expected" if level == "0" else "missing"
+    if level == "0":
+        return "unexpected"
+    if all(s in response for s in spans):
+        return "verbatim"
+    normalized = normalize_ws(response)
+    if all(normalize_ws(s) in normalized for s in spans):
+        return "whitespace"
+    return "unlocated"
+
+
 def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], source_root: Path, writer: JsonlWriter) -> dict[str, Any]:
+    validate_mechanisms(rows_by_mechanism)
     row_count = len(next(iter(rows_by_mechanism.values())))
     mechanism_row_counts = {mechanism: len(rows) for mechanism, rows in rows_by_mechanism.items()}
     same_key_order = True
@@ -220,7 +253,8 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
     normalized_text_same_order = True
     exact_text_variant_rows = 0
     normalized_text_variant_rows = 0
-    key_counter: Counter[tuple[str, str]] = Counter()
+    occurrence: Counter[tuple[str, str]] = Counter()
+    alignments = Counter()
     level_counts = defaultdict(Counter)
     rationale_nonempty = Counter()
     rationale_span_counts = Counter()
@@ -231,11 +265,12 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
 
     first_mechanism = next(iter(MECHANISM_FILES))
     base_rows = rows_by_mechanism[first_mechanism]
+    key_counter = Counter((r["sp_id"], r["rp_id"]) for r in base_rows)
 
     for idx in range(row_count):
         base = base_rows[idx]
         pair_key = (base["sp_id"], base["rp_id"])
-        key_counter[pair_key] += 1
+        occurrence[pair_key] += 1
         annotations = {}
         source_files = []
         row_exact_text_variant = False
@@ -256,9 +291,14 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
                 row_normalized_text_variant = True
             spans = split_rationales(row.get("rationales", ""))
             level = str(row.get("level", ""))
+            source_status = rationale_status(level, spans, row["response_post"])
+            base_status = rationale_status(level, spans, base["response_post"])
+            alignments[source_status] += 1
             annotations[mechanism] = {
+                "rationale_alignment": source_status,
+                "canonical_response_alignment": base_status,
                 "source_level": level,
-                "level_definition": LEVEL_DEFINITIONS.get(level, "unknown_source_level"),
+                "level_definition": LEVEL_DEFINITIONS[level],
                 "dimension_definition": MECHANISM_DEFINITIONS[mechanism],
                 "rationale_spans": spans,
                 "rationale_span_count": len(spans),
@@ -286,6 +326,7 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
             "risk_terms": risks,
             "total_char_length": total_chars,
             "source_pair_duplicate_count": key_counter[pair_key],
+            "source_pair_occurrence": occurrence[pair_key],
             "source_text_variant_audit": {
                 "canonical_text_source": "dataset/emotional-reactions-reddit.csv",
                 "exact_text_variant_across_mechanism_files": row_exact_text_variant,
@@ -320,6 +361,8 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
         "exact_text_variant_rows": exact_text_variant_rows,
         "normalized_text_variant_rows": normalized_text_variant_rows,
         "unique_pair_keys": len(key_counter),
+        "repeated_pair_keys": sum(v > 1 for v in key_counter.values()),
+        "rationale_alignment": dict(alignments),
         "duplicate_pair_key_rows": sum(count - 1 for count in key_counter.values() if count > 1),
         "level_counts": {mechanism: dict(counter.most_common()) for mechanism, counter in level_counts.items()},
         "rationale_nonempty_counts": dict(rationale_nonempty),
@@ -332,6 +375,7 @@ def project_response_units(rows_by_mechanism: dict[str, list[dict[str, str]]], s
 
 
 def project_rubric_units(rows_by_mechanism: dict[str, list[dict[str, str]]], source_root: Path, writer: JsonlWriter) -> dict[str, Any]:
+    validate_mechanisms(rows_by_mechanism)
     rows_written = 0
     for mechanism, filename in MECHANISM_FILES.items():
         rows = rows_by_mechanism[mechanism]
@@ -346,7 +390,10 @@ def project_rubric_units(rows_by_mechanism: dict[str, list[dict[str, str]]], sou
                 if str(row.get("level", "")) != level:
                     continue
                 row_spans = split_rationales(row.get("rationales", ""))
-                if row_spans and len(spans) < 20:
+                # Marker lists are illustrative. Keep the unmodified source
+                # spans and status in the annotation record even if unlocated.
+                status = rationale_status(level, row_spans, row["response_post"])
+                if status == "verbatim" and len(spans) < 20:
                     spans.extend(row_spans[: max(0, 20 - len(spans))])
                 if len(examples) < 8:
                     examples.append(
@@ -357,6 +404,7 @@ def project_rubric_units(rows_by_mechanism: dict[str, list[dict[str, str]]], sou
                             "seeker_post_excerpt": row.get("seeker_post", "")[:260],
                             "response_post_excerpt": row.get("response_post", "")[:360],
                             "rationale_spans": row_spans[:5],
+                            "rationale_alignment": status,
                         }
                     )
             source_id = f"rubric:{mechanism}:level:{level}"
@@ -364,7 +412,7 @@ def project_rubric_units(rows_by_mechanism: dict[str, list[dict[str, str]]], sou
                 "empathy_dimension": mechanism,
                 "dimension_definition": MECHANISM_DEFINITIONS[mechanism],
                 "source_level": level,
-                "level_definition": LEVEL_DEFINITIONS.get(level, "unknown_source_level"),
+                "level_definition": LEVEL_DEFINITIONS[level],
                 "source_row_count": len(level_rows),
                 "source_rationale_nonempty_count": sum(1 for row in level_rows if split_rationales(row.get("rationales", ""))),
                 "positive_markers_from_rationales": spans[:20],
@@ -400,6 +448,7 @@ def main() -> int:
     args = parse_args()
     source_root = Path(args.source_root)
     rows_by_mechanism = load_mechanism_rows(source_root)
+    validate_mechanisms(rows_by_mechanism)
     response_writer = JsonlWriter(OUTPUTS["empathy_response_unit"], overwrite=args.overwrite)
     rubric_writer = JsonlWriter(OUTPUTS["empathy_quality_rubric"], overwrite=args.overwrite)
     response_stats = project_response_units(rows_by_mechanism, source_root, response_writer)

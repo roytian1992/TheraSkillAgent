@@ -424,7 +424,25 @@ class AgentNativeLLMClient:
 
 
 class OpenAICompatibleClient:
+    @property
+    def last_usage(self):
+        return getattr(self._call_accounting, "usage", None)
+
+    @last_usage.setter
+    def last_usage(self, value):
+        self._call_accounting.usage = value
+
+    @property
+    def last_request_count(self):
+        return getattr(self._call_accounting, "requests", 0)
+
+    @last_request_count.setter
+    def last_request_count(self, value):
+        self._call_accounting.requests = value
+
     def __init__(self, config: Dict[str, Any]) -> None:
+        from threading import local
+        self._call_accounting = local()
         if str(config.get("provider") or "").strip().lower() in _NATIVE_PROVIDERS:
             self._hosted_client = AgentNativeLLMClient(config)
             self.model = self._hosted_client.model
@@ -460,7 +478,12 @@ class OpenAICompatibleClient:
         force_json_response: Optional[bool] = None,
         extra_user_instruction: Optional[str] = None,
     ) -> str:
+        self.last_usage = None
+        self.last_request_count = 0
+        self.last_attempts = []
+        self.last_response_model = None
         if self._hosted_client is not None:
+            self.last_request_count = 1
             return self._hosted_client.chat(
                 system_prompt,
                 user_payload,
@@ -485,6 +508,9 @@ class OpenAICompatibleClient:
         use_json_response = self.response_format_json if force_json_response is None else force_json_response
         if use_json_response:
             request_payload["response_format"] = {"type": "json_object"}
+            # Some OpenAI-compatible gateways validate this instruction before inference.
+            if "json" not in system_prompt.lower():
+                request_payload["messages"][0]["content"] = system_prompt + "\nReturn a JSON object."
 
         # Recovery belongs to the common provider boundary. Regenerate a whole
         # result after truncation: concatenating JSON fragments can silently
@@ -500,20 +526,39 @@ class OpenAICompatibleClient:
             )
             response_data = None
             for attempt in range(self.retry_attempts + 1):
+                started = time.monotonic()
+                trace = {"attempt": attempt + 1, "generation": recovery + 1}
                 try:
+                    self.last_request_count += 1
                     with self.opener.open(request, timeout=self.timeout_seconds) as response:
+                        trace["http_status"] = getattr(response, "status", None)
                         response_data = json.loads(response.read().decode("utf-8"))
+                    if isinstance(response_data, dict):
+                        self.last_response_model = response_data.get("model")
+                        trace["response_model"] = self.last_response_model
                     break
                 except urllib.error.HTTPError as exc:
+                    trace.update(http_status=exc.code, error_type=type(exc).__name__)
                     body = exc.read().decode("utf-8", errors="replace")
                     error = f"HTTP {exc.code}: {body[:1000]}"
                     if exc.code not in {408, 409, 425, 429} and exc.code < 500:
                         raise RuntimeError(error) from exc
                 except Exception as exc:  # noqa: BLE001
+                    trace["error_type"] = type(exc).__name__
                     error = f"{type(exc).__name__}: {exc}"
+                finally:
+                    trace["seconds"] = time.monotonic() - started
+                    self.last_attempts.append(trace)
                 if attempt == self.retry_attempts:
                     raise RuntimeError(error)
                 time.sleep(1.5 * (attempt + 1))
+            if isinstance(response_data.get("usage"), dict):
+                totals = self.last_usage or {}
+                for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                    value = response_data["usage"].get(key)
+                    if isinstance(value, int):
+                        totals[key] = totals.get(key, 0) + value
+                self.last_usage = totals or None
             choice = response_data["choices"][0]
             message = choice.get('message') or {}
             content = message.get('content')
@@ -653,16 +698,16 @@ def chat_json_with_repair(
     validate: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     last_error: Optional[str] = None
+    validation_feedback: Optional[str] = None
     for attempt in range(parse_retries + 1):
         # Keep the client's configured response_format_json behavior on the
         # first attempt. Explicitly force JSON only when requested by the
         # caller or after a parse failure.
         force_json = True if (force_json_first or attempt > 0) else None
-        # Parse recovery is local-first: json_repair is attempted before this
-        # retry loop advances. If the model must be called again, repeat the
-        # same prompt content instead of adding prior-output/error context,
-        # which can push Qwen-class deployments over the 24k prompt budget.
         combined_instruction = extra_user_instruction
+        if validation_feedback:
+            correction = f"Your previous JSON failed this output requirement: {validation_feedback}. Return a corrected complete JSON object."
+            combined_instruction = f"{combined_instruction}\n{correction}" if combined_instruction else correction
         ensure_prompt_budget(
             system_prompt,
             user_payload,
@@ -678,7 +723,11 @@ def chat_json_with_repair(
         try:
             result = parse_json_object(text, allow_repair=True)
             if validate is not None:
-                validate(result)
+                try:
+                    validate(result)
+                except Exception as exc:  # noqa: BLE001
+                    validation_feedback = str(exc)[:300]
+                    raise
             return result
         except Exception as exc:  # noqa: BLE001
             last_error = f"{type(exc).__name__}: {exc}"

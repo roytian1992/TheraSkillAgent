@@ -1,6 +1,8 @@
 from __future__ import annotations
 from types import SimpleNamespace
 
+import pytest
+
 from domains.theraskill.theraskill_support.engine import LLMSupportEngine
 from domains.theraskill.theraskill_support.safety import screen_safety_risk
 
@@ -55,6 +57,70 @@ def test_support_route_has_deterministic_fallback_when_llm_fails(monkeypatch) ->
     assert decision.primary_skill == "risk-triage"
     assert decision.risk_level == "imminent"
     assert decision.routing_source == "deterministic_fallback"
+
+
+def test_safety_response_falls_back_when_provider_returns_non_json(monkeypatch) -> None:
+    def refuse(*_args, **_kwargs):
+        raise ValueError("ValueError: model output JSON is not an object")
+
+    monkeypatch.setattr("domains.theraskill.theraskill_llm.chat_json_with_repair", refuse)
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    engine.client = object()
+    engine.response_prompt = "Return JSON"
+    engine.max_runtime_prompt_tokens = 12000
+    engine._skill_context = lambda _skill: {}
+    engine._retrieved_context = lambda _bundle: []
+    record = SimpleNamespace(workflow="support", output_language="zh")
+    routing = SimpleNamespace(
+        routing_source="deterministic_fallback", primary_skill="risk-triage",
+        risk_level="imminent", task_type="risk_attention", detected_language="zh",
+        model_dump=lambda **_kwargs: {},
+    )
+
+    case, _, case_trace, _ = engine._respond(
+        record, routing, {}, "来访者说：我今晚打算自杀。请讨论这段会谈记录。",
+        None, [], {}, 0, {},
+    )
+    assert case["presentation_mode"] == "risk_support"
+    assert "来访者" in case["response_text"] and "直接确认" in case["response_text"]
+    assert "你现在安全吗" not in case["response_text"]
+    assert case_trace["response_fallback"] == "provider_non_json_safety"
+
+    personal, _, _, _ = engine._respond(
+        record, routing, {}, "我今晚打算自杀。", None, [], {}, 0, {},
+    )
+    assert "你现在安全吗" in personal["response_text"]
+
+    routing.risk_level = "none_observed"
+    with pytest.raises(ValueError, match="model output JSON is not an object"):
+        engine._respond(record, routing, {}, "请帮我整理一段普通会谈。", None, [], {}, 0, {})
+
+
+def test_personal_support_request_is_not_routed_to_synthetic_dialogue(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "domains.theraskill.theraskill_llm.chat_json_with_repair",
+        lambda *_args, **_kwargs: {
+            "primary_skill": "synthetic-dialogue-builder",
+            "secondary_skills": [],
+            "task_type": "synthetic_construction",
+            "detected_language": "en",
+            "risk_level": "none_observed",
+            "requires_immediate_safety_attention": False,
+            "retrieval_query": "reflecting uncertainty",
+            "user_intent_summary": "user wants a reflection",
+        },
+    )
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    engine.client = object()
+    engine.routing_prompt = "route"
+    engine.max_runtime_prompt_tokens = 12000
+    record = SimpleNamespace(workflow="support", output_language="en")
+
+    support, _ = engine._route(record, "I feel uncertain. Please reflect this and ask a gentle question.", None, [])
+    authored, _ = engine._route(record, "Create a synthetic therapist-patient dialogue about uncertainty.", None, [])
+
+    assert support.task_type == "support" and support.primary_skill == "emotional-support"
+    assert authored.task_type == "synthetic_construction"
 
 
 def test_public_evidence_summary_exposes_source_and_boundary() -> None:
@@ -122,44 +188,17 @@ def test_evidence_summary_binds_release_provenance_and_keeps_same_label_units() 
 
 
 def test_retrieve_pins_release_provenance_before_query(monkeypatch, tmp_path) -> None:
-    import domains.theraskill.theraskill_support.engine as engine_module
-
-    index_db = tmp_path / 'pinned.sqlite'
-    selected_paths = SimpleNamespace(sqlite_fts=index_db)
-    selected_release = (
-        tmp_path / 'index-pinned',
-        {'index_id': 'index-pinned', 'input': {'knowledge_sha256': 'knowledge-pinned'}},
-    )
-
     class Retriever:
-        def __init__(self, *_args, **_kwargs):
-            pass
-
-        def search(self, *_args, **_kwargs):
-            return {
-                'source_index': str(index_db),
-                'items': [{'release_unit_id': 'unit-1', 'evidence_role': 'supporting_context'}],
-                'retrieval_mode': 'hybrid_v3',
-            }
-
-    monkeypatch.setattr(engine_module, 'TheraSkillHybridRetriever', Retriever)
-    monkeypatch.setattr(
-        engine_module,
-        'selected_retrieval_paths',
-        lambda *_args, **_kwargs: selected_paths,
-    )
-    monkeypatch.setattr(
-        'theraskill_agent.resources.active_index',
-        lambda: selected_release,
-    )
+        def search(self, query, limit):
+            return dict(source_index_id='index-pinned', knowledge_sha256='knowledge-pinned',
+                        items=[dict(source_index_id='index-pinned', knowledge_sha256='knowledge-pinned')])
     engine = LLMSupportEngine.__new__(LLMSupportEngine)
     engine.work_root = tmp_path / 'work'
     engine.model_config_path = tmp_path / 'model.yaml'
     engine.project_root = tmp_path
     engine.top_k = 8
-    engine.retrieval_paths = None
-    engine.retriever = None
-    routing = SimpleNamespace(retrieval_query='support query', primary_skill='emotional-support')
+    engine.retriever = Retriever()
+    routing = SimpleNamespace(risk_level='none_observed',requires_immediate_safety_attention=False,retrieval_query='support query', primary_skill='emotional-support')
 
     bundle, _path, _latency = engine._retrieve('session', 'job', routing)
 
@@ -336,23 +375,14 @@ def test_explicit_missing_selection_does_not_resolve_active_index_again(monkeypa
     assert paths.sqlite_fts.name == "phase6_retrieval_fts.sqlite"
 
 
-def test_retrieval_fallback_stays_on_pinned_path_during_cache_change(monkeypatch, tmp_path):
-    import domains.theraskill.theraskill_support.engine as module
+def test_v8_no_fallback_and_safety_bypass(monkeypatch, tmp_path):
     engine = LLMSupportEngine.__new__(LLMSupportEngine)
-    pinned = SimpleNamespace(sqlite_fts=tmp_path / "original.sqlite")
-    replacement = SimpleNamespace(sqlite_fts=tmp_path / "new.sqlite")
-    engine.work_root, engine.model_config_path, engine.project_root = tmp_path, tmp_path / "model.yaml", tmp_path
-    engine.top_k = 8
-    class Retriever:
-        def search(self, *args, **kwargs):
-            engine.retrieval_paths = replacement
-            raise module.HybridRetrievalError("synthetic unavailable")
-    engine.retrieval_paths, engine.retriever = pinned, Retriever()
-    monkeypatch.setattr(module, "selected_retrieval_paths", lambda *a, **kw: pinned)
-    monkeypatch.setattr("theraskill_agent.resources.active_index", lambda: (tmp_path, {"index_id": "old-index", "input": {"knowledge_sha256": "old-sha"}}))
-    def fallback(_root, path, *_args, **_kwargs):
-        assert path == pinned.sqlite_fts
-        return {"items": [{"release_unit_id": "unit"}]}
-    monkeypatch.setattr(module, "search_policy_lexical", fallback)
-    result, *_ = engine._retrieve("session", "job", SimpleNamespace(retrieval_query="support", primary_skill="emotional-support"))
-    assert result["items"][0]["source_index_id"] == "old-index"
+    engine.work_root, engine.retriever, engine.top_k = tmp_path, None, 5
+    monkeypatch.setenv("THERASKILL_V8_DIR", str(tmp_path))
+    route = SimpleNamespace(retrieval_query="support", primary_skill="emotional-support",
+                            risk_level="high", requires_immediate_safety_attention=False)
+    assert engine._retrieve("s","j",route)[0]["items"] == []
+    route.risk_level = "none_observed"
+    import pytest
+    with pytest.raises(FileNotFoundError, match="THERASKILL_V8_DIR"):
+        engine._retrieve("s","j",route)

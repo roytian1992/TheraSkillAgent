@@ -21,7 +21,10 @@ from .contracts import (
 )
 from .persona_compiler import PersonaCompiler, runtime_bundle_with_context
 
-
+PAUSE_EXPRESSION_ZH_V1 = (
+    "\n当目标为 pause，把暂缓继续谈说成听者能辨认的当下请求或决定。"
+    "可用符合来访者语气的措辞，停在那里，给对方回应的空间。"
+)
 
 class SimulationEngineError(RuntimeError):
     """A model or released runtime failed; the saved session can be retried."""
@@ -488,6 +491,10 @@ class DeferredLLMPatientEngine:
             run_json_step,
         )
         runtime = self._runtime_for(language)
+        if "_transition_request" in scenario:
+            return self.generate_policy_turn(scenario=scenario, case_bundle=case_bundle, transcript=transcript,
+                                             private_state=private_state, therapist_utterance=therapist_utterance,
+                                             language=language,runtime=runtime)
         if self.fast_mode:
             return self._generate_fast_turn(
                 scenario=scenario,
@@ -600,6 +607,21 @@ class DeferredLLMPatientEngine:
             prompt_release_id="patient_foreground_response_v1",
         )
 
+    def model_binding(self, language):
+        from .mechanism_audit import digest
+        runtime = self._runtime_for(language)
+        client = runtime["client"]
+        return {"model":getattr(client,"model",None),"config_sha256":digest({k:getattr(client,k,None) for k in
+                ("base_url","model","temperature","max_output_tokens","thinking","reasoning_effort")}),
+                "prompt_sha256":digest([runtime.get("prompts",{}),self._fast_turn_prompt_for(language)]),
+                "fast_mode":self.fast_mode}
+
+    def generate_policy_turn(self, **kwargs):
+        scenario = kwargs["scenario"]
+        if not isinstance(kwargs["case_bundle"].get("_patient_persona_v2"), dict):
+            raise SimulationEngineError("Conditional and direct comparison need a compiled patient persona")
+        return self._generate_fast_turn(**kwargs, transition_request=scenario["_transition_request"])
+
     def _generate_fast_turn(
         self,
         *,
@@ -610,7 +632,10 @@ class DeferredLLMPatientEngine:
         therapist_utterance: str,
         language: str,
         runtime: dict[str, Any],
+        transition_request=None,
     ) -> AgentTurnResult:
+        from .mechanism_audit import digest, RecordingClient
+        from .transition_policy import sample_behavior
         from run_patient_single_session_loop import run_json_step, trim_case_bundle_for_runtime, build_move_payload
 
         started = time.monotonic()
@@ -618,7 +643,15 @@ class DeferredLLMPatientEngine:
         compiled = None
         move_result: dict[str, Any] = {}
         move_audit: dict[str, Any] = {}
-        if isinstance(persona, dict):
+        client = RecordingClient(runtime["client"], transition_request["version"] if transition_request else "patient_fast_response_v1")
+        runtime = {**runtime, "client":client}
+        saved = transition_request.get("saved") if transition_request else None
+        if saved:
+            move_result = saved["move"]
+            move_audit = saved["move_audit"]
+            compiled = self.persona_compiler.compile_for_turn(persona, private_state.runtime_state,
+                                                              private_state.disclosed_fact_ids,move_result)
+        elif isinstance(persona, dict):
             public_context = self.persona_compiler.compile_for_move(persona)
             move_result, move_audit = run_json_step(
                 runtime["client"], runtime["prompts"]["move"],
@@ -644,9 +677,40 @@ class DeferredLLMPatientEngine:
             "recent_transcript": [{"role": row.role, "text": row.text} for row in transcript[-6:]],
             "therapist_utterance": therapist_utterance,
         }
+        prompt = self._fast_turn_prompt_for(language)
+        transition = None
+        if transition_request:
+            from .transition_policy import interpreted_action
+            interpreted = move_result.get("therapist_move_interpretation") or move_result
+            action = interpreted_action(interpreted)
+            policy = transition_request["policy"]
+            transition = {"strategy":policy["strategy"], "version":transition_request["version"],"action":action,
+                          "visible_sha256":digest([payload["recent_transcript"],therapist_utterance]),
+                          "prior_disclosures":list(private_state.disclosed_fact_ids)}
+            if policy["strategy"] == "conditional":
+                seed = int(digest(transition_request["seed_key"])[:16],16)
+                transition.update(sample_behavior(policy["transition"],action,private_state.runtime_state,seed=seed,
+                                                  case_family=scenario.get("case_family")))
+                payload["next_behavior"] = transition["behavior"]
+                prompt += "\nExpress the supplied next_behavior naturally, using only the permitted facts for this turn."
+            else:
+                prompt += "\nChoose and express a plausible next behavior directly using only the permitted facts."
+        if transition_request and transition_request.get("persist"):
+            saved = transition_request["persist"]({"move":move_result,"move_audit":move_audit,"transition":transition})
+            transition = saved["transition"]
+            if move_result != saved["move"]:
+                # Concurrent requests use the same sampled behavior and fact permissions.
+                return self._generate_fast_turn(scenario=scenario,case_bundle=case_bundle,transcript=transcript,
+                        private_state=private_state,therapist_utterance=therapist_utterance,language=language,
+                        runtime=runtime,transition_request={**transition_request,"saved":saved,"persist":None})
+            if transition.get("behavior"):
+                payload["next_behavior"] = transition["behavior"]
+        if language == "zh" and payload.get("next_behavior") == "pause":
+            if policy["transition"].get("pause_expression") == "explicit_request_zh_v1":
+                prompt += PAUSE_EXPRESSION_ZH_V1
         result, prompt_audit = run_json_step(
             runtime["client"],
-            self._fast_turn_prompt_for(language),
+            prompt,
             payload,
             parse_retries=0,
             max_prompt_tokens=int(runtime["max_prompt_tokens"]),
@@ -657,6 +721,13 @@ class DeferredLLMPatientEngine:
         plan = result.get("patient_turn_plan") or {}
         hidden_delta = result.get("hidden_state_delta") or {}
         response_contract = self._response_contract(result, {}, compiled)
+        if transition and compiled:
+            # Check the actual expression as well as the realizer's self-reported fact IDs.
+            hidden_ids = set(compiled.forbidden_fact_ids)
+            forbidden = [node.get("content") for node in (persona.get("disclosure_graph") or {}).get("nodes", [])
+                         if node.get("fact_id") in hidden_ids and node.get("content")]
+            if any(fact in patient_text for fact in forbidden) or response_contract["uncertainty_or_hallucination_flags"]:
+                raise SimulationEngineError("Patient expression violated the pinned disclosure contract")
         next_private = private_state.model_copy(update={
             "disclosed_fact_ids": list(dict.fromkeys([
                 *private_state.disclosed_fact_ids,
@@ -668,7 +739,9 @@ class DeferredLLMPatientEngine:
             text=patient_text,
             patient_state=next_private,
             runtime_trace={
+                **({"transition":transition} if transition else {}),
                 "runtime_mode": "patient_fast_response_v1",
+                "calls":client.records,
                 "fast_mode": True,
                 "latency_seconds": round(time.monotonic() - started, 3),
                 "prompt_audit": prompt_audit,
@@ -681,6 +754,7 @@ class DeferredLLMPatientEngine:
                     "disclosure_decision": {"disclosure_decision": {"disclose_fact_ids": response_contract["used_fact_ids"]}},
                     "patient_turn_result": {**result, "used_fact_ids": response_contract["used_fact_ids"]},
                     "foreground_prompt_audits": {"move": move_audit, "turn": prompt_audit},
+                    **({"transition":transition} if transition else {}),
                     "response_contract": response_contract,
                 },
                 "hidden_state_delta": hidden_delta,
@@ -706,7 +780,10 @@ class DeferredLLMPatientEngine:
             calibrate_state_result_risk,
             run_json_step,
         )
+        from .mechanism_audit import RecordingClient
         runtime = self._runtime_for(language)
+        client = RecordingClient(runtime["client"], "patient_deferred_state_memory_v1")
+        runtime = {**runtime, "client":client}
         started = time.monotonic()
         therapist_utterance = str(deferred_update["therapist_utterance"])
         move_result = deferred_update.get("therapist_move_interpretation") or {}
@@ -775,6 +852,8 @@ class DeferredLLMPatientEngine:
             next_memory["schema_version"] = "theraskill_patient_conversation_memory_v1"
             next_memory["source_seed_policy"] = "withheld_by_persona_context_firewall"
             next_memory["disclosed_fact_ids"] = list(private_state.disclosed_fact_ids)
+        if behavior := (deferred_update.get("transition") or {}).get("behavior"):
+            next_state = {**next_state, "last_behavior":behavior}
         next_private = private_state.model_copy(
             update={
                 "runtime_state": next_state,
@@ -796,6 +875,7 @@ class DeferredLLMPatientEngine:
             patient_state=next_private,
             runtime_trace={
                 "deferred_latency_seconds": round(time.monotonic() - started, 3),
+                "calls":client.records,
                 "state_update_result": state_result,
                 "memory_update_result": memory_result,
                 "memory_update_fallback_used": memory_fallback_used,

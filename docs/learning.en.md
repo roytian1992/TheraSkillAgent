@@ -25,6 +25,16 @@ Open a case from the assignment. The session is linked to that assignment, and r
 
 AI feedback evaluates each course objective against actual dialogue turns. Instructor review records objective ratings, observed behaviours, support conditions, transfer context, comments and any issue needing supervision. A completed case requires the configured session review gate and instructor approval when required. A model rating or successful short exercise does not complete a full case.
 
+## Rewrite a response from feedback
+
+Open a dialogue citation on an objective or behaviour to see the original turn and its neighbours. Knowledge citations open the passage saved with the assessment. Instructors can agree, partly agree or revise an individual finding and give a reason. Learners can reopen both the original finding and the instructor's revision.
+
+Select a cited learner response and choose **Try again from here**. Review the preceding dialogue and open hints, examples or comments as needed. Saving a rewrite lets you compare it with the original. Each further attempt has its own record. **Continue a simulated branch** restores the patient state before that turn in a separate session. Historical turns without a restorable case version or snapshot still support single-turn rewrites.
+
+The current browser keeps scoped drafts of responses, hint use, reflections and instructor reviews across language changes. Course authors can mark objectives as optional. When there was no opportunity to observe a goal, instructors record the reason and leave its score empty. Progress identifies required goals that still need an observation opportunity.
+
+Long transcripts are assessed in windows per objective. Evidence retains the original turn and character range. Use **Retry feedback** to resume completed steps from the same assessment version.
+
 ## How LLM-as-judge works
 
 The judge uses the application's current LLM configuration and the active knowledge index. There is no additional model service or port to deploy.

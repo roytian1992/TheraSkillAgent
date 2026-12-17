@@ -1,4 +1,5 @@
 # TheraSkillAgent
+> **0.6.0rc1** · [V8 安装与独立资源包](docs/support-v8.md) · 支持对话只读取 V8 资源，旧索引管理不影响此路径。
 
 TheraSkillAgent 是一个面向**心理咨询与心理治疗训练、研究和知识工程**的本地 Agent 工作台。
 
@@ -150,7 +151,7 @@ theraskill-agent ui
 
 ## 模型配置
 
-LLM 和 embedding 使用两个独立的直接配置块，模型名、URL 和密钥可以分别设置：
+LLM 和 embedding 使用两个独立的直接配置块，知识入库与语义查询统一使用本地 BGE-M3。
 
 ```yaml
 active:
@@ -163,13 +164,13 @@ llm:
   api_key: "LLM_API_KEY"
 
 embedding:
-  model: 你的Embedding模型名
-  base_url: https://你的Embedding服务/v1
-  endpoint: https://你的Embedding服务/v1/embeddings
-  api_key: "EMBEDDING_API_KEY"
+  model: bge-m3
+  base_url: http://127.0.0.1:8081/v1
+  endpoint: http://127.0.0.1:8081/v1/embeddings
+  api_key: ""
 ```
 
-本机配置放在被 Git 忽略的 `configs/theraskill/providers.local.yaml`。项目兼容本地服务和 OpenAI-compatible API，例如本地 Qwen/BGE 或远程 LLM/embedding 服务。
+本机配置放在被 Git 忽略的 `configs/theraskill/providers.local.yaml`。对话模型使用 OpenAI 兼容接口，本地 BGE-M3 服务返回 1024 维向量。
 
 也可以使用 CLI 检查配置：
 
@@ -193,6 +194,8 @@ theraskill-agent index search --index demo-v1 --query uncertainty
 完整的知识和情景素材作为独立资源包提供，安装后可以通过界面或 CLI 构建索引。资源包不与源码仓库混在一起，便于按数据授权、版本和机器容量管理。详见[知识、索引和资源包说明](docs/knowledge_and_indexes.zh.md)与[资源安装说明](docs/resource_installation.zh.md)。
 
 ## 开发和验证
+
+当前训练功能的开发顺序与验收场景见[训练功能优化推进表](docs/training_improvements.zh.md)。
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'

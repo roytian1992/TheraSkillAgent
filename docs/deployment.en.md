@@ -132,10 +132,10 @@ llm:
   api_key: "LLM_API_KEY"
 
 embedding:
-  model: your-embedding-model
-  base_url: https://your-embedding-service/v1
-  endpoint: https://your-embedding-service/v1/embeddings
-  api_key: "EMBEDDING_API_KEY"
+  model: bge-m3
+  base_url: http://127.0.0.1:8081/v1
+  endpoint: http://127.0.0.1:8081/v1/embeddings
+  api_key: ""
 ```
 
 Additional request controls such as `temperature`, `timeout_seconds`,

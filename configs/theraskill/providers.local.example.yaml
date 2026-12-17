@@ -1,4 +1,4 @@
-# Copy to providers.local.yaml. Set model names, URLs and keys independently.
+# Copy to providers.local.yaml. Configure chat and the local BGE-M3 endpoint.
 # The local file is ignored by Git and loaded automatically.
 active:
   llm: local_llm
@@ -8,7 +8,7 @@ llm:
   base_url: https://your-llm-service/v1
   api_key: ""
 embedding:
-  model: your-embedding-model
-  base_url: https://your-embedding-service/v1
-  endpoint: https://your-embedding-service/v1/embeddings
+  model: bge-m3
+  base_url: http://127.0.0.1:8081/v1
+  endpoint: http://127.0.0.1:8081/v1/embeddings
   api_key: ""

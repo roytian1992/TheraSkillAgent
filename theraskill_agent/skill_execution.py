@@ -57,7 +57,7 @@ TOOLS={
  'source.read_record':'{path:string,record_id:string}. Read one complete segmented record with original source offsets.',
  'artifact.read':'{path:string,offset:integer,limit:integer}. Read a visible window of a saved artifact; reports total length and next offset.',
  'skill.run_script':'{path:string,arguments:[string],timeout_seconds:integer}. Run a Python script inside the selected skill scripts directory. Explicit user approval required. Local execution is not sandboxed.',
- 'transcript.analyze':'{path:string,language:string}. Parse and analyze a transcript.',
+ 'transcript.analyze':'{path?:string,text?:string,language:string}. Parse and analyze a transcript from a file or inline text.',
  'skill.read_reference':'{path:string}. Read a text reference inside the selected skill directory.',
 }
 
@@ -67,12 +67,14 @@ def model_json(system, payload):
     from domains.theraskill.theraskill_llm import OpenAICompatibleClient, chat_json_with_repair
     config=resolve_model_config()
     client=OpenAICompatibleClient(config)
-    value=chat_json_with_repair(client,system,payload,force_json_first=True,parse_retries=1)
+    from domains.theraskill.theraskill_simulation.mechanism_audit import RecordingClient
+    recorder = RecordingClient(client, hashlib.sha256(system.encode()).hexdigest())
+    value=chat_json_with_repair(recorder,system,payload,force_json_first=True,parse_retries=1)
     if not isinstance(value,dict):
         raise ValueError('Model must return a JSON object')
     return value, {'model':config['name'],'prompt_sha256':hashlib.sha256(system.encode()).hexdigest(),
                    'input_sha256':hashlib.sha256(json.dumps(payload,ensure_ascii=False,sort_keys=True).encode()).hexdigest(),
-                   'knowledge_release_id':active_release_id()}
+                   'calls': recorder.records, 'knowledge_release_id':active_release_id()}
 
 
 def execute_tool(name, args, *, skill_path=None):
@@ -118,8 +120,14 @@ def execute_tool(name, args, *, skill_path=None):
             return inspect_source(args['path']).to_dict()
         return {'records':[v.to_dict() for v in sample_source(args['path'],int(args.get('limit',5)))]}
     if name=='transcript.analyze':
-        from .transcript import load_transcript,analyze_transcript
-        doc,_=load_transcript(args['path'],language=args.get('language','auto'))
+        from .transcript import load_transcript,parse_transcript_source,analyze_transcript
+        path=args.get('path') or args.get('source_path')
+        if path:
+            doc,_=load_transcript(path,language=args.get('language','auto'))
+        elif str(args.get('text') or '').strip():
+            doc=parse_transcript_source(args['text'],language=args.get('language','auto'))
+        else:
+            raise ValueError('Transcript text or source file path is required')
         return {'document':doc.to_dict(),'analysis':analyze_transcript(doc)}
     if name=='skill.read_reference':
         if not skill_path:
@@ -232,7 +240,7 @@ def finish_errors(output,history):
 # Domain tool names used in the bundled SKILL.md files share the same catalog.
 TOOLS.update({
  'theraskill_patient':'{operation:build|generate|inspect|update|fork,scenario_id:string,parameters:object}. Build or generate a reusable synthetic patient with background, recent_events and disclosure levels. inspect returns private design to the author; update requires expected_revision. Saved versions do not change ongoing sessions.',
- 'theraskill_transcript':'{operation:inspect|analyze|review,path:string,language:zh|en,speaker_role_overrides:object}. Inspect before asking the user to confirm speaker roles; review calls real review skills.',
+ 'theraskill_transcript':'{operation:inspect|analyze|review,path?:string,text?:string,language:zh|en,speaker_role_overrides:object}. Use path for files or text for inline input. Inspect before asking the user to confirm speaker roles; review calls real review skills.',
  'theraskill_extraction':'{operation:design|validate_plan|start|status|preview|handoff|cancel,goal:string,path:string,plan:object,job_id:string,limit:integer}. Design from up to 5 samples; start/handoff require user approval.',
  'theraskill_resources':'{operation:list|plan|build|search|verify|activate|rollback,parameters:object}. Managed knowledge/index operations. Mutations require user approval; activation also needs report_id.',
  'resource.status':'{job_id:string}. Inspect an asynchronous index/resource job.',
@@ -264,8 +272,15 @@ def execute_tool(name,args,*,skill_path=None):
             return domain_call('simulation',f'/scenarios/generated/{sid}',parameters,method='PATCH')
         raise ValueError('Unknown patient operation')
     if name=='theraskill_transcript':
-        from .transcript import load_transcript,analyze_transcript
-        doc,_=load_transcript(args.get('path') or args.get('source_path'),language=args.get('language','auto'),speaker_role_overrides=args.get('speaker_role_overrides'))
+        from .transcript import load_transcript,parse_transcript_source,analyze_transcript
+        path=args.get('path') or args.get('source_path')
+        options={'language':args.get('language','auto'),'speaker_role_overrides':args.get('speaker_role_overrides')}
+        if path:
+            doc,_=load_transcript(path,**options)
+        elif str(args.get('text') or '').strip():
+            doc=parse_transcript_source(args['text'],**options)
+        else:
+            raise ValueError('Transcript text or source file path is required')
         result={'document':doc.to_dict()}
         op=args.get('operation','inspect')
         if op not in {'inspect','analyze','review'}:raise ValueError('Transcript operation must be inspect, analyze or review')

@@ -96,7 +96,7 @@ class LearningService:
             rows=db.execute('SELECT payload FROM learning_reviews WHERE attempt_id=? ORDER BY created_at',(attempt_id,)).fetchall()
         return [json.loads(r[0]) for r in rows]
 
-    def review(self,attempt_id,decision,ratings,comment,reviewer,performance_level='guided',transfer_context='',evidence_unit_ids=None,safety_issue=False,behavior_observations=None):
+    def review(self,attempt_id,decision,ratings,comment,reviewer,performance_level='guided',transfer_context='',evidence_unit_ids=None,safety_issue=False,behavior_observations=None,objective_observations=None,ai_visibility="unknown",seen_judge_jobs=None):
         if decision not in {'approved','needs_practice','rejected'} or not comment.strip() or not reviewer.strip():
             raise ValueError('Provide a decision, explanation and reviewer')
         if performance_level not in {'guided','independent'}:
@@ -162,11 +162,33 @@ class LearningService:
         valid_dialogue=bool(roles & {'patient','human_patient','patient_agent'}) and bool(roles & {'therapist','human_therapist','therapist_agent'})
         if decision=='approved' and (view['status']!='completed' or review.get('status')!='complete' or review.get('gate_status')!=required or not valid_dialogue):
             raise ValueError('Only completed, evaluable practice can receive instructor approval')
-        if decision=='approved' and objectives-set(ratings):raise ValueError('Rate every course objective before approval')
+        objective_observations = objective_observations or {}
+        if set(objective_observations) - objectives:
+            raise ValueError('Unknown objective observation')
+        excused = set()
+        optional = {o['id'] for o in course.learning_objectives if o.get('required_demonstration') is False} if course else set()
+        for key, observation in objective_observations.items():
+            status = observation.get('status')
+            if status == 'observed':
+                if key not in ratings:
+                    raise ValueError('Observed objectives require a rating')
+            elif status in {'not_observed', 'not_applicable'}:
+                if key in ratings or not str(observation.get('note') or '').strip():
+                    raise ValueError('An unscored objective requires a reason and no rating')
+                if any(item['status'] == 'observed' for item in normalized_behaviors.get(key, [])):
+                    raise ValueError('Observed behavior conflicts with an unobserved objective')
+                if key in optional:
+                    excused.add(key)
+            else:
+                raise ValueError('Invalid objective observation status')
+        if decision=='approved' and objectives-set(ratings)-excused:
+            raise ValueError('Rate every course objective before approval or explain an optional observation')
         item={'id':'learning_review_'+uuid.uuid4().hex,'attempt_id':attempt_id,'decision':decision,'ratings':ratings,
               'comment':comment,'reviewer':reviewer,'performance_level':performance_level,
               'transfer_context':str(transfer_context or '').strip(),'evidence_unit_ids':evidence_unit_ids,'safety_issue':safety_issue,
-              'behavior_observations':normalized_behaviors,
+              'ai_visibility':ai_visibility, 'seen_judge_jobs':seen_judge_jobs or [],
+              'behavior_observations':normalized_behaviors, 'objective_observations':objective_observations,
+              'objective_labels':{o['id']:o['description'] for o in course.learning_objectives} if course else {},
               'course_rubric_sha256':rubric_fingerprint(course.learning_objectives if course else list(assignment.skill_tags)),
               'objective_rubric_sha256':{str(o['id']):rubric_fingerprint(o) for o in (course.learning_objectives if course else [{'id':tag,'description':tag} for tag in assignment.skill_tags])},
               'scenario_difficulty_band':(view.get('scenario') or {}).get('difficulty_band'),
@@ -241,6 +263,17 @@ class LearningService:
             [str(item['id']) for item in (course.learning_objectives if course else [])] or list(assignment.skill_tags),
             completion_policy=template.completion_policy if template else {'minimum_attempts': 2, 'minimum_independent': 2, 'require_transfer': True},
         )
+        current_reviews = sorted((item['human_review'] for item in items if item.get('human_review_current')),
+                                 key=lambda item: item['created_at'], reverse=True)
+        for competency in pedagogical['competencies']:
+            key = competency['competency_id']
+            for review in current_reviews:
+                if key in review.get('ratings', {}):
+                    break
+                observation = review.get('objective_observations', {}).get(key)
+                if observation:
+                    competency['pending_observation'] = observation
+                    break
         pedagogical['pending_safety_attempt_ids'] = pending_safety
         if pending_safety:
             pedagogical['status'] = 'blocked_safety'
@@ -249,7 +282,16 @@ class LearningService:
         else:
             incomplete = [item for item in pedagogical.get('competencies', []) if item['status'] not in {'independent', 'transfer'}]
             candidate = next((scenario for scenario in assignment.scenario_ids if scenario not in completed), None)
-            if incomplete and candidate:
+            required_ids = {o['id'] for o in course.learning_objectives if o.get('required_demonstration', True)} if course else set(assignment.skill_tags)
+            needed = set()
+            for item in items:
+                if item.get('human_review_current') and not item['completed'] and item['scenario_id'] == candidate:
+                    observations = item['human_review'].get('objective_observations', {})
+                    needed.update(key for key, value in observations.items() if key in required_ids and value['status'] != 'observed')
+            if needed and candidate:
+                next_step = {'kind': 'practice', 'scenario_id': candidate, 'competency_id': sorted(needed)[0],
+                             'required_observations': sorted(needed), 'reason': 'Arrange an opportunity to demonstrate these required goals.'}
+            elif incomplete and candidate:
                 focus = incomplete[0]
                 next_step = {'kind': 'practice', 'scenario_id': candidate, 'competency_id': focus['competency_id'],
                              'reason': 'Practice this competency in the next uncompleted case, then review the dialogue evidence.'}

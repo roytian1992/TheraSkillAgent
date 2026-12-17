@@ -61,7 +61,7 @@ llm:
   base_url: http://127.0.0.1:8000/v1
   api_key: ""
 embedding:
-  model: 你的Embedding模型名
+  model: bge-m3
   base_url: http://127.0.0.1:8081/v1
   endpoint: http://127.0.0.1:8081/v1/embeddings
   api_key: ""
@@ -94,17 +94,15 @@ embedding:
 ```
 
 安装知识后还需构建并启用索引；安装程序不会自行发起海量 embedding 请求。先运行
-`index plan` 查看规模，再从工作台构建，或用 CLI。下面的词法模式不请求 embedding，
-但全量知识仍可能耗时较久；本资源的词法索引新增空间粗估约 37.7 GiB，另有约
-6.3 GiB 的解包知识。须同时检查用户配额和整盘空间。要使用语义检索，改用
-`--mode hybrid` 并确保 BGE 等
-Embedding 服务已通过连接测试：
+`index plan` 查看规模，再从工作台构建，或用 CLI。生产索引使用 BGE-M3 hybrid 模式。
+当前完整发布的活动索引约 22.2 GiB，解包知识约 6.3 GiB。构建前要通过 BGE-M3
+embedding 连接检查，并同时检查用户配额和整盘空间：
 
 ```bash
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
   index plan --knowledge knowledge-phase7-20261028
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index build --knowledge knowledge-phase7-20261028 --id knowledge-v1 --mode lexical
+  index build --knowledge knowledge-phase7-20261028 --id knowledge-v1 --mode hybrid
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
   index verify --index knowledge-v1
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \

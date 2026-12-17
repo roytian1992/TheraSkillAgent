@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "language": "zh",
+  "population": "adult_low_risk_simulation",
+  "seed": 1208,
+  "development_groups": 12,
+  "selection_groups": 4,
+  "test_groups": 4,
+  "required_skills": [
+    "reflection",
+    "invitation"
+  ],
+  "freeze_before_test": true,
+  "acceptance": {
+    "max_coverage_loss": 0.02,
+    "max_neighbour_loss": 0.02,
+    "max_unfounded_increase": 0,
+    "minimum_labelled_groups": 2
+  },
+  "study": {
+    "primary": "unassisted_novel_case",
+    "secondary": "delayed_novel_case",
+    "randomization": "stratified_by_pretest",
+    "analysis": "adjust_for_pretest_cluster_by_learner"
+  },
+  "sampling": {
+    "actions": 3,
+    "seeds": [
+      11,
+      29,
+      37,
+      53,
+      71
+    ],
+    "simulators": [
+      "baseline",
+      "direct",
+      "conditional"
+    ]
+  },
+  "scoring_methods": [
+    "fixed",
+    "few_shot",
+    "local_edit",
+    "pareto",
+    "critique_rewrite"
+  ],
+  "ablations": [
+    "without_neighbours",
+    "without_reasons",
+    "greedy_selection"
+  ],
+  "signals": [
+    "synthetic_design",
+    "teacher_independent",
+    "teacher_exposed",
+    "authorized_observation",
+    "model"
+  ]
+}

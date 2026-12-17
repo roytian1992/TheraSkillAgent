@@ -2,12 +2,12 @@
   "include": [
     "README.md", "README.zh.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "MANIFEST.in", ".gitignore", ".env.example", "pyproject.toml", "setup.py", "theraskill-agent", "package.json", "package-lock.json", "tsconfig.node.json",
     "theraskill_agent/**/*.py", "domains/theraskill/**/*.py", "plugins/theraskill/**/*.py", "plugins/theraskill/plugin.yaml", "plugins/theraskill/skills/**/*", "installers/theraskill/*.py",
-    "configs/**/*.yaml", "configs/theraskill/evaluations/*.json", "prompts/**/*.md", "extraction/**/*.py", "extraction/**/*.md", "extraction/configs/*.yaml", "extraction/examples/**/*", "extraction/pyproject.toml", "extraction/requirements.txt",
-    "scripts/Simulation/*.py", "scripts/AdvancedRetrieval/*.py", "scripts/AgentSkill/*.py", "scripts/_common/*.py", "scripts/TheraSkill/*", "scripts/release_source.py",
+    "configs/**/*.yaml", "configs/theraskill/supervision_core*.json", "configs/theraskill/evaluations/*.json", "prompts/**/*.md", "extraction/**/*.py", "extraction/**/*.md", "extraction/configs/*.yaml", "extraction/examples/**/*", "extraction/pyproject.toml", "extraction/requirements.txt",
+    "scripts/Simulation/*.py", "scripts/AdvancedRetrieval/*.py", "scripts/AgentSkill/*.py", "scripts/_common/*.py", "scripts/TheraSkill/*", "scripts/release_source.py", "scripts/learning_mechanisms.py", "scripts/learning_transfer_study.py",
     "views/theraskill/*/src/*", "views/theraskill/shared/*", "views/theraskill/README.md", "views/theraskill/*/package.json", "views/theraskill/*/tsconfig*.json", "views/theraskill/*/vite*.ts", "views/theraskill/*/index.html",
     "tests/test_standalone_kernel.py", "tests/test_theraskill*.py", "tests/test_workspace_router.py", "tests/smoke_theraskill_install.py", "tests/conftest.py",
     "examples/**/*", "schemas/*.json", "releases/*.json", ".github/workflows/*.yml",
-    "docs/*.md", "docs/images/user-guide/**/*"
+    "docs/*.md", "docs/archive/psychology_training_design.zh.md", "docs/images/user-guide/**/*"
   ],
   "exclude": [
     "**/__pycache__/**", "**/*.pyc", "**/*.tsbuildinfo", "**/run_hermes_*", "**/run_h6_runtime_pilot.py",

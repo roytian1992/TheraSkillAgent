@@ -41,7 +41,7 @@ def test_query_understanding_detects_mixed_text_and_normalizes_filters() -> None
 def test_managed_lexical_search_supports_cjk_and_language_filters(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("THERASKILL_AGENT_ROOT", str(tmp_path))
     output = tmp_path / "index"
-    build_index(DEMO, output)
+    build_index(DEMO, output, mode="lexical")
 
     cjk_hits = search_index(output, "核对原文证据", skill="therapy-response-reviewer")
     assert cjk_hits
@@ -153,8 +153,12 @@ def test_explicit_metadata_filters_combine_with_and(tmp_path):
     build_index(DEMO, output)
     filters = {'knowledge_type': 'demonstration', 'dataset': 'self_authored_synthetic', 'evidence_tier': 'synthetic', 'language': 'en'}
     hits = search_index(output, 'uncertainty', filters=filters)
-    assert [hit['release_unit_id'] for hit in hits] == ['style_response_en']
-    assert not search_index(output, 'uncertainty', filters={**filters, 'dataset': 'other_source'})
+    assert hits and hits[0]['release_unit_id'] == 'style_response_en'
+    for hit in hits:
+        assert (hit['primary_knowledge_type'], hit['primary_dataset'], hit['primary_evidence_tier'], hit['primary_language']) == (
+            'demonstration', 'self_authored_synthetic', 'synthetic', 'en')
+    for key in ('knowledge_type', 'dataset', 'evidence_tier'):
+        assert not search_index(output, 'uncertainty', filters={**filters, key: 'absent'})
 
 
 def test_index_rejects_unenforceable_filter_and_handles_low_signal_input(tmp_path):

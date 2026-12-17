@@ -110,7 +110,7 @@ export default function ProviderSettings({ locale, onBack }: { locale: 'zh' | 'e
   }
 
   const field = (kind: 'llm' | 'embedding', key: keyof ProviderBlock, label: string, placeholder?: string, type = 'text') => (
-    <label className="provider-field" key={String(key)}><span>{label}</span><input type={type} value={String(form[kind][key] ?? '')} placeholder={placeholder} onChange={event => update(kind, key, event.target.value)} /></label>
+    <label className="provider-field" key={String(key)}><span>{label}</span><input type={type} readOnly={kind === 'embedding' && key === 'model'} value={String(form[kind][key] ?? '')} placeholder={placeholder} onChange={event => update(kind, key, event.target.value)} /></label>
   )
   const card = (kind: 'llm' | 'embedding') => {
     const isLlm = kind === 'llm'

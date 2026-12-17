@@ -111,6 +111,8 @@ def _normalize_direct_block(kind: str, block: Mapping[str, Any], registry_path: 
     model = str(result.get("model") or result.get("name") or "").strip()
     if not model:
         raise ProviderConfigError(f"provider {kind} model is required: {registry_path}")
+    if kind == "embedding" and model != "bge-m3":
+        raise ProviderConfigError("TheraSkill embedding requires bge-m3")
     result["model"] = model
     result["name"] = model
     result.setdefault("kind", kind)

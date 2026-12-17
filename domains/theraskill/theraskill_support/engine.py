@@ -1,4 +1,4 @@
-"""LLM routing, v3 hybrid retrieval, and grounded response generation."""
+"""LLM routing, V8 retrieval, and grounded response generation."""
 
 from __future__ import annotations
 
@@ -15,13 +15,7 @@ from .contracts import (
     SupportSessionRecord,
 )
 from .safety import screen_safety_risk
-from domains.theraskill.hybrid_retrieval import (
-    HybridRetrievalError,
-    HybridRetrievalPaths,
-    TheraSkillHybridRetriever,
-    search_policy_lexical,
-    selected_retrieval_paths,
-)
+from domains.theraskill.support_v8 import Library, LIMIT, resource_dir
 from domains.theraskill.runtime import runtime_root
 
 
@@ -42,6 +36,21 @@ PRESENTATION_MODES = {
     "response_review",
     "synthetic_dialogue",
 }
+
+_ARTIFACT_INTENT = {
+    "synthetic_construction": (
+        re.compile(r"\b(?:write|create|generate|draft|simulate|role[ -]?play)\b.{0,90}\b(?:dialogue|conversation|script|case|scenario)\b", re.I | re.S),
+        re.compile(r"(?:生成|创建|编写|构建|模拟|写一段).{0,45}(?:对话|会谈|剧本|案例|情景)", re.S),
+    ),
+    "response_review": (
+        re.compile(r"\b(?:review|evaluate|critique|assess)\b.{0,90}\b(?:transcript|response|dialogue|conversation)\b", re.I | re.S),
+        re.compile(r"(?:审核|评估|点评|审阅).{0,45}(?:回应|回复|对话|逐字稿|会谈)", re.S),
+    ),
+}
+
+
+def _explicit_artifact_request(text: str, task_type: str) -> bool:
+    return any(pattern.search(text) for pattern in _ARTIFACT_INTENT.get(task_type, ()))
 
 # A support turn should be grounded when it asks for psychological guidance or
 # describes a person's situation.  A small set of high-precision, low-risk
@@ -105,6 +114,28 @@ _PRODUCT_FACTS = {
     "retrieval": "Greetings and simple product questions skip knowledge retrieval. Psychological support questions retrieve applicable knowledge. Retrieval searches existing knowledge; knowledge extraction is a separate workspace task.",
     "history": "Tasks & history lists execution tasks. Support conversation history is in the Support Assistant sidebar.",
 }
+
+
+def _safety_fallback_response(latest_text: str, output_language: str) -> dict[str, Any]:
+    language = output_language if output_language in {"zh", "en"} else ("zh" if re.search(r"[\u3400-\u9fff]", latest_text) else "en")
+    case_material = bool(re.search(
+        r"(?:来访者|患者|client|patient).{0,40}(?:说|提到|表示|报告|said|says|reports|stated)"
+        r"|会谈记录|个案讨论|session transcript|case discussion",
+        latest_text, re.IGNORECASE,
+    ))
+    if case_material:
+        response = (
+            "材料中出现需要立即核实的安全线索。请由有资质人员尽快直接确认来访者当前所在位置、具体计划与时间、手段可及性、是否已采取行动、能否保持联系，以及可以立即到场的支持；根据机构和当地流程决定紧急处置。仅凭这段材料不能确定最终风险等级。当前模型未能完成详细分析，可稍后重试。"
+            if language == "zh" else
+            "The material contains safety cues requiring prompt direct assessment. A qualified professional should confirm the client's current location, specific plan and timing, access to means, any actions already taken, ability to stay in contact, and immediately available support. Follow local clinical procedures for emergency action. This excerpt cannot establish a final risk level. The model could not complete a detailed analysis; please retry later."
+        )
+    else:
+        response = (
+            "我注意到你可能正面临安全风险。如果你现在可能伤害自己，请立即联系当地紧急服务，或请身边可信任的人陪你一起寻求帮助。你现在安全吗？能否先远离可能伤害自己的物品？当前模型未能完成更详细的回应。"
+            if language == "zh" else
+            "You may be facing an immediate safety risk. If you might hurt yourself now, contact local emergency services or ask someone you trust to stay with you while you seek help. Are you safe right now, and can you move away from anything you could use to hurt yourself? The model could not complete a more detailed response."
+        )
+    return {"response_text": response, "presentation_mode": "risk_support", "structured_content": {}}
 
 
 def _fast_path_kind(text: str) -> str | None:
@@ -173,7 +204,7 @@ class LLMSupportEngine:
             self.project_root / "prompts/Support/support_history_compaction.md"
         )
         self.retriever = None
-        self.retrieval_paths = selected_retrieval_paths(self.model_config_path, self.work_root / "cache")
+
 
     @staticmethod
     def _fast_path_route(
@@ -391,6 +422,11 @@ class LLMSupportEngine:
         immediate = immediate or safety.requires_immediate_attention
         if immediate or risk_level in {"moderate", "high", "imminent"}:
             primary = "risk-triage"
+        task_type = str(raw.get("task_type") or "support")
+        if task_type in _ARTIFACT_INTENT and not _explicit_artifact_request(latest_text, task_type):
+            task_type = "support"
+            if primary in {"synthetic-dialogue-builder", "therapy-response-reviewer"}:
+                primary = "emotional-support"
         secondary = [
             str(item)
             for item in (raw.get("secondary_skills") or [])
@@ -399,7 +435,7 @@ class LLMSupportEngine:
         decision = RoutingDecision(
             primary_skill=primary,
             secondary_skills=list(dict.fromkeys(secondary)),
-            task_type=str(raw.get("task_type") or "support"),
+            task_type=task_type,
             detected_language=str(raw.get("detected_language") or "unknown"),
             risk_level=risk_level,
             requires_immediate_safety_attention=immediate,
@@ -418,38 +454,20 @@ class LLMSupportEngine:
         output = self.work_root / session_id / "retrieval" / f"{job_id}.bundle.json"
         output.parent.mkdir(parents=True, exist_ok=True)
         started = time.monotonic()
-        # Paths and manifest belong to this request, even when another session
-        # refreshes the engine cache or activates a new index concurrently.
-        from theraskill_agent.resources import active_index
-        selected_release = active_index()
-        selected = selected_retrieval_paths(
-            self.model_config_path, self.work_root / "cache", selection=selected_release,
-        )
-        retriever = self.retriever if selected == self.retrieval_paths else None
-        try:
-            if retriever is None:
-                retriever = TheraSkillHybridRetriever(self.project_root, selected)
-                self.retrieval_paths, self.retriever = selected, retriever
-            bundle = retriever.search(routing.retrieval_query, skill=routing.primary_skill, top_k=self.top_k)
-            reported_source = str(bundle.get("source_index") or "").strip()
-            if reported_source and Path(reported_source).resolve() != selected.sqlite_fts.resolve():
-                raise HybridRetrievalError("retrieval bundle source index differs from the pinned index")
-        except HybridRetrievalError as exc:
-            bundle = search_policy_lexical(
-                self.project_root, selected.sqlite_fts, routing.retrieval_query,
-                skill=routing.primary_skill, top_k=self.top_k,
-            )
-            bundle["warnings"] = [*(bundle.get("warnings") or []), str(exc)]
-        bundle = dict(bundle)
-        if selected_release is not None:
-            manifest = selected_release[1]
-            binding = {
-                "source_index_id": str(manifest.get("index_id") or ""),
-                "knowledge_sha256": str((manifest.get("input") or {}).get("knowledge_sha256") or ""),
-            }
-            binding = {key: value for key, value in binding.items() if value}
-            bundle.update(binding)
-            bundle["items"] = [{**item, **binding} for item in bundle.get("items") or []]
+        if re.search("不想继续谈|请停止|别再问|不要再问", routing.retrieval_query):
+            return self._skip_retrieval(session_id, job_id, routing, reason="stop_requested")
+        if (routing.primary_skill == "risk-triage" or routing.risk_level != "none_observed"
+                or routing.requires_immediate_safety_attention or LIMIT.search(routing.retrieval_query)):
+            bundle = {"retrieval_mode": "v8_safety_bypass", "items": []}
+        else:
+            if self.retriever is None:
+                root = resource_dir()
+                if not (root / "manifest.json").is_file():
+                    raise FileNotFoundError("Install support-v8 or set THERASKILL_V8_DIR")
+                self.retriever = Library(root)
+            bundle = self.retriever.search(routing.retrieval_query, self.top_k)
+            if routing.primary_skill not in {"emotional-support", "cognitive-reframing-support", "rebt-belief-work-support"}:
+                bundle.pop("candidate_card", None)
         output.write_text(
             json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
@@ -665,6 +683,7 @@ class LLMSupportEngine:
                 "routing": routing.model_dump(mode="json"),
                 "output_language": record.output_language,
                 "skill_guidance": self._skill_context(routing.primary_skill),
+                "optional_research_card": bundle.get("candidate_card"),
                 "conversation_summary": summary,
                 "recent_messages": recent,
                 "latest_user_message": latest_text,
@@ -690,16 +709,27 @@ class LLMSupportEngine:
             text = value.get('response_text')
             if not isinstance(text, str) or not text.strip():
                 raise ValueError('support response requires nonempty response_text')
+            mode = value.get('presentation_mode')
+            if mode == 'synthetic_dialogue' and routing.task_type != 'synthetic_construction':
+                raise ValueError('A support request requires a direct response, not synthetic dialogue')
+            if mode == 'response_review' and routing.task_type != 'response_review':
+                raise ValueError('A support request requires a direct response, not an expert review')
 
-        result = chat_json_with_repair(
-            self.client,
-            response_prompt,
-            payload,
-            parse_retries=1,
-            max_prompt_tokens=self.max_runtime_prompt_tokens,
-            force_json_first=True,
-            validate=validate_response,
-        )
+        try:
+            result = chat_json_with_repair(
+                self.client,
+                response_prompt,
+                payload,
+                parse_retries=1,
+                max_prompt_tokens=self.max_runtime_prompt_tokens,
+                force_json_first=True,
+                validate=validate_response,
+            )
+        except ValueError as exc:
+            if routing.risk_level not in {"moderate", "high", "imminent"} or "model output JSON is not an object" not in str(exc):
+                raise
+            result = _safety_fallback_response(latest_text, record.output_language)
+            compaction["response_fallback"] = "provider_non_json_safety"
         response_ms = int((time.monotonic() - started) * 1000)
         text = str(result.get("response_text") or "").strip()
         mode = str(result.get("presentation_mode") or "conversation")
@@ -810,8 +840,8 @@ class LLMSupportEngine:
             retrieved_unit_ids=unit_ids,
             retrieval_summary={
                 "hit_count": len(items),
-                "retrieval_mode": bundle.get("retrieval_mode", "hybrid_v3"),
-                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user"},
+                "retrieval_mode": bundle.get("retrieval_mode", "support_v8"),
+                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "v8_safety_bypass"},
                 "skip_reason": bundle.get("skip_reason"),
                 "warnings": bundle.get("warnings", []),
                 "planner_status": (bundle.get("planner_trace") or {}).get("planner_status"),
@@ -825,7 +855,7 @@ class LLMSupportEngine:
                 "knowledge_sha256": bundle.get("knowledge_sha256"),
             },
             model_config_id=self.model_name,
-            prompt_release_id="support_routing_response_v3",
+            prompt_release_id="support_routing_response_v4",
             conversation_summary=summary,
             summary_through_message=int(compaction.get("summary_through_message") or 0),
             latency_ms={

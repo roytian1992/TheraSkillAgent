@@ -194,3 +194,96 @@ def test_empty_session_cannot_receive_training_ratings_but_accepts_issue_comment
         service.submit_feedback(sid,submitted_by_role=ActorRole.HUMAN_CLIENT_ROLE,rating=5)
     result = service.submit_feedback(sid,submitted_by_role=ActorRole.HUMAN_CLIENT_ROLE,comment='Synthetic generation issue')
     assert result.rating is None and result.comment == 'Synthetic generation issue'
+
+
+def test_rewrite_branch_restores_live_turn_four_and_independent_private_history(tmp_path):
+    import json
+    import pytest
+    service = _service(tmp_path)
+    scenario_id = "scenario::review-test"
+    bundle = tmp_path / "case.json"
+    bundle.write_text(json.dumps({"version_marker": "original"}))
+    row = service.scenario_registry.get(scenario_id)
+    row.update(case_bundle_path=str(bundle), revision=7,
+               seed_transcript=[{"role": "patient", "text": "Opening"}])
+    service.scenario_registry.get = lambda *_a, **_k: row
+
+    class Patient:
+        def generate_turn(self, *, case_bundle, transcript, private_state, therapist_utterance, **kw):
+            assert case_bundle["version_marker"] == "original"
+            disclosed = list(private_state.disclosed_fact_ids)
+            # This family event is revealed only by the original eighth utterance.
+            if therapist_utterance == "eighth utterance":
+                disclosed.append("family-event")
+            text = "The family event" if disclosed else "I am thinking about that."
+            return AgentTurnResult(text=text, patient_state=private_state.model_copy(update={
+                "disclosed_fact_ids": disclosed, "working_memory": {"last_observation": text}}))
+
+    service.patient_engine = Patient()
+    service.create_session(scenario_id=scenario_id, mode=SessionMode.HUMAN_THERAPIST_VS_PATIENT, session_id="original")
+    def say(session_id, text):
+        return service.submit_turn(session_id, text=text, actor=ActorRole.HUMAN_THERAPIST, idempotency_key=text)
+    for text in ["second utterance", "fourth utterance", "sixth utterance", "eighth utterance"]:
+        say("original", text)
+    parent = service.get_snapshot("original")
+    assert parent.private_patient_state.disclosed_fact_ids == ["family-event"]
+    bundle.write_text(json.dumps({"version_marker": "later-revision"}))
+    row["revision"] = 8
+    restored = service.branch_before_turn("original", "turn_0004", "alternative")
+    assert restored.session.metadata["patient_revision"] == 7
+    assert restored.private_patient_state.disclosed_fact_ids == []
+    assert restored.public_view.transcript == parent.public_view.transcript[:3]
+    assert restored.private_patient_state.working_memory == {"last_observation": "I am thinking about that."}
+    assert restored.session.metadata["practice_branch"]["turn_id"] == "turn_0004"
+    assert restored.public_view.progress["practice_branch"] == 1
+    assert "turn_0004" in service.repository.branchable_turns("original")
+    say("alternative", "alternative fourth utterance")
+    say("alternative", "alternative sixth utterance")
+    assert service.branch_before_turn("original", "turn_0004", "alternative").public_view.current_turn_index == 7
+    assert service.get_snapshot("original") == parent
+    alternative = service.get_snapshot("alternative")
+    assert all("family event" not in t.text for t in alternative.public_view.transcript)
+    assert alternative.private_patient_state.disclosed_fact_ids == []
+
+    # Launch the saved rewrite through the learning API as a learner.
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from domains.theraskill.theraskill_simulation.learning import LearningService
+    from domains.theraskill.theraskill_simulation.learning_practice import LearningPracticeService, create_practice_router
+    from domains.theraskill.theraskill_simulation.training import SQLiteTrainingRepository, TrainingAssignment
+    training = SQLiteTrainingRepository(tmp_path / "training.sqlite")
+    training.add_assignment(TrainingAssignment(assignment_id="practice", title="Practice", assignee="learner",
+                                              scenario_ids=[scenario_id], skill_tags=["reflection"]))
+    learning = LearningService(training, service)
+    attempt = learning.link("practice", "original")
+    class Judge:
+        def evaluate(self, **kwargs):
+            return {"status":"complete", "assessment_kind":"formative", "objectives":[
+                {"objective_id":"reflection", "transcript_evidence":[{"turn_id":"turn_0004", "quote":"fourth utterance"}]}]}
+    practice = LearningPracticeService(learning, Judge, tmp_path / "jobs")
+    try:
+        job = practice.judge_attempt(attempt["id"], "en")
+        practice.jobs._executor.shutdown(wait=True)
+        app = FastAPI()
+        app.include_router(create_practice_router(practice, lambda: ActorRole.HUMAN_THERAPIST))
+        path = "/learning/judge-jobs/" + job["job_id"]
+        with TestClient(app) as client:
+            assert "turn_0004" in client.get(path + "/context").json()["branchable_turns"]
+            saved = client.post(path + "/rewrites", json={"objective_id":"reflection", "turn_id":"turn_0004",
+                                "request_id":"again", "response":"My rewritten response"})
+            assert saved.status_code == 201
+            route = path + "/rewrites/again/branch"
+            new_id = client.post(route).json()["session_id"]
+            assert client.post(route).json()["session_id"] == new_id
+            assert [t.text for t in service.get_snapshot(new_id).public_view.transcript[3:]] == [
+                "My rewritten response", "I am thinking about that."]
+    finally:
+        practice.jobs._executor.shutdown(wait=True)
+
+    # Legacy sessions may still have a transcript without its private predecessor.
+    with service.repository.transaction() as db:
+        db.execute("DELETE FROM snapshots WHERE session_id=? AND snapshot_id=?",
+                   ("original", restored.session.metadata["practice_branch"]["snapshot_id"]))
+    assert "turn_0004" not in service.repository.branchable_turns("original")
+    with pytest.raises(ValueError, match="restorable snapshot"):
+        service.branch_before_turn("original", "turn_0004", "legacy")

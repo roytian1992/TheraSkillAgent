@@ -37,7 +37,7 @@ test -x "$APP_ROOT/.runtime/bin/theraskill-agent"
 
 ## 3. 连接服务器已有模型
 
-打开首页的「模型与连接」，分别填写服务器已有 LLM 和 Embedding 服务的**实际模型名、Base URL、API key**；Embedding 还要填写 `/v1/embeddings` endpoint。同机部署时 URL 通常是 `http://127.0.0.1:模型服务端口/v1`，以已有 vLLM 的实际监听地址为准。先点「测试当前配置」，两项均为 `ok` 后保存；也可点「测试通过后保存」。程序不会启动或安装 vLLM。
+打开首页的「模型与连接」，填写 LLM 的模型名及连接信息。Embedding 使用本地 BGE-M3，默认 endpoint 为 `http://127.0.0.1:8081/v1/embeddings`。同机部署时 URL 通常是 `http://127.0.0.1:模型服务端口/v1`，以已有 vLLM 的实际监听地址为准。先点「测试当前配置」，两项均为 `ok` 后保存；也可点「测试通过后保存」。程序不会启动或安装 vLLM。
 
 若更习惯编辑文件，可在另一个服务器终端执行（已有 `providers.local.yaml` 时不要覆盖）：
 
@@ -110,3 +110,5 @@ vi "$APP_ROOT/configs/theraskill/providers.local.yaml"
 ## Git 文档与程序版本
 
 Git `main` 的[离线部署说明](deployment_offline.zh.md)已改为新设备使用 20261102 程序包，因此其安装命令不适用于“已经装好 20261029”的情况；本页专门记录旧版后续步骤。阅读或拉取新的 Git 文档**不会更新**离线服务器里已安装的 wheel。后续新增的助手「仅模型」、诊断信息和索引进度条等界面功能，也不会因更新文档而出现在 20261029 安装中；需要另行升级程序时再使用新的离线程序包。知识和场景 ZIP 与程序包仍分别安装。
+
+本机 Qwen3.8-27B 服务和 GPU 空闲守护程序的当前配置见[本机模型服务记录](local_model_services.zh.md)。

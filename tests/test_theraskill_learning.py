@@ -296,3 +296,30 @@ def test_teacher_review_api_cannot_write_reflection_or_coerce_boolean_scores(tmp
         assert learning.reviews(attempt['id']) == []
         assert client.post(path, json=body).status_code == 201
         assert learning.attempts('a')[0] == before
+
+
+@pytest.mark.parametrize("required", [False, True])
+def test_unobserved_rupture_has_no_score_and_required_goal_drives_next_case(tmp_path, required):
+    learning, _ = setup(tmp_path)
+    course = learning.repo.get_course('c')
+    course.learning_objectives.append({'id': 'rupture', 'description': 'Repair a rupture', 'required_demonstration': required})
+    with learning.repo._connect() as db:
+        db.execute('UPDATE training_courses SET payload_json=? WHERE course_id=?', (course.model_dump_json(), 'c'))
+    attempt = learning.link('a', 'p1')
+    observations = {'rupture': {'status': 'not_observed', 'note': 'Cooperation throughout the case'}}
+    def review(decision):
+        return learning.review(attempt['id'], decision, {'empathy': 4}, 'Reflection was specific', 't',
+                               objective_observations=observations)
+    if required:
+        with pytest.raises(ValueError, match='approval'):
+            review('approved')
+    saved = review('needs_practice' if required else 'approved')
+    progress = learning.progress('a')
+    assert progress['completion']['completed'] == int(not required)
+    assert 'rupture' not in saved['ratings']
+    skills = {s['competency_id']: s for s in progress['pedagogical_progress']['competencies']}
+    assert skills['rupture']['attempt_count'] == 0 and skills['rupture']['recent_average'] is None
+    assert skills['rupture']['pending_observation'] == observations['rupture']
+    assert skills['empathy']['recent_average'] == 4 and skills['empathy']['attempt_count'] == 1
+    if required:
+        assert progress['next_step']['required_observations'] == ['rupture']

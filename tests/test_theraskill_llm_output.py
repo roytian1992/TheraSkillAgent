@@ -104,3 +104,34 @@ def test_bad_credentials_are_not_retried():
     with pytest.raises(RuntimeError,match='HTTP 401'):
         client.chat('JSON',{})
     assert client.opener.calls == 1
+
+
+def test_json_transport_declares_format_and_tracks_each_http_attempt(monkeypatch):
+    import urllib.error
+    from domains.theraskill.theraskill_simulation.mechanism_audit import RecordingClient
+
+    requests = []
+    class Gateway:
+        def open(self, request, **kwargs):
+            payload = json.loads(request.data)
+            requests.append(payload)
+            if len(requests) == 1:
+                raise urllib.error.HTTPError(request.full_url, 503, 'busy', {}, io.BytesIO(b'busy'))
+            return io.BytesIO(json.dumps({
+                'model': 'resolved-version', 'choices': [{'finish_reason': 'stop', 'message': {'content': '{}'}}],
+            }).encode())
+
+    client = OpenAICompatibleClient({'name': 'alias', 'base_url': 'http://unused', 'retry_attempts': 1})
+    client.opener = Gateway()
+    monkeypatch.setattr('domains.theraskill.theraskill_llm.time.sleep', lambda _: None)
+    recorder = RecordingClient(client, 'test')
+    assert recorder.chat('Classify the turn.', {'target': 'test'}, force_json_response=True) == '{}'
+    assert requests[0]['messages'][0]['content'] == 'Classify the turn.\nReturn a JSON object.'
+    assert requests[1] == requests[0]
+    record = recorder.records[0]
+    assert record['response_model'] == 'resolved-version' and record['provider_requests'] == 2
+    assert record['http_attempts'][0]['http_status'] == 503
+    assert all(step['seconds'] >= 0 for step in record['http_attempts'])
+    recorder.chat('Plain text please.', {}, force_json_response=False)
+    assert requests[-1]['messages'][0]['content'] == 'Plain text please.'
+    assert 'response_format' not in requests[-1] and len(recorder.records[-1]['http_attempts']) == 1

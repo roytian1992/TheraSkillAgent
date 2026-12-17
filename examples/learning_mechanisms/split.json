@@ -1,0 +1,28 @@
+{
+  "source_groups": {
+    "call": "development",
+    "mail": "development",
+    "misunderstanding": "development",
+    "choir": "development",
+    "postcard": "development",
+    "keys": "development",
+    "workshop": "development",
+    "dance": "development",
+    "desk": "development",
+    "ticket": "development",
+    "hike": "development",
+    "race": "development",
+    "garden": "selection",
+    "kitchen": "selection",
+    "commute": "selection",
+    "recipe": "selection",
+    "pottery": "test",
+    "meeting": "test",
+    "camera": "test",
+    "bookclub": "test"
+  },
+  "source_sha256": "fbf31f2eca68385f9e0679c5d4eac8ceb8404749310a965cf6277f31087df2eb",
+  "protocol_sha256": "440ac3cb539c265c19ae984d72e90cc133144fe841de9827916ac1d1623fa94f",
+  "rubric_sha256": "6bb42b6967b8662e183d2a2d5a175142589f135a43fd296a204998391c34f0cc",
+  "split_sha256": "b3fdc7e27aa3a275db364d7939f6c79cc4ee4b8171c3756ba6fd5253c62837a1"
+}

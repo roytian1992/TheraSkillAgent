@@ -222,7 +222,7 @@ def run_operation(operation, parameters, *, progress=None, cancel=None):
     p = dict(parameters)
     if operation in {'plan', 'build'}:
         source = resources.knowledge_path(p['knowledge'])
-        options = {'mode': p.get('mode', 'lexical'), 'mapping': p.get('mapping')}
+        options = {'mode': p.get('mode', 'hybrid'), 'mapping': p.get('mapping')}
         if operation == 'plan':
             return plan_index(source, **options)
         output = data_root() / 'indexes' / safe_id(p['index_id'])

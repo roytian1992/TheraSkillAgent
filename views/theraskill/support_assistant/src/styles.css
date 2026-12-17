@@ -148,8 +148,8 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 .connection-state .offline { background: var(--coral); }
 
 .workspace {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -195,7 +195,9 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 .error-banner button { display: grid; place-items: center; border: 0; color: inherit; background: transparent; }
 
 .conversation {
+  flex: 1;
   width: 100%;
+  min-width: 0;
   min-height: 0;
   padding: 30px max(24px, calc((100% - 860px) / 2)) 50px;
   overflow-y: auto;
@@ -253,6 +255,10 @@ button:disabled { cursor: not-allowed; opacity: .48; }
 .message-body > p { margin: 0; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .structured-content { margin-top: 14px; border-top: 1px solid var(--line); }
+.structured-details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.structured-details > summary { color: var(--muted); font-size: 12px; cursor: pointer; }
+.structured-details .structured-content { margin-top: 6px; border-top: 0; }
+.safety-personal-label { display: block; margin: 12px 0 6px; font-size: 12px; font-weight: 600; }
 .structured-row { padding: 11px 0 2px; }
 .structured-row > span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; text-transform: uppercase; }
 .structured-row p, .structured-row ul { margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.6; }

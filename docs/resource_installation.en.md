@@ -15,7 +15,7 @@ Install either of these ZIPs directly with its matching command. Do not extract 
 
 Each ZIP contains its own `package.json` with the kind, file sizes, SHA-256 hashes, and source/license notes. The installer checks it automatically; no external catalog or provenance file is needed. Packages exclude model weights, prebuilt vector indexes, credentials, user conversations, runtime databases and generated drafts. The code license does not replace the source datasets' terms.
 
-Installed resources occupy about 7 GiB. Allow additional space for archives, staging, logs and indexes. Index size depends on eligible records, retrieval mode and embedding dimensions; inspect `index plan` first. A full hybrid build makes real embedding requests and may incur provider charges.
+Installed resources occupy about 7 GiB. Allow additional space for archives, staging, logs and indexes. Index size depends on eligible records, retrieval mode and embedding dimensions; inspect `index plan` first. A full hybrid build uses local BGE-M3 inference capacity.
 
 ## Install and bootstrap an index
 
@@ -30,13 +30,13 @@ theraskill-agent --project ~/TheraSkillAgent simulation install \
 theraskill-agent --project ~/TheraSkillAgent index plan \
   --knowledge knowledge-phase7-20261028
 theraskill-agent --project ~/TheraSkillAgent index build \
-  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode lexical
+  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode hybrid
 theraskill-agent --project ~/TheraSkillAgent knowledge activate \
   --index my-knowledge --knowledge knowledge-phase7-20261028
 theraskill-agent --project ~/TheraSkillAgent ui
 ```
 
-Replace every `~/TheraSkillAgent` with your actual writable project path. Lexical indexing needs no model or FAISS, although building the full corpus still reads millions of records. For hybrid retrieval, install the `retrieval` extra and build a new index with `--mode hybrid`. Resume an interrupted build with unchanged input and configuration using `--resume`.
+Replace every `~/TheraSkillAgent` with your actual writable project path. Production indexes use BGE-M3 hybrid mode. Install the `retrieval` extra and pass the embedding live check first. A full build reads millions of records and calls local BGE-M3. Resume an interrupted build with unchanged input and configuration using `--resume`.
 
 The first simulation installation is selected automatically in a fresh workspace. Restart an already running application to load it. Installed versions are immutable, and installation never replaces the active knowledge index. Changing an existing index requires behavioral comparison and human review; the bootstrap activation command above is for a device without an active index.
 

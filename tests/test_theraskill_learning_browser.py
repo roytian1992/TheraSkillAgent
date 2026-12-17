@@ -19,7 +19,9 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
     if not (assets / "index.html").is_file():
         pytest.skip("Build the workbench before running its browser regression")
     ART = tmp_path
-    calls=[]; submissions=[]; jobs={}
+    calls=[]; submissions=[]; jobs={}; actions=[]
+    fail_micro_once = [True]
+    debrief = {}
     goal={'id':'empathy','description':'验证情绪并检查理解','observable_behaviors':['反映具体情绪','邀请修正'],'rubric':[{'level':'guided','label':'需要提示','description':'提示后反映感受'}]}
     card={'card_id':'card1','competency_id':'empathy','title':'理解情绪','why_it_matters':'先听见感受','when_to_use':'来访者表达担忧时','common_misuse':'立即给建议','knowledge_unit_ids':['unit1']}
     exercise={'practice_id':'micro1','competency_id':'empathy','title':'先回应感受','scenario_text':'来访者：同事最近总是打断我，我开始怀疑自己。','prompt':'请写一句反映感受的回应。','target_behavior':'反映具体情绪','hint':'从具体事件中的感受开始。','reflection_prompt':'你为什么选择这句回应？','example_response':'被频繁打断让你感到委屈，也开始怀疑自己。','example_discussion':'这句回应连接事件与感受。','knowledge_unit_ids':['unit1']}
@@ -44,6 +46,9 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
         elif path=='/scenarios/generate-batch/jobs':data={'job_id':'batch_fixture'}
         elif path=='/assignments/assignment1/micro-practices':
             if method=='POST':
+                if fail_micro_once:
+                    fail_micro_once.pop()
+                    return route.fulfill(status=503, content_type="application/json", body='{"detail":"temporary outage"}')
                 data={'submission_id':'sub1','assignment_id':'assignment1','created_at':'2026-10-20T01:00:00Z','exercise_snapshot':exercise,'human_reviews':[],'latest_judge_job':None,**body};submissions.append(data)
             else:data={'exercises':[exercise],'submissions':submissions,'attempt_judge_jobs':{}}
         elif path=='/learning/submissions/sub1/judge':
@@ -53,6 +58,24 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
         elif path=='/learning/judge-jobs/job1':
             data={'job_id':'job1','status':'completed','result':result,'source_current':True};jobs['job1']=data
             if submissions:submissions[0]['latest_judge_job']=data
+        elif path=='/learning/judge-jobs/job1/context':
+            data={'transcript':[{'role':'patient','turn_id':'p','text':'担忧被拒绝'},
+                                {'role':'trainee','turn_id':'response','text':'听起来你很委屈。'},
+                                {'role':'patient','turn_id':'q','text':'这是之后的发言'}],
+                  'references':[{'unit_id':'unit1','text':'历史版本：检查来访者是否被理解。'}], 'actions':actions,'branchable_turns':['response']}
+        elif path.endswith('/debrief'):
+            if method=='POST':
+                debrief.update(intent={'value':body},comparison={'value':{'original':{'trainee':{'text':'听起来你很委屈。'},'patient':{'text':'这是之后的发言'}},
+                              'rewrite':{'trainee':{'text':'尝试一'},'patient':{'text':'我还在想。'}}}})
+            data=debrief
+        elif path.endswith('/debrief/reflection'):
+            data={'value':body};debrief['reflection']=data
+        elif path.endswith('/debrief/transfer'):
+            data={'selected':None}
+        elif path in {'/learning/judge-jobs/job1/rewrites', '/learning/judge-jobs/job1/corrections'}:
+            data={**body, 'kind':'rewrite' if path.endswith('rewrites') else 'correction',
+                  'original':'听起来你很委屈。','created_at':'2026-12-08T01:00:00Z'}
+            actions.append(data)
         elif path.endswith('/reflection'):
             key=path.split('/')[-2];next(item for item in attempts if item['id']==key)['self_reflection']=body['reflection'];data={'saved':True}
         route.fulfill(status=200,content_type='application/json',body=json.dumps(data,ensure_ascii=False))
@@ -96,13 +119,34 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
             page.get_by_label('你的回应',exact=True).fill('听起来你很委屈。')
             page.get_by_label('你为什么选择这句回应？',exact=True).fill('我先回应对方的情绪。')
             page.get_by_text('需要一点提示',exact=True).click()
+            page.reload()
+            assert page.get_by_label('你的回应',exact=True).input_value() == '听起来你很委屈。'
+            page.get_by_role('button',name='EN',exact=True).click()
+            assert page.get_by_label('Your response',exact=True).input_value() == '听起来你很委屈。'
+            page.get_by_role('button',name='中文',exact=True).click()
+            page.get_by_label('你的学员标签', exact=True).fill('学习小组 B')
+            page.get_by_role('button',name='加载进展',exact=True).click()
+            assert page.get_by_label('你的回应',exact=True).input_value() == ''
+            page.get_by_label('你的学员标签', exact=True).fill('学习小组 A')
+            page.get_by_role('button',name='加载进展',exact=True).click()
+            page.get_by_role('button',name='提交微练习',exact=True).click()
+            page.get_by_text('temporary outage',exact=True).wait_for()
+            goal['description'] = '课程更新后的情绪观察'
+            page.reload()
+            page.get_by_text('题目或量规已更新，请核对草稿。', exact=True).wait_for()
+            assert page.get_by_label('你的回应',exact=True).input_value() == '听起来你很委屈。'
             page.get_by_role('button',name='提交微练习',exact=True).click()
             page.get_by_role('button',name='获取练习反馈',exact=True).click()
             page.get_by_text('回应具体反映了担忧',exact=True).wait_for(timeout=10000)
             assert submissions[0]['hint_used'] is True
+            assert page.get_by_label('你的回应',exact=True).input_value() == ''
+            micro_posts = [c['body'] for c in calls if c['path'].endswith('/micro-practices')]
+            assert len(micro_posts) == 2 and micro_posts[0]['request_id'] == micro_posts[1]['request_id']
             page.reload();page.get_by_text('回应具体反映了担忧',exact=True).wait_for()
             first,second=page.locator('.learning-attempt').all()
             first.get_by_label('看反馈之前，先回想一下',exact=True).fill('ONLY FIRST ATTEMPT REFLECTION')
+            page.reload()
+            assert first.get_by_label('看反馈之前，先回想一下',exact=True).input_value() == 'ONLY FIRST ATTEMPT REFLECTION'
             assert second.get_by_label('看反馈之前，先回想一下',exact=True).input_value()==''
             assert first.get_by_text('邀请来访者修正你的理解',exact=True).count()==0
             first.get_by_role('button',name='保存反思并查看反馈',exact=True).click()
@@ -124,6 +168,59 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
             assert second.get_by_label('复核人',exact=True).input_value()==''
             assert second.get_by_label('完成方式',exact=True).input_value()=='guided'
             assert not second.get_by_label('需要督导处理的安全问题',exact=True).is_checked()
+            page.reload()
+            page.get_by_role('button',name='学习与练习',exact=True).click()
+            first.get_by_role('button',name='教师评价',exact=True).click()
+            assert first.get_by_label('复核人',exact=True).input_value() == 'SHOULD RESET'
+            card = page.locator('.learning-submission .learning-evidence').first
+            page.get_by_role('button',name='查看 AI 原评并记录已阅').click()
+            card.get_by_role('button',name='知识依据 · unit1').click()
+            assert card.locator('mark').inner_text() == '检查来访者是否被理解。'
+            card.get_by_role('button',name='对话依据 · response').click()
+            assert card.locator('mark').inner_text() == '听起来你很委屈。'
+            card.get_by_label('复核人').fill('教师 B')
+            card.get_by_label('判断',exact=True).select_option('revise')
+            card.get_by_label('你对学员原回应的判断（可选）').fill('学员问了一个开放式问题')
+            card.get_by_label('修订理由').fill('本轮支持邀请，不足以判断具体情绪')
+            card.get_by_role('button',name='保存逐条复核').click()
+            card.get_by_text('教师修订 (1)').wait_for()
+            assert actions[-1]['independent_judgment'] == '学员问了一个开放式问题'
+            page.get_by_label('当前视角',exact=True).select_option('human_therapist')
+            card.get_by_role('button',name='对话依据 · response').click()
+            card.get_by_text('教师修订 (1)').click()
+            card.get_by_role('button',name='从这里再试').click()
+            assert card.get_by_text('这是之后的发言',exact=False).count() == 0
+            card.get_by_text('查看提示',exact=True).click()
+            card.get_by_label('重写回应').fill('尝试一')
+            page.reload()
+            card.get_by_role('button',name='对话依据 · response').click()
+            card.get_by_role('button',name='从这里再试').click()
+            assert card.get_by_label('重写回应').input_value() == '尝试一'
+            card.get_by_role('button',name='保存重写').click()
+            card.locator('.learning-rewrite-comparison').wait_for()
+            card.get_by_role('button',name='从这里再试').click()
+            card.get_by_label('重写回应').fill('尝试二')
+            card.get_by_role('button',name='保存重写').click()
+            card.get_by_text('尝试二',exact=True).wait_for()
+            page.reload()
+            card.get_by_role('button',name='查看逐条复核').click()
+            comparisons = card.locator('.learning-rewrite-comparison')
+            comparisons.nth(1).wait_for()
+            assert comparisons.count() == 2 and '尝试一' in comparisons.first.inner_text()
+            assert set(actions[1]['viewed']) == {'hint', 'comment'}
+            panel=comparisons.first.locator('.branch-debrief')
+            panel.locator('summary').click()
+            panel.get_by_label('这次改动了哪个咨询动作？').fill('从讲道理改为核对感受')
+            panel.get_by_role('button',name='查看同一轮次的两种后续').click()
+            panel.get_by_text('我还在想。',exact=False).wait_for()
+            panel.get_by_label('摘录原句').fill('听起来你很委屈。')
+            panel.get_by_label('这句话支持哪项反馈？').fill('试探性地说出了感受')
+            panel.get_by_label('还有什么其他解释？').fill('对方对感受有自己的理解')
+            panel.get_by_role('button',name='保存复盘').click()
+            panel.get_by_role('button',name='在陌生案例中独立尝试').click()
+            panel.get_by_role('status').wait_for()
+            assert debrief['intent']['value']['skill']=='empathy' and debrief['reflection']['value']['arm']=='original'
+            page.get_by_label('当前视角',exact=True).select_option('instructor')
             submissions[0]['latest_judge_job']={'job_id':'job1','status':'failed','error':'Fixture interruption','retry_allowed':True,'source_current':True}
             page.reload();page.get_by_role('button',name='学习与练习',exact=True).click()
             page.get_by_role('button',name='重试未完成的反馈',exact=True).click()
@@ -203,6 +300,7 @@ def test_micro_load_failure_identifies_assignment_and_retries_without_losing_his
             page.get_by_role("button", name="学习与练习", exact=True).click()
             page.get_by_text(submission["response_text"], exact=True).wait_for()
             page.get_by_role("button", name="获取练习反馈", exact=True).click()
+            page.get_by_role("button", name="查看 AI 原评并记录已阅").click()
             page.get_by_text("保留刚完成的反馈", exact=True).wait_for()
             good_reads = requests.count("/assignments/good/micro-practices")
             del failures["missing_api"]
