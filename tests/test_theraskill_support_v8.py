@@ -27,3 +27,28 @@ def test_installed_support_v8(tmp_path):
     r.risk_level = 'ambiguous'
     r.retrieval_query = '生活压力'
     assert e._retrieve('s','risk',r)[0]['retrieval_mode'] == 'v8_safety_bypass'
+
+
+def test_turn_preferences():
+    from domains.theraskill.skill_grounding import policy
+    previous = {'mode':'decline','card':'pause-scope','step':0}
+    assert policy('好的',previous)[0]=='listen'
+    assert policy('只想听你给建议',previous)[0]=='fresh'
+    assert policy('你理解错了',previous)[0]=='repair'
+    assert policy('下一步',{'card':'first-step','step':0})==('continue','first-step',1)
+    assert policy('下一步',{'card':'first-step','step':2})[0]=='exit'
+
+
+@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
+def test_grounded_steps():
+    from domains.theraskill.support_v8 import Library, resource_dir
+    lib = Library(resource_dir())
+    a = lib.search('我想把复习任务拆成第一步', 5)
+    b = lib.search('下一步', 5, previous=a['skill_state'])
+    assert b['skill_state']['move']=='plan'
+    c = lib.search('我不想试这个练习', 5, previous=b['skill_state'])
+    assert c['skill_state']['mode']=='decline'
+    d = lib.search('嗯', 5, previous=c['skill_state'])
+    assert d['skill_state']['mode']=='listen'
+    assert not any(set(lib.docs[lib.positions[i['release_unit_id']]]['move']) & {'plan','suggestion','coping'} for i in d['items'])
+    assert lib.search('只想听你给建议',5,previous=d['skill_state'])['skill_state']['card']!='listening-space'

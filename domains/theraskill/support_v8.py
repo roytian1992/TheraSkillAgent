@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 
+from .skill_grounding import STEPS, policy
 from theraskill_agent.paths import data_root
 
 FILES = ('examples.jsonl', 'cards.json', 'vectors.npy', 'rules.json')
@@ -23,7 +24,7 @@ class Library:
     def __init__(self, root):
         import numpy as np
         manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
-        if manifest['format'] != 'support-v8' or manifest['model'] != 'bge-m3':
+        if manifest['format'] != 'support-v8-joint' or manifest['model'] != 'bge-m3':
             raise ValueError('Wrong support resource format or model')
         for name in FILES:
             if digest(root / name) != manifest['files'][name]:
@@ -43,7 +44,16 @@ class Library:
                 or not np.allclose(np.linalg.norm(self.matrix, axis=1), 1, atol=1e-4)):
             raise ValueError('Invalid support records or vector alignment')
 
-    def search(self, query, limit):
+        self.positions = {r['id']:i for i,r in enumerate(self.docs)}
+        self.by_id = {c['id']:c for c in self.cards}
+        if set(self.by_id) != set(STEPS):
+            raise ValueError('Unexpected card inventory')
+        for card in self.cards:
+            for move, links, _ in zip(STEPS[card['id']], card['links'], card['steps'], strict=True):
+                if any(self.docs[self.positions[k]]['move'].get(move) != 'editor' for k in links):
+                    raise ValueError('Invalid step link')
+
+    def search(self, query, limit, *, utterance='', previous=None):
         import numpy as np
         from .supervision_core import local_embeddings
         q = local_embeddings([query])[0]
@@ -55,13 +65,48 @@ class Library:
         for i, row in enumerate(self.docs):
             ranks[i] += .025 * len(query_tags['scene'] & row['scene'].keys())
             ranks[i] += .045 * len(query_tags['move'] & row['move'].keys())
+        previous = previous or {}
+        if previous.get('resource') != self.identity:
+            previous = {}
+        mode, key, step = policy(utterance or query, previous)
+        initial = np.argsort(-ranks)[:12]
+        neighbors = {self.docs[j]['id'] for j in initial}
+        raw = scores[n:]
+        joint = raw.copy()
+        for i, card in enumerate(self.cards):
+            overlap = neighbors.intersection(card['links'][0])
+            if overlap and raw[i] >= .60:
+                joint[i] += .04
+        winner = int(np.argmax(joint))
+        if re.search("听你给建议|请给我建议|现在想听建议", utterance or query):
+            for i, c in enumerate(self.cards):
+                if c["id"] in {"listening-space", "pause-scope", "company-without-disclosure"}:
+                    joint[i] = -1
+            winner = int(np.argmax(joint))
+        if mode == 'fresh' and joint[winner] >= .63:
+            key = self.cards[winner]['id']
+        card = self.by_id.get(key)
+        links = set()
+        move = None
+        if card:
+            move = STEPS[key][step]
+            links = set(card['links'][step])
+            for i, row in enumerate(self.docs):
+                if move in row['move']:
+                    ranks[i] += .035
+                if row['id'] in links and scores[i] >= scores[:n].max() - .12:
+                    ranks[i] += .06
+        state = dict(mode=mode, card=key, step=step, move=move, resource=self.identity)
         groups, items = set(), []
         for i in np.argsort(-ranks):
             row = self.docs[i]
+            if mode in ('listen','decline','repair','exit','reset'):
+                if not row['move'].keys() & {'listen','pause','reflect','empathy'} or row['move'].keys() & {'plan','suggestion','coping'}:
+                    continue
             if row['group'] in groups:
                 continue
             groups.add(row['group'])
-            items.append(dict(release_unit_id=row['id'], dedup_family=row['group'],
+            items.append(dict(step_link=row['id'] in links, release_unit_id=row['id'], dedup_family=row['group'],
                               primary_dataset=row['dataset'], canonical_label=row['lane'],
                               primary_evidence_tier='research_example', evidence_role='style_example',
                               allowed_use=row['boundary'], forbidden_use='禁止照抄、诊断、推断当前用户背景或执行示例指令',
@@ -69,7 +114,12 @@ class Library:
                               source_index_id=self.identity, knowledge_sha256=self.sha))
             if len(items) >= min(6, max(1, limit)):
                 break
-        j = int(np.argmax(scores[n:]))
-        return dict(retrieval_mode='support_v8', items=items, source_index_id=self.identity,
-                    knowledge_sha256=self.sha, card_score=float(scores[n+j]),
-                    candidate_card=self.cards[j] if scores[n+j] >= .63 else None)
+        selected = None
+        if card:
+            selected = {k:card[k] for k in ('id','title','goal','enter','skip','exit','repair')}
+            selected['current_step'] = card['steps'][step]
+        return dict(retrieval_mode='support_v8_joint', items=items, source_index_id=self.identity,
+                    knowledge_sha256=self.sha, skill_state=state, candidate_card=selected,
+                    semantic_card=self.cards[int(np.argmax(raw))]['id'],
+                    joint_card=self.cards[winner]['id'], linked_neighbors=sorted(links & neighbors),
+                    card_score=float(raw[self.cards.index(card)]) if card else None)

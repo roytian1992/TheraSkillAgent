@@ -189,7 +189,7 @@ def test_evidence_summary_binds_release_provenance_and_keeps_same_label_units() 
 
 def test_retrieve_pins_release_provenance_before_query(monkeypatch, tmp_path) -> None:
     class Retriever:
-        def search(self, query, limit):
+        def search(self, query, limit, **kwargs):
             return dict(source_index_id='index-pinned', knowledge_sha256='knowledge-pinned',
                         items=[dict(source_index_id='index-pinned', knowledge_sha256='knowledge-pinned')])
     engine = LLMSupportEngine.__new__(LLMSupportEngine)

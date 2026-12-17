@@ -15,6 +15,7 @@ from .contracts import (
     SupportSessionRecord,
 )
 from .safety import screen_safety_risk
+from domains.theraskill.skill_grounding import STOP
 from domains.theraskill.support_v8 import Library, LIMIT, resource_dir
 from domains.theraskill.runtime import runtime_root
 
@@ -449,25 +450,26 @@ class LLMSupportEngine:
         return decision, int((time.monotonic() - started) * 1000)
 
     def _retrieve(
-        self, session_id: str, job_id: str, routing: RoutingDecision
+        self, session_id: str, job_id: str, routing: RoutingDecision, *, utterance="", previous=None
     ) -> tuple[dict[str, Any], Path, int]:
         output = self.work_root / session_id / "retrieval" / f"{job_id}.bundle.json"
         output.parent.mkdir(parents=True, exist_ok=True)
         started = time.monotonic()
-        if re.search("不想继续谈|请停止|别再问|不要再问", routing.retrieval_query):
-            return self._skip_retrieval(session_id, job_id, routing, reason="stop_requested")
         if (routing.primary_skill == "risk-triage" or routing.risk_level != "none_observed"
-                or routing.requires_immediate_safety_attention or LIMIT.search(routing.retrieval_query)):
+                or routing.requires_immediate_safety_attention or LIMIT.search(utterance) or LIMIT.search(routing.retrieval_query)):
             bundle = {"retrieval_mode": "v8_safety_bypass", "items": []}
+        elif STOP.search(utterance or routing.retrieval_query):
+            return self._skip_retrieval(session_id, job_id, routing, reason="stop_requested")
         else:
             if self.retriever is None:
                 root = resource_dir()
                 if not (root / "manifest.json").is_file():
                     raise FileNotFoundError("Install support-v8 or set THERASKILL_V8_DIR")
                 self.retriever = Library(root)
-            bundle = self.retriever.search(routing.retrieval_query, self.top_k)
+            bundle = self.retriever.search(routing.retrieval_query, self.top_k, utterance=utterance, previous=previous)
             if routing.primary_skill not in {"emotional-support", "cognitive-reframing-support", "rebt-belief-work-support"}:
                 bundle.pop("candidate_card", None)
+                bundle.pop("skill_state", None)
         output.write_text(
             json.dumps(bundle, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
@@ -684,6 +686,7 @@ class LLMSupportEngine:
                 "output_language": record.output_language,
                 "skill_guidance": self._skill_context(routing.primary_skill),
                 "optional_research_card": bundle.get("candidate_card"),
+                "interaction_mode": bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason"),
                 "conversation_summary": summary,
                 "recent_messages": recent,
                 "latest_user_message": latest_text,
@@ -805,7 +808,9 @@ class LLMSupportEngine:
                 )
             else:
                 bundle, retrieval_path, retrieval_ms = self._retrieve(
-                    record.public.session_id, job_id, route
+                    record.public.session_id, job_id, route, utterance=user_message.text,
+                    previous=next((t.retrieval_summary.get("skill_state") for t in reversed(record.turn_traces)
+                                   if t.status == "complete" and t.job_id != job_id), None),
                 )
         domain_memory: dict[str, Any] = {}
         if self.memory_provider is not None:
@@ -840,6 +845,7 @@ class LLMSupportEngine:
             retrieved_unit_ids=unit_ids,
             retrieval_summary={
                 "hit_count": len(items),
+                "skill_state": bundle.get("skill_state"),
                 "retrieval_mode": bundle.get("retrieval_mode", "support_v8"),
                 "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "v8_safety_bypass"},
                 "skip_reason": bundle.get("skip_reason"),
