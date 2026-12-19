@@ -118,8 +118,22 @@ class Library:
         if card:
             selected = {k:card[k] for k in ('id','title','goal','enter','skip','exit','repair')}
             selected['current_step'] = card['steps'][step]
+            selected['current_move'] = move
+            selected['step_link_count'] = len(links)
+            selected['step_link_status'] = 'candidate_links' if links else 'no_linked_candidates'
+        returned_ids = {item['release_unit_id'] for item in items}
+        linked_returned = sorted(links & returned_ids)
+        warnings = []
+        if card and links and not linked_returned:
+            selected['step_link_status'] = 'links_not_returned'
+            warnings.append('skill_step_links_not_returned')
+        elif card and not links:
+            warnings.append('skill_step_has_no_linked_candidates')
+        if selected:
+            selected['returned_step_link_count'] = len(linked_returned)
         return dict(retrieval_mode='support_v8_joint', items=items, source_index_id=self.identity,
                     knowledge_sha256=self.sha, skill_state=state, candidate_card=selected,
                     semantic_card=self.cards[int(np.argmax(raw))]['id'],
                     joint_card=self.cards[winner]['id'], linked_neighbors=sorted(links & neighbors),
-                    card_score=float(raw[self.cards.index(card)]) if card else None)
+                    card_score=float(raw[self.cards.index(card)]) if card else None,
+                    warnings=warnings)

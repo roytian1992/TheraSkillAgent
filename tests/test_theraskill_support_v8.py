@@ -18,6 +18,8 @@ def test_installed_support_v8(tmp_path):
         r.retrieval_query = query
         bundle, path, _ = e._retrieve('s', 'job', r)
         assert path.is_file() and bundle['candidate_card']['id'] == expected
+        assert bundle['candidate_card']['current_move']
+        assert bundle['candidate_card']['step_link_count'] >= bundle['candidate_card']['returned_step_link_count']
         assert len({x['dedup_family'] for x in e._retrieved_context(bundle)}) == 5
         assert e._public_evidence_summary(bundle)[0]['source_index_id'] == e.retriever.identity
     assert len(e.retriever.cards) == 62
