@@ -1,9 +1,9 @@
-# Support V8 · 0.6.0rc2
+# Support V8 · 0.6.0rc3
 
 This research candidate uses a local BGE-M3 service on 127.0.0.1 port 8081 and a separate private support-v8 directory. Use Python 3.11 or newer. From the directory containing the wheel and trusted resource archive run
 
 ```sh
-python -m pip install ./theraskill_agent-0.6.0rc2-py3-none-any.whl
+python -m pip install ./theraskill_agent-0.6.0rc3-py3-none-any.whl
 tar -xzf support-v8.private.tar.gz
 export THERASKILL_V8_DIR="$PWD/support-v8"
 theraskill-agent --help

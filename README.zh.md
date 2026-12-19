@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc2** · [V8 安装与独立资源包](docs/support-v8.md) · 支持对话只读取 V8 资源，旧索引管理不影响此路径。
+> **0.6.0rc3** · [V8 安装与独立资源包](docs/support-v8.md) · 支持对话只读取 V8 资源，旧索引管理不影响此路径。
 
 TheraSkillAgent 是一个面向**心理咨询与心理治疗训练、研究和知识工程**的本地 Agent 工作台。
 
