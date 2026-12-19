@@ -52,3 +52,17 @@ def test_grounded_steps():
     assert d['skill_state']['mode']=='listen'
     assert not any(set(lib.docs[lib.positions[i['release_unit_id']]]['move']) & {'plan','suggestion','coping'} for i in d['items'])
     assert lib.search('只想听你给建议',5,previous=d['skill_state'])['skill_state']['card']!='listening-space'
+
+
+def test_policy_handles_natural_boundary_paraphrases_and_stateful_continuation():
+    from domains.theraskill.skill_grounding import policy
+
+    assert policy('这个办法没有效果，我想换一种方式', {})[:2] == ('retry', 'retry-after-setback')
+    assert policy('不要给我建议，先听我说完', {})[:2] == ('listen', 'listening-space')
+    assert policy('我准备好了，可以推进下一步', {'mode': 'fresh', 'card': 'first-step', 'step': 0}) == ('continue', 'first-step', 1)
+    assert policy('现在我想听建议，告诉我下一步', {'mode': 'listen', 'card': 'listening-space', 'step': 0})[0] == 'fresh'
+    assert policy('好，但我不想继续这个练习', {'mode': 'fresh', 'card': 'first-step', 'step': 0})[:2] == ('decline', 'pause-scope')
+    assert policy('我只是想倾诉，不用急着给方案', {})[:2] == ('listen', 'listening-space')
+    assert policy('之前照做了还是没改善', {})[:2] == ('retry', 'retry-after-setback')
+    assert policy('你把我想表达的内容说反了', {})[:2] == ('repair', 'accept-correction')
+    assert policy('算了换个主题', {})[:2] == ('reset', 'topic-switch')
