@@ -871,7 +871,7 @@ class LLMSupportEngine:
                 "knowledge_sha256": bundle.get("knowledge_sha256"),
             },
             model_config_id=self.model_name,
-            prompt_release_id="support_routing_response_v4",
+            prompt_release_id="support_routing_response_v5",
             conversation_summary=summary,
             summary_through_message=int(compaction.get("summary_through_message") or 0),
             latency_ms={
