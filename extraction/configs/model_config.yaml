@@ -13,7 +13,8 @@ model:
   quality_retry_attempts: 2
   response_format_json: true
   thinking:
-    type: disabled
+    type: enabled
+    budget_tokens: 512
 embedding:
   enabled: true
   provider: openai-compatible

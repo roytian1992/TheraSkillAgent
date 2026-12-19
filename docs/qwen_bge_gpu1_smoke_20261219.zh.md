@@ -32,6 +32,8 @@ GPU:1 的服务目录为 `/project_c20250513/241404044/users/roytian/models/serv
 
 包含本轮修复的安装包和 RC3 私有资源位于 `/project_c20250513/241404044/users/roytian/TheraSkillAgent/artifacts/v8-rc3`。`SHA256SUMS` 已在本机核对通过。
 
+RC3 的默认模型配置已将 Qwen thinking 设为开启，预算为 512 tokens。隔离环境安装 RC3 后，配置解析得到 `Qwen3.8-27B` 与 `{"type":"enabled","budget_tokens":512}`。若某个实验需要关闭 thinking，应在该实验的独立配置中明确记录，不能依赖服务端默认值。
+
 这次 smoke 只验证了本地部署、thinking 请求、结构化路由、状态延续和证据警告。它没有提供心理学有效性、治疗效果或真人迁移证据。
 
 ## 同卡并发检查
