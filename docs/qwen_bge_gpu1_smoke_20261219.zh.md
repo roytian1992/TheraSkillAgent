@@ -30,6 +30,8 @@
 
 GPU:1 的服务目录为 `/project_c20250513/241404044/users/roytian/models/services/qwen38_8002_gpu1_20261219`。其中 `serve.sh` 通过 `CUDA_VISIBLE_DEVICES=1` 启动 Qwen，`run_bge.sh` 启动 BGE-M3。两个服务只监听回环地址。GPU:0 上原有服务没有被停止或改写。
 
+包含本轮修复的安装包和 RC3 私有资源位于 `/project_c20250513/241404044/users/roytian/TheraSkillAgent/artifacts/v8-rc3`。`SHA256SUMS` 已在本机核对通过。
+
 这次 smoke 只验证了本地部署、thinking 请求、结构化路由、状态延续和证据警告。它没有提供心理学有效性、治疗效果或真人迁移证据。
 
 ## 同卡并发检查
