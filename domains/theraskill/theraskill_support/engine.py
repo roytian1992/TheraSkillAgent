@@ -224,6 +224,16 @@ class LLMSupportEngine:
         kind = _fast_path_kind(latest_text)
         if kind is None:
             return None
+        # A short acknowledgement can still be a meaningful continuation of a
+        # Skill-guided exchange. Do not discard the prior interaction state by
+        # taking the lightweight path before the state-aware retriever sees it.
+        for trace in reversed(list(getattr(record, "turn_traces", []) or [])):
+            if str(getattr(trace, "status", "")) != "complete":
+                continue
+            summary = getattr(trace, "retrieval_summary", {}) or {}
+            state = summary.get("skill_state") if isinstance(summary, dict) else None
+            if isinstance(state, dict) and (state.get("card") or state.get("resource")):
+                return None
         # An acknowledgement can be the user's answer to a safety prompt (for
         # example, "好的" after we asked whether they are safe).  Preserve the
         # existing safety state and run the normal route/retrieval path until

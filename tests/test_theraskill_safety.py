@@ -247,6 +247,19 @@ def test_fast_path_preserves_active_safety_context_for_acknowledgements() -> Non
     assert engine._fast_path_route(record, "好的") is None
 
 
+def test_fast_path_preserves_active_skill_state_for_acknowledgements() -> None:
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    record = SimpleNamespace(
+        workflow="support", output_language="auto", turn_traces=[SimpleNamespace(
+            status="complete",
+            retrieval_summary={"skill_state": {
+                "mode": "listen", "card": "listening-space", "resource": "v8-test"
+            }},
+        )],
+    )
+    assert engine._fast_path_route(record, "嗯") is None
+
+
 def test_fast_path_preserves_prior_risk_route_when_state_is_from_an_older_record() -> None:
     engine = LLMSupportEngine.__new__(LLMSupportEngine)
     record = SimpleNamespace(
