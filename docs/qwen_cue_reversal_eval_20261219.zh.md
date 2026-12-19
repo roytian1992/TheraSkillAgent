@@ -28,6 +28,8 @@
 
 证据覆盖警告比模式错误更值得关注。边界版本有 4 条 `skill_step_links_not_returned`。继续版本有 1 条同类警告和 2 条 `skill_step_has_no_linked_candidates`。后者意味着选中的 Skill 步骤完全没有自动关联候选知识示例。卡片被选中不能等价为证据充分。
 
+随后用一个无链接步骤复跑了真实 Qwen 回合。响应提示版本为 `support_routing_response_v5`，轨迹仍报告 `skill_step_has_no_linked_candidates`，公开回应保持为一般性的澄清和陪伴邀请，没有引用卡片内容或把该卡片包装成证据。这个检查是单例形成性审计，不能替代盲评。
+
 两部分共消耗约 131,988 个输出和输入 token，耗时约 30.9 分钟。耗时包含路由、BGE-M3 检索和回应生成。该数字只用于部署预算参考，不构成模型优劣比较。
 
 ## 观察到的行为
