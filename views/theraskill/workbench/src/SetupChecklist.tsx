@@ -14,6 +14,9 @@ type Readiness = {
 
 export default function SetupChecklist({ locale }: { locale: 'zh' | 'en' }) {
   const t = (zh: string, en: string) => locale === 'zh' ? zh : en
+  const simulationHref = import.meta.env.DEV
+    ? `${window.location.protocol}//${window.location.hostname}:5173/`
+    : '/theraskill/simulation/'
   const [data, setData] = useState<Readiness | null>(null)
   const [error, setError] = useState('')
   const [live, setLive] = useState<Record<string, Check>>({})
@@ -66,7 +69,7 @@ export default function SetupChecklist({ locale }: { locale: 'zh' | 'en' }) {
         <article>
           <h3>{t('模拟情景', 'Simulation scenarios')}</h3>
           <p>{data.simulation.ready ? t('素材已就绪', 'Resources are ready') : t('尚未安装情景素材', 'Scenario resources are missing')}</p>
-           {!data.simulation.ready && <a href="/?workspace=knowledge">{t('添加知识或场景资源', 'Add knowledge or simulation resources')}</a>}
+           {!data.simulation.ready && <div className="setup-links"><a href="/?workspace=knowledge">{t('安装场景资源', 'Install scenario resources')}</a><a href={simulationHref}>{t('打开场景控制台', 'Open simulation console')}</a></div>}
           <p>{data.skills.filter(skill => skill.ready).length}/{data.skills.length} {t('项技能可用', 'skills available')}</p>
         </article>
       </div>
