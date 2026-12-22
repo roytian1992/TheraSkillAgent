@@ -77,3 +77,17 @@ def test_provider_test_accepts_masked_key_and_never_returns_it(tmp_path, monkeyp
         assert [kind for kind, _ in seen] == ["llm", "embedding"]
         assert all(config.get("base_url") for _, config in seen)
         assert "api_key" not in result.text
+
+
+def test_readiness_separates_support_resource_from_general_index(tmp_path, monkeypatch):
+    from theraskill_agent.initialize import initialize_project
+
+    monkeypatch.setenv("THERASKILL_AGENT_ROOT", str(tmp_path))
+    initialize_project(tmp_path)
+    with TestClient(_app()) as client:
+        result = client.get("/api/resources/readiness")
+        assert result.status_code == 200
+        body = result.json()
+        assert body["index"]["ready"] is False
+        assert body["support_v8"]["ready"] is False
+        assert body["support_v8"]["release_id"] == "support-v8-unconfigured"

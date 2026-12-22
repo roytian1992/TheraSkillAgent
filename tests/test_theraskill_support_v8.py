@@ -41,6 +41,30 @@ def test_turn_preferences():
     assert policy('下一步',{'card':'first-step','step':2})[0]=='exit'
 
 
+def test_explicit_user_boundary_skips_ordinary_retrieval(tmp_path):
+    """Listening/declining turns must not expose unrelated evidence."""
+    from types import SimpleNamespace
+
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    engine.work_root = tmp_path
+    engine.top_k = 6
+    engine.retriever = None
+    route = SimpleNamespace(
+        primary_skill="emotional-support",
+        risk_level="none_observed",
+        requires_immediate_safety_attention=False,
+        retrieval_query="user stress",
+        runtime_policy={"route": "boundary", "boundary_state": "listen"},
+    )
+
+    bundle, path, _ = engine._retrieve("session", "job", route, utterance="只想让你听我说")
+
+    assert path.is_file()
+    assert bundle["retrieval_mode"] == "skipped_boundary"
+    assert bundle["skip_reason"] == "user_boundary_listen"
+    assert bundle["items"] == []
+
+
 @pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
 def test_grounded_steps():
     from domains.theraskill.support_v8 import Library, resource_dir

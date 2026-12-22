@@ -337,9 +337,15 @@ class LLMSupportEngine:
 
         output = self.work_root / session_id / "retrieval" / f"{job_id}.bundle.json"
         output.parent.mkdir(parents=True, exist_ok=True)
+        if reason == "user_selected_model_only":
+            retrieval_mode = "skipped_by_user"
+        elif reason.startswith("user_boundary_"):
+            retrieval_mode = "skipped_boundary"
+        else:
+            retrieval_mode = "skipped_fast_path"
         bundle: dict[str, Any] = {
             "schema_version": "theraskill_support_retrieval_bundle_v1",
-            "retrieval_mode": "skipped_by_user" if reason == "user_selected_model_only" else "skipped_fast_path",
+            "retrieval_mode": retrieval_mode,
             "items": [],
             "warnings": [],
             "skip_reason": reason,
@@ -487,6 +493,20 @@ class LLMSupportEngine:
         output = self.work_root / session_id / "retrieval" / f"{job_id}.bundle.json"
         output.parent.mkdir(parents=True, exist_ok=True)
         started = time.monotonic()
+        # Explicit conversational boundaries are hard gates.  A listener or a
+        # declined exercise must not pull ordinary examples merely because a
+        # semantic query happens to match them.  This also keeps the public
+        # evidence drawer empty for a turn where the user asked for presence,
+        # not advice.
+        runtime_policy = getattr(routing, "runtime_policy", None) or {}
+        if runtime_policy.get("route") == "boundary":
+            boundary = str(runtime_policy.get("boundary_state") or "boundary")
+            return self._skip_retrieval(
+                session_id,
+                job_id,
+                routing,
+                reason=f"user_boundary_{boundary}",
+            )
         if (routing.primary_skill == "risk-triage" or routing.risk_level != "none_observed"
                 or routing.requires_immediate_safety_attention or LIMIT.search(utterance) or LIMIT.search(routing.retrieval_query)):
             bundle = {"retrieval_mode": "v8_safety_bypass", "items": []}
@@ -904,7 +924,7 @@ class LLMSupportEngine:
                 "skill_state": bundle.get("skill_state"),
                 "retrieval_mode": bundle.get("retrieval_mode", "support_v8"),
                 "research_condition": bundle.get("study_condition") or getattr(self, "research_condition", None) or "joint",
-                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "v8_safety_bypass"},
+                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "skipped_boundary", "v8_safety_bypass"},
                 "skip_reason": bundle.get("skip_reason"),
                 "warnings": bundle.get("warnings", []),
                 "planner_status": (bundle.get("planner_trace") or {}).get("planner_status"),

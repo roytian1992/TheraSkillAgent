@@ -6,6 +6,7 @@ type Readiness = {
   llm: { model?: string; status?: string }
   embedding: { model?: string; status?: string }
   index: { ready: boolean; id?: string }
+  support_v8?: { ready: boolean; release_id?: string; model?: string; examples?: number; cards?: number }
   simulation: { ready: boolean }
   skills: Array<{ ready: boolean }>
   text_policy: { max_chars: number; overlap: number }
@@ -55,6 +56,12 @@ export default function SetupChecklist({ locale }: { locale: 'zh' | 'en' }) {
           <h3>{t('知识', 'Knowledge')}</h3>
           <p>{data.index.ready ? t('已有可用知识', 'Knowledge is ready') : t('尚未启用知识', 'No active knowledge')}</p>
           <a href="/?workspace=knowledge">{t('查找或添加知识', 'Find or add knowledge')}</a>
+        </article>
+        <article>
+          <h3>{t('支持助手知识', 'Support Assistant knowledge')}</h3>
+          <p>{data.support_v8?.ready ? t('RC3 支持资源已就绪', 'RC3 support resource is ready') : t('尚未安装支持资源', 'Support resource is not installed')}</p>
+          {data.support_v8?.ready && <small>{data.support_v8.examples?.toLocaleString() || 0} {t('条示例 ·', 'examples ·')} {data.support_v8.cards || 0} {t('张 Skill 卡片', 'Skill cards')}</small>}
+          {!data.support_v8?.ready && <a href="/?workspace=knowledge">{t('安装支持资源', 'Install support resources')}</a>}
         </article>
         <article>
           <h3>{t('模拟情景', 'Simulation scenarios')}</h3>

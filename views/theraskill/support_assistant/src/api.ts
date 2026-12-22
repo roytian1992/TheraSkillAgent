@@ -1,6 +1,13 @@
 import type { ContributionSummary, DomainMemory, FeedbackConsent, SessionDiagnostics, SubmitMessageResult, SupportSession, WorkspaceRoute } from './types'
 
 const API_URL = (import.meta.env.VITE_SUPPORT_API_URL || '/api/plugins/theraskill-support').replace(/\/$/, '')
+
+export class SupportRequestError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message)
+    this.name = 'SupportRequestError'
+  }
+}
 function userId() {
   return window.localStorage.getItem('theraskill_support_user') || 'local-user'
 }
@@ -17,7 +24,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   })
   if (!response.ok) {
     const payload = await response.json().catch(() => ({ detail: response.statusText }))
-    throw new Error(payload.detail || `Request failed: ${response.status}`)
+    throw new SupportRequestError(response.status, payload.detail || `Request failed: ${response.status}`)
   }
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>

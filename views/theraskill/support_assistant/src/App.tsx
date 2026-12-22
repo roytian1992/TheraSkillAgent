@@ -45,6 +45,7 @@ import {
   routeWorkspace,
   submitMessage,
   submitResponseFeedback,
+  SupportRequestError,
   updatePlan,
   withdrawContribution,
 } from './api'
@@ -266,7 +267,11 @@ function Message({ message, sessionId, onError, onFeedbackSubmitted, onOpenEvide
             <BookOpen size={13} />
             <span>{message.retrieval_summary.skip_reason === 'user_selected_model_only'
               ? t('仅使用模型，未检索知识', 'Model only; knowledge was not retrieved')
-              : t('本轮为简单对话，未检索知识', 'Lightweight turn; no knowledge retrieval was needed')}</span>
+              : message.retrieval_summary.skip_reason?.startsWith('user_boundary_')
+                ? t('按你的边界，本轮不调用参考知识', 'No reference knowledge was used, following your boundary')
+                : message.retrieval_summary.skip_reason === 'stop_requested'
+                  ? t('已按你的要求停止本轮处理', 'This turn stopped as requested')
+                  : t('本轮为简单对话，未检索知识', 'Lightweight turn; no knowledge retrieval was needed')}</span>
           </div>
         )}
         {!isUser && !message.retrieval_summary?.retrieval_skipped && message.retrieval_summary?.retrieval_mode && message.evidence_summary.length === 0 && (
@@ -555,7 +560,11 @@ export default function App() {
       setSessions((current) => current.map((row) => row.session_id === result.session.session_id ? result.session : row))
     } catch (reason) {
       setDraft(text)
-      setError(reason instanceof Error ? reason.message : String(reason))
+      if (reason instanceof SupportRequestError && reason.status === 409 && reason.message.includes('assistant response')) {
+        setError(t('上一条回应仍在生成，请稍候再发送。', 'The previous response is still being generated. Please wait before sending another message.'))
+      } else {
+        setError(reason instanceof Error ? reason.message : String(reason))
+      }
     } finally {
       setSending(false)
     }

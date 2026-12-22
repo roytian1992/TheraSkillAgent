@@ -145,6 +145,40 @@ def readiness():
         checks['index']={'ready':bool(selected),'id':selected[1]['index_id'] if selected else None}
     except (ValueError,OSError) as exc:checks['index']={'ready':False,'error':str(exc)}
     checks['simulation']={'ready':(simulation_root()/'scenarios/scenario_registry.jsonl').is_file()}
+    # Support Assistant uses its governed support-v8 resource independently of
+    # the general-purpose active index.  Report it explicitly so the home page
+    # does not imply that support grounding is unavailable when only the broad
+    # workbench index is absent.
+    try:
+        from domains.theraskill.support_v8 import FILES, configured_release, digest, resource_dir
+        root = resource_dir()
+        manifest_path = root / 'manifest.json'
+        manifest = yaml.safe_load(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else None
+        manifest = manifest if isinstance(manifest, dict) else {}
+        files_present = all((root / name).is_file() for name in FILES)
+        files_verified = files_present and all(
+            manifest.get('files', {}).get(name) == digest(root / name)
+            for name in FILES
+        )
+        checks['support_v8'] = {
+            'ready': bool(
+                manifest.get('format') == 'support-v8-joint'
+                and manifest.get('model') == 'bge-m3'
+                and files_verified
+            ),
+            'release_id': configured_release() if manifest else 'support-v8-unconfigured',
+            'model': manifest.get('model'),
+            'examples': manifest.get('examples', 0),
+            'cards': 62 if files_present else 0,
+        }
+    except (OSError, ValueError, TypeError, yaml.YAMLError):
+        checks['support_v8'] = {
+            'ready': False,
+            'release_id': 'support-v8-invalid',
+            'model': None,
+            'examples': 0,
+            'cards': 0,
+        }
     checks['skills']=[check_skill(s.name) for s in SkillManager().list_skills()]
     checks['text_policy']=text_policy()
     return checks
