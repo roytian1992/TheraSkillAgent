@@ -10,14 +10,15 @@ from fastapi.testclient import TestClient
 from domains.theraskill.theraskill_simulation import adaptive_course as adaptive
 from domains.theraskill.theraskill_simulation.contracts import ActorRole
 from domains.theraskill.theraskill_simulation.course_mechanisms import CourseMechanisms, PatientPolicy
-from domains.theraskill.theraskill_simulation.feedback_evolution import examples_from_corrections, select_candidate
+from domains.theraskill.theraskill_simulation.feedback_evolution import (
+    BGECorrectionMemory, examples_from_corrections, few_shot_for_judge, select_candidate)
 from domains.theraskill.theraskill_simulation.learning_api import create_learning_router
 from domains.theraskill.theraskill_simulation.learning_judge import LearningJudge, load_guidance
 from domains.theraskill.theraskill_simulation.mechanism_dataset import (
     freeze_groups,read_jsonl,check_partitions,export_blind,import_blind,redact_excerpt)
 from domains.theraskill.theraskill_simulation.transition_policy import assess_transition, sample_behavior, train_transition
 from theraskill_agent.skills import SkillManager
-from tests.test_theraskill_learning import setup
+from tests.test_theraskill_learning import make_learning_state as setup_learning_state
 from tests.test_theraskill_learning_judge import Client,OBJECTIVES,TRANSCRIPT
 
 EXAMPLES=Path(__file__).resolve().parents[1]/"examples/learning_mechanisms"
@@ -88,7 +89,7 @@ def test_selection_uses_only_past_evidence_and_delayed_overlap():
 
 
 def test_release_override_and_persisted_case_decision_through_http(tmp_path):
-    learning,views=setup(tmp_path)
+    learning,views=setup_learning_state(tmp_path)
     class Registry:
         def get(self,id):
             return {"scenario_id":id,"difficulty_band":"medium","risk_band":"low","generated":False}
@@ -136,7 +137,7 @@ def test_transition_probabilities_are_distinct_from_observational_calibration():
 def test_variant_generation_source_group_and_admission_are_atomic(tmp_path):
     from domains.theraskill.theraskill_simulation.course_variants import (
         VariantRequest, VariantAdmission, admit, generation_request)
-    learning, views = setup(tmp_path)
+    learning, views = setup_learning_state(tmp_path)
     class Registry:
         def get(self, key):
             return {"scenario_id":key,"source_group":"original-case","scenario_brief":"a difficulty at work",
@@ -181,3 +182,112 @@ def test_explicit_correction_of_abstention_survives_export_without_fabricated_ev
     assert evidence["value"]["ai_visibility"] == "unknown" and "independent_judgment" not in evidence["value"]
     assert evidence["value"]["reason"] == review["reason"]
     assert not export_corrections([job], [review], {}, b"test")
+
+
+def test_reason_ablation_removes_nested_adjudication_and_keeps_decision_only():
+    row = {"id":"nested", "source_group":"G", "source":"teacher_revision", "objective_id":"response",
+           "original_judgment":"The original label", "excerpt":[{"role":"trainee", "text":"A response"}],
+           "error_type":"unsupported", "reason":"PRIMARY-REASON", "independent_judgment":{"rationale":"INDEPENDENT-REASON"},
+           "adjudication":{"decision":"retain", "reason":"ADJUDICATED-REASON", "reviewer_note":"PRIVATE-REASON"},
+           "near_neighbour":{"text":"NEIGHBOUR-EXAMPLE", "rationale":"NEIGHBOUR-REASON"}}
+    manifest = {"source_groups":{"G":"development"}}
+    without_reasons = examples_from_corrections([row], manifest, include_reasons=False, include_neighbours=False)[0]["value"]
+    assert without_reasons["adjudication"] == {"decision":"retain"}
+    for secret in ("PRIMARY-REASON", "INDEPENDENT-REASON", "ADJUDICATED-REASON", "PRIVATE-REASON", "NEIGHBOUR-EXAMPLE"):
+        assert secret not in json.dumps(without_reasons)
+    no_reason_with_neighbour = examples_from_corrections(
+        [row], manifest, include_reasons=False, include_neighbours=True)[0]["value"]
+    assert no_reason_with_neighbour["near_neighbour"]["text"] == "NEIGHBOUR-EXAMPLE"
+    assert "NEIGHBOUR-REASON" not in json.dumps(no_reason_with_neighbour)
+
+
+def test_correction_memory_uses_only_frozen_development_and_bge_rank():
+    import numpy as np
+    rows = [
+        {"id":"housing", "source_group":"G1", "value":{"objective_id":"response", "excerpt":"housing conversation"}},
+        {"id":"work", "source_group":"G2", "value":{"objective_id":"response", "excerpt":"work conversation"}},
+        {"id":"other-objective", "source_group":"G3", "value":{"objective_id":"invitation", "excerpt":"housing invitation"}},
+    ]
+    manifest = {"source_groups":{"G1":"development", "G2":"development", "G3":"development", "held":"test"}}
+    calls=[]
+    def fake_bge(texts):
+        calls.append(list(texts))
+        vectors=[]
+        for text in texts:
+            v=np.zeros(1024, dtype=np.float32)
+            v[0 if "housing" in text else 1]=1
+            vectors.append(v)
+        return np.stack(vectors)
+
+    memory = BGECorrectionMemory(rows, manifest, embedding_fn=fake_bge)
+    hits = memory.retrieve([{"turn_id":"t1", "role":"trainee", "text":"housing case"}], {"response"}, limit=2)
+    assert [h["id"] for h in hits] == ["housing", "work"]
+    assert hits[0]["score"] > hits[1]["score"]
+    assert memory.model == "bge-m3" and len(memory.index_sha256) == 64
+    judge_rows = few_shot_for_judge(memory, [{"turn_id":"t1", "role":"trainee", "text":"housing case"}],
+                                   {"response"}, manifest, limit=2)
+    assert len(judge_rows) == 2 and all(row["split"] == "development" for row in judge_rows)
+    assert all(row["source_group"] in {"G1", "G2", "G3"} for row in judge_rows)
+    with pytest.raises(ValueError, match="frozen source partition"):
+        few_shot_for_judge(memory, [{"turn_id":"t1", "role":"trainee", "text":"housing case"}],
+                          {"response"}, {}, limit=2)
+    assert len(calls) == 3 and len(calls[0]) == 3 and len(calls[1]) == 1 and len(calls[2]) == 1
+    with pytest.raises(ValueError, match="only registered development"):
+        BGECorrectionMemory(rows + [{"id":"held", "source_group":"held", "value":{"objective_id":"response"}}],
+                            manifest, embedding_fn=fake_bge)
+
+
+def _selection_rows():
+    return [
+        {"id": "response", "source_group": group, "status": "complete", "checks": {
+            "judgments": 1, "opportunities": 1, "covered": 1, "unsupported": 0,
+            "neighbours": 1, "preserved": 1, "abstained": 0, "errors": []}}
+        for group in ("a", "b")
+    ]
+
+
+def test_duplicates_cannot_promote_an_identical_candidate():
+    limits = {"minimum_labelled_groups": 2, "max_coverage_loss": 0,
+              "max_neighbour_loss": 0, "max_unfounded_increase": 0}
+    rows = _selection_rows()
+    repeated = rows + [copy.deepcopy(rows[0])]
+    report = select_candidate({"base": rows, "duplicate": repeated, "same": rows[::-1],
+                               "replaced": [rows[0], rows[0]]}, "base", limits)
+    assert report["selected"] == "base"
+    assert set(report["feasible"]) == {"base", "same"}
+    with pytest.raises(ValueError, match="Duplicate"):
+        select_candidate({"base": repeated}, "base", limits)
+
+
+def test_selection_does_not_treat_undefined_rates_as_observed():
+    limits = {"minimum_labelled_groups": 2, "max_coverage_loss": 0,
+              "max_neighbour_loss": 0, "max_unfounded_increase": 0}
+    empty = _selection_rows()
+    for item in empty:
+        item["checks"].update(neighbours=0, preserved=0)
+    assert select_candidate({"base": _selection_rows(), "undefined": empty}, "base", limits)["rejected"] == ["undefined"]
+    with pytest.raises(ValueError, match="incomplete"):
+        select_candidate({"base": empty}, "base", limits)
+
+
+def test_retrieval_requires_a_frozen_source_and_valid_split():
+    records = read_jsonl(EXAMPLES / "prefixes.jsonl")
+    frozen = json.loads((EXAMPLES / "split.json").read_text())
+    dev = next(k for k, v in frozen["source_groups"].items() if v == "development")
+    check_partitions(frozen, records, [{"source_group": dev, "text": "Development only"}])
+    for group in ("", " ", None, "not-in-the-split"):
+        with pytest.raises(ValueError, match="source group"):
+            check_partitions(frozen, records, [{"source_group": group, "text": "Distinct passage"}])
+    tampered = copy.deepcopy(frozen)
+    tampered["source_groups"][dev] = "test"
+    with pytest.raises(ValueError, match="split"):
+        check_partitions(tampered, records)
+
+
+def test_generator_of_corrections_is_also_checked_for_text_overlap():
+    records = read_jsonl(EXAMPLES / "prefixes.jsonl")
+    frozen = json.loads((EXAMPLES / "split.json").read_text())
+    dev = next(k for k, v in frozen["source_groups"].items() if v == "development")
+    held = next(row for row in records if frozen["source_groups"][row["source_group"]] == "test")
+    with pytest.raises(ValueError, match="Held-out text"):
+        check_partitions(frozen, records, few_shot=iter([{"source_group": dev, "excerpt": held["cue"]}]))

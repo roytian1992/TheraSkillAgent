@@ -69,7 +69,7 @@ CUES = (
     ('repair', '你误会|你理解错|我没这么说|不是这个意思|不是我说|你说错|说反了|别替我下结论', 'accept-correction'),
     ('listen', '不想说细节|不想讲细节|不想解释.*陪', 'company-without-disclosure'),
     ('listen', '只想.{0,8}听我|只是想倾诉|听我说就好|不要(?:给我|再给我)?建议|别(?:再)?给我建议|不想听建议|不要分析|别告诉我怎么做|别再给我方案|不用急着给(?:我)?(?:方案|建议)|只想被听见|先听我', 'listening-space'),
-    ('decline', '我不愿意|我不想试|我拒绝这个|不接受这个|不打算做|暂时不.*做|不想做(?:这个)?|不愿意做|不想练|不想推进|不想继续这个练习', 'pause-scope'),
+    ('decline', '我不愿意|我不想试|我拒绝这个|不接受这个|不打算做|暂时不.*做|不想做(?:这个)?|不愿意做|不想练|不想推进|不想继续这个练习|我还没准备好|先别推进|先不要继续|暂时不想继续|先暂停|先等等', 'pause-scope'),
     ('retry', '试过.{0,14}(没用|无效|没效果|没有效果|没改善|没有改善|没起作用)|照做.{0,14}(没改善|没有改善|没变|没起作用)|做过.{0,12}(没改善|没有改善|没变)|(?:方法|办法).{0,8}(没用|没有效果|没效果|无效|没改善)', 'retry-after-setback'),
     ('reset', '换个话题|聊点别的|换个主题|换一件事|说另一件事', 'topic-switch'),
 )
@@ -82,7 +82,23 @@ def policy(text, previous):
     if re.search('现在.{0,4}想听建议|请给我建议|听你给建议|愿意听建议|给我.{0,6}建议|可操作建议|想试试|愿意试|怎么做|有什么办法|帮我想办法', text):
         return 'fresh', None, 0
     key = previous.get('card')
-    if key in STEPS and re.fullmatch(r'.*(?:下一步|继续上一步|继续刚才的步骤|接着刚才的步骤(?:继续)?|按刚才说的继续|推进下一步).*', text.strip()):
+    clean = text.strip()
+    question_or_uncertainty = re.search(r'不确定|不知道|是否|是不是|能不能|可不可以|要不要|该不该|为什么|怎么(?:做|办)|\?|？|吗$', clean)
+    intent_text = re.sub(r'[“「『\"].*?[”」』\"]', '', clean)
+    explicit_continuation = bool(re.fullmatch(r'(?:下一步|继续|接着刚才的步骤(?:继续)?)', intent_text)) or any(
+        re.search(pattern, intent_text) for pattern in (
+            r'我(?:已经)?(?:准备好了|愿意|同意|可以)[，, ]*(?:(?:我们)?(?:继续|推进|做|练习))',
+            r'我想(?:继续|推进|试试|做|练习)',
+            r'我决定(?:了)?(?:继续|推进|做|练习)',
+            r'我考虑好了[，, ]*(?:我们|咱们|咱俩)?(?:接着|继续|推进)',
+            r'(?:可以|愿意)[，, ]*(?:我们|咱们)?(?:继续|推进|下一步)',
+            r'按(?:刚才说的|约定)继续|接着刚才的步骤继续',
+            r'(?:好|好的)[，, ]*那?(?:我们|咱们|咱俩)?(?:继续|推进|接着)(?:上一步|刚才的步骤|下一步)?',
+            r'请(?:继续|推进|开始)(?:上一步|刚才的步骤|下一步)?',
+        )
+    )
+    revoked = re.search(r'但是|不过|可是|改变主意|算了|暂时先不|还是不|先等等|还没', intent_text)
+    if key in STEPS and explicit_continuation and not question_or_uncertainty and not revoked:
         step = previous['step'] + 1
         if step < len(STEPS[key]):
             return 'continue', key, step

@@ -30,7 +30,7 @@ from domains.theraskill.theraskill_contribution.client import (
     HTTPContributionClient,
 )
 from domains.theraskill.runtime import runtime_root
-from theraskill_agent.paths import active_release_id
+from domains.theraskill.support_v8 import configured_release
 from domains.theraskill.observability import RequestMetrics
 from domains.theraskill.metrics_middleware import MetricsMiddleware
 from domains.theraskill.knowledge_editor import KnowledgeEditor, KnowledgeRevisionConflict, KnowledgeUnitNotFound
@@ -41,7 +41,6 @@ from theraskill_agent.workspace_router import route_workspace
 from theraskill_agent.paths import resource_root, resource_path
 
 PROJECT_ROOT = resource_root()
-DEFAULT_KNOWLEDGE_RELEASE_ID = active_release_id()
 
 
 class SupportAPISettings(BaseModel):
@@ -50,7 +49,7 @@ class SupportAPISettings(BaseModel):
     extraction_config_path: Path = resource_path("configs/extraction_config.yaml")
     model_config_path: Path = resource_path("configs/theraskill/retrieval.yaml")
     work_root: Path = Field(default_factory=lambda: runtime_root() / "support/runtime")
-    knowledge_release_id: str = DEFAULT_KNOWLEDGE_RELEASE_ID
+    knowledge_release_id: str = Field(default_factory=configured_release)
     stale_job_seconds: float = Field(default=900.0, ge=30.0, le=86400.0)
     worker_enabled: bool = True
     worker_poll_seconds: float = Field(default=0.5, ge=0.05, le=30.0)

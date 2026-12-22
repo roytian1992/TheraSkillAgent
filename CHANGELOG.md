@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Add a paired supervision runner that freezes one knowledge snapshot for both
+  conditions, shares fixed-prompt evidence on long inputs, rejects oversized
+  evidence without clipping, and preserves atomic, resumable attempt records.
+- Replace lexical correction recall with development-only BGE-M3 retrieval and
+  retain selected correction IDs and the frozen index digest. Remove nested
+  adjudication explanations from the no-reasons ablation.
+- Restore Skills by recorded parent digest and verify every rollback against its
+  lock entry. Make judge checkpoints durable and safe against concurrent writers.
+- Reject oversized teaching references explicitly instead of silently changing
+  the text used by the judge.
+- Bind judge stages to the actual retrieved evidence, model configuration, task
+  and optional experiment scope. Record cache hits and per-request diagnostics.
+- Reject duplicated selection assignments and unregistered retrieval sources.
+  Prevent a second worker from generating an already claimed support turn.
+- Identify support deployments from the V8 manifest. Keep the historical
+  development fixture in source exports and the teaching catalogs in sdists.
+
+
 - Add bilingual course starters with editable behavioural rubrics, knowledge cards,
   concrete micro-practices, hints, reflection and worked examples.
 - Persist micro-practice submissions and run retrieval-grounded LLM judging one

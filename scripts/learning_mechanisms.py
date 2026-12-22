@@ -77,7 +77,7 @@ def replay(args):
                "source":"synthetic_design" if not args.submission else "saved_submission", "guide":guide,
                "split":manifest, "code":code, "input_sha256":digest(options), "references_sha256":digest(fixed),
                "model":judge.client.model, "model_controls_sha256":digest({k:getattr(judge.client,k,None) for k in
-                 ("model","temperature","max_output_tokens","base_url","thinking","reasoning_effort")}),
+                 ("model","temperature","max_output_tokens","base_url","thinking","reasoning_effort","seed","enable_thinking")}),
                "python":sys.executable, "python_version":platform.python_version()}
     path = args.output / "manifest.json"
     if path.exists():
@@ -90,7 +90,7 @@ def replay(args):
     start = time.monotonic()
     try:
         result = judge.evaluate(**options, guidance=guide, call_recorder=capture,
-                                checkpoint_dir=args.output / "stages")
+                                checkpoint_dir=args.output / "stages", checkpoint_scope=digest(binding))
     except Exception as exc:
         write(args.output / ("failure-" + str(time.time_ns()) + ".json"),
               {"status":"failed","error_type":type(exc).__name__,"elapsed_seconds":time.monotonic()-start})

@@ -27,7 +27,8 @@ def model_signature(client):
             break
         client = concrete
     settings = {name: getattr(client, name, None) for name in (
-        "model", "base_url", "temperature", "max_output_tokens", "thinking", "reasoning_effort", "response_format_json")}
+        "model", "base_url", "temperature", "max_output_tokens", "thinking", "reasoning_effort", "response_format_json",
+        "seed", "enable_thinking")}
     settings["credential_sha256"] = fingerprint(getattr(client, "api_key", None))
     return settings
 

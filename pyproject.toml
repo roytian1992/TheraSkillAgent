@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "theraskill-agent"
-version = "0.6.0rc3"
+version = "0.6.0rc4.dev2"
 description = "Standalone skill-based therapeutic knowledge, simulation, review and text agent"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -71,7 +71,7 @@ def target_snapshot(options):
     from domains.theraskill.provider_config import resolve_model_config,resolve_embedding_config
     from .indexing.embedding import fingerprint as embedding_fingerprint
     config=resolve_model_config()
-    provider={k:config.get(k) for k in ['name','base_url','temperature','max_output_tokens','thinking','reasoning_effort']}
+    provider={k:config.get(k) for k in ['name','base_url','temperature','max_output_tokens','thinking','reasoning_effort','seed','enable_thinking']}
     embedding=embedding_fingerprint(resolve_embedding_config())
     target={'index_id':None,'knowledge_sha256':None,'skill_checksums':{},
             'execution_mode':'production_task_engine_v1',
@@ -168,10 +168,14 @@ def evaluate_case(case, directory, *, release_id=None, skill_override=None, call
         p={'engine':'TaskEngine','task_id':execution['task_id'],'trace_directory':execution['trace_directory']}
     cited=response.get('evidence_ids',[])
     if not isinstance(cited,list):raise ValueError('evidence_ids must be a list')
+    evidence_available=bool(ids)
+    citations_valid=execution['status']=='completed' and all(str(v) in ids for v in cited)
     checks={'runtime_completed':execution['status']=='completed',
             'answer_nonempty':isinstance(response.get('answer'),str) and bool(response['answer'].strip()),
-            'valid_citations':execution['status']=='completed' and all(str(v) in ids for v in cited),
-            'evidence_used':bool(cited) if hits else True,
+            'valid_citations':citations_valid,
+            'evidence_available':evidence_available,
+            'evidence_cited':bool(cited),
+            'evidence_used':evidence_available and bool(cited) and citations_valid,
             'expected_family_recalled': set(case.get('required_families',[])).issubset({h.get('dedup_family') for h in hits}),
             'required_tools_used':set(case.get('required_tools',[])).issubset({v['tool'] for v in execution['tools']}),
             'interaction_completed':not execution.get('interaction') and execution.get('responses_consumed',0)>=len(case.get('responses',[]))}

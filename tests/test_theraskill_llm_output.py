@@ -135,3 +135,72 @@ def test_json_transport_declares_format_and_tracks_each_http_attempt(monkeypatch
     recorder.chat('Plain text please.', {}, force_json_response=False)
     assert requests[-1]['messages'][0]['content'] == 'Plain text please.'
     assert 'response_format' not in requests[-1] and len(recorder.records[-1]['http_attempts']) == 1
+
+
+def test_http_accounting_is_thread_local_and_never_records_reasoning_text():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from domains.theraskill.theraskill_simulation.mechanism_audit import RecordingClient
+
+    barrier = Barrier(2, timeout=5)
+
+    class Gateway:
+        def open(self, request, **kwargs):
+            label = json.loads(request.data)["messages"][0]["content"]
+            barrier.wait()
+            return io.BytesIO(json.dumps({"model": label, "choices": [{
+                "finish_reason": "stop",
+                "message": {"reasoning": "private reasoning " + label, "content": "{}"},
+            }]}).encode())
+
+    shared = OpenAICompatibleClient({"name": "alias", "base_url": "http://unused", "max_output_tokens": 4096})
+    shared.opener = Gateway()
+
+    def attempt(label):
+        recorder = RecordingClient(shared, "test")
+        recorder.chat(label, {"case": "private example"}, force_json_response=False)
+        barrier.wait()
+        record, = recorder.records
+        attempt, = record["http_attempts"]
+        assert attempt["response_model"] == record["response_model"] == shared.last_response_model == label
+        assert attempt["finish_reason"] == "stop" and attempt["reasoning_present"] is True
+        assert attempt["max_tokens"] == 4096 and len(attempt["request_sha256"]) == 64
+        assert "private" not in json.dumps(record)
+        return attempt["request_sha256"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        hashes = list(pool.map(attempt, ("alpha", "beta")))
+    assert hashes[0] != hashes[1]
+
+
+@pytest.mark.parametrize("enabled", [True, False, None])
+def test_qwen_controls_are_explicit_and_optional(enabled):
+    requests = []
+
+    class Local:
+        def open(self, request, **kwargs):
+            requests.append(json.loads(request.data))
+            return io.BytesIO(b'{"choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}')
+
+    config = {"name": "test", "base_url": "http://unused"}
+    if enabled is not None:
+        config.update(seed=0, enable_thinking=enabled)
+    client = OpenAICompatibleClient(config)
+    client.opener = Local()
+    client.chat("Test", {})
+    sent, = requests
+    if enabled is None:
+        assert "chat_template_kwargs" not in sent and "seed" not in sent
+    else:
+        assert sent["chat_template_kwargs"] == {"enable_thinking": enabled} and sent["seed"] == 0
+    assert client.last_attempts[0]["enable_thinking"] is enabled
+    assert client.last_attempts[0]["reasoning_present"] is False
+
+
+@pytest.mark.parametrize("invalid", [
+    {"seed": True}, {"enable_thinking": "false"}, {"enable_thinking": True, "thinking": {"type": "disabled"}},
+    {"enable_thinking": True, "reasoning_effort": "high"},
+])
+def test_invalid_or_conflicting_reasoning_controls_are_rejected(invalid):
+    with pytest.raises(ValueError):
+        OpenAICompatibleClient({"name": "test", "base_url": "http://unused", **invalid})

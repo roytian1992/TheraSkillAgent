@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc3** · [V8 installation and private resources](docs/support-v8.md). Support chat requires V8 resources.
+> **0.6.0rc4.dev1** · [V8 installation and private resources](docs/support-v8.md). Support chat requires V8 resources.
 
 TheraSkillAgent is a local agent workbench for **psychotherapy and counseling training, research, and therapeutic knowledge engineering**.
 

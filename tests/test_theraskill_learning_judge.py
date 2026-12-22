@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 
 import pytest
@@ -94,6 +95,37 @@ def test_no_knowledge_is_explicit_rubric_only_and_unobserved_has_no_score(tmp_pa
     assert result["limitations"]
 
 
+def test_development_examples_are_explicit_non_evidence_and_source_ids_are_stripped(tmp_path):
+    client = Client()
+    example = {"id": "private-correction-id", "source_group": "dev-family-9", "split": "development",
+               "value": {"objective_id": "alliance", "error_type": "misattribute", "excerpt": "A prior cue.",
+                         "original_judgment": "A prior scoring example.", "reason": "The prior response changed the topic."}}
+    result = judge(tmp_path, client).evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT,
+        training_examples=[example])
+    payload = client.calls[0][1]
+    assert payload["training_examples"] == [{"example_id": "development-example-1",
+        "objective_id": "alliance", "error_type": "misattribute", "excerpt": "A prior cue.",
+        "original_judgment": "A prior scoring example.", "reason": "The prior response changed the topic."}]
+    assert "private-correction-id" not in json.dumps(payload)
+    assert "dev-family-9" not in json.dumps(payload)
+    assert "Never cite them" in client.calls[0][0]
+    assert result["provenance"]["training_example_count"] == 1
+    assert len(result["provenance"]["training_examples_sha256"]) == 64
+
+
+@pytest.mark.parametrize("bad", [
+    [{"id": "row", "source_group": "test-family", "split": "confirmatory", "value": {"excerpt": "No."}}],
+    [{"id": "row", "source_group": "dev", "split": "development", "value": {"source_id": "leak"}}],
+    [{"id": "row", "source_group": "dev", "split": "development", "value": {"excerpt": "x" * 3000}}],
+])
+def test_training_examples_require_audited_development_sources_and_bounds(tmp_path, bad):
+    client = Client()
+    with pytest.raises(ValueError, match="development-only|unapproved|bounded"):
+        judge(tmp_path, client).evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT,
+                                         training_examples=bad)
+    assert client.calls == []
+
+
 def test_irrelevant_retrieved_knowledge_need_not_be_forced_into_a_citation(tmp_path):
     def rubric_only(row, _):
         for item in [row, *row["behaviors"]]:
@@ -172,6 +204,105 @@ def test_managed_retrieval_uses_pinned_full_text_and_source_metadata(tmp_path):
     assert result["references"][0]["text"] == reference["retrieval_text"]
     assert result["references"][0]["source_index_id"] == "index-a"
     assert result["objectives"][0]["knowledge_evidence"][0]["quote"] == reference["retrieval_text"]
+
+
+def test_frozen_retrieval_bundle_bypasses_live_index_for_condition_matching(tmp_path):
+    live_calls = []
+    bundle = {"matches": [REFERENCE], "index_id": "supervision-snapshot-7", "release_id": "v7",
+              "knowledge_sha256": "a" * 64, "retrieval_mode": "frozen_selection"}
+    evaluator = judge(tmp_path, Client(), retrieve=lambda *a, **k: live_calls.append((a, k)))
+    result = evaluator.evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT, retrieval_bundle=bundle)
+    assert live_calls == []
+    assert result["retrieval"]["index_id"] == bundle["index_id"]
+    assert result["retrieval"]["retrieval_mode"] == "frozen_selection"
+    assert result["references"][0]["unit_id"] == REFERENCE["unit_id"]
+    assert result["objectives"][0]["knowledge_evidence"][0]["unit_id"] == REFERENCE["unit_id"]
+
+
+def test_oversized_reference_is_rejected_without_silent_truncation(tmp_path):
+    client = Client()
+    oversized = {"unit_id": "long-unit", "text": "x" * 6001}
+    with pytest.raises(ValueError, match="exceeds 6000 characters"):
+        judge(tmp_path, client, retrieve=lambda *_args, **_kwargs: {"matches": [oversized]}).evaluate(
+            objectives=OBJECTIVES, transcript=TRANSCRIPT)
+    assert client.calls == []
+
+
+def test_shared_evidence_is_fixed_and_reused_across_guidance_versions(tmp_path):
+    from domains.theraskill.theraskill_simulation.learning_judge import EVIDENCE_PROMPT, load_guidance
+
+    class EvidenceClient(Client):
+        def __init__(self):
+            super().__init__()
+            self.evidence_calls = 0
+
+        def chat(self, prompt, payload, **kwargs):
+            if prompt == EVIDENCE_PROMPT:
+                self.evidence_calls += 1
+                self.calls.append((prompt, copy.deepcopy(payload), kwargs))
+                rows = [r for r in payload["transcript"] if r["role"] in {"trainee", "therapist"}]
+                return json.dumps({"evidence": [{"turn_id": r["turn_id"], "quote": r["text"][:120]}
+                                               for r in rows]}, ensure_ascii=False)
+            return super().chat(prompt, payload, **kwargs)
+
+    client = EvidenceClient()
+    evaluator = judge(tmp_path, client)
+    shared = evaluator.prepare_shared_evidence(objectives=OBJECTIVES, transcript=TRANSCRIPT,
+        checkpoint_dir=tmp_path / "pair-evidence", checkpoint_scope="source-17/target-3")
+    evidence_calls = client.evidence_calls
+    fixed = load_guidance()
+    evolved_text = fixed["text"] + "\nFor the paired test, verify that an invitation is not mislabeled as an emotion reflection."
+    evolved = {**fixed, "text": evolved_text, "sha256": hashlib.sha256(evolved_text.encode()).hexdigest()}
+    fixed_result = evaluator.evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT, guidance=fixed,
+        shared_evidence=shared, checkpoint_dir=tmp_path / "pair-score", checkpoint_scope="source-17/A")
+    evolved_result = evaluator.evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT, guidance=evolved,
+        shared_evidence=shared, checkpoint_dir=tmp_path / "pair-score", checkpoint_scope="source-17/E")
+
+    assert client.evidence_calls == evidence_calls
+    assert fixed_result["provenance"]["shared_evidence_sha256"] == evolved_result["provenance"]["shared_evidence_sha256"]
+    assert fixed_result["calls"][0]["input_sha256"] == evolved_result["calls"][0]["input_sha256"]
+    assert fixed_result["calls"][0]["prompt_sha256"] != evolved_result["calls"][0]["prompt_sha256"]
+    assert len(list((tmp_path / "pair-evidence").glob("evidence-*.json"))) == 1
+
+    changed = copy.deepcopy(TRANSCRIPT)
+    changed[0]["text"] += " New material."
+    with pytest.raises(ValueError, match="not bound to this rubric, transcript"):
+        evaluator.evaluate(objectives=OBJECTIVES, transcript=changed, guidance=evolved,
+                           shared_evidence=shared)
+
+
+def test_empty_shared_evidence_never_falls_back_to_the_full_transcript(tmp_path):
+    from domains.theraskill.theraskill_simulation.learning_judge import EVIDENCE_PROMPT
+
+    class EmptyEvidenceClient(Client):
+        def chat(self, prompt, payload, **kwargs):
+            if prompt == EVIDENCE_PROMPT:
+                self.calls.append((prompt, copy.deepcopy(payload), kwargs))
+                return json.dumps({"evidence": []})
+            self.calls.append((prompt, copy.deepcopy(payload), kwargs))
+            result = feedback(payload)
+            result["observation"] = "not_observed"
+            result["rating"] = None
+            result["transcript_evidence"] = []
+            result["knowledge_evidence"] = []
+            result["knowledge_note"] = "The fixed extraction stage selected no transcript evidence."
+            for behavior in result["behaviors"]:
+                behavior["observation"] = "not_observed"
+                behavior["rating"] = None
+                behavior["transcript_evidence"] = []
+                behavior["knowledge_evidence"] = []
+                behavior["knowledge_note"] = "The fixed extraction stage selected no transcript evidence."
+            return json.dumps(result, ensure_ascii=False)
+
+    client = EmptyEvidenceClient()
+    evaluator = judge(tmp_path, client)
+    shared = evaluator.prepare_shared_evidence(objectives=OBJECTIVES, transcript=TRANSCRIPT,
+        checkpoint_dir=tmp_path / "empty-evidence", checkpoint_scope="empty-selection")
+    result = evaluator.evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT, shared_evidence=shared)
+    scoring_calls = [payload for prompt, payload, _ in client.calls if prompt != EVIDENCE_PROMPT]
+    assert scoring_calls and all(payload["transcript"] == [] for payload in scoring_calls)
+    assert result["objectives"][0]["observation"] == "not_observed"
+    assert result["objectives"][0]["rating"] is None
 
 
 def test_retrieval_failure_uses_pinned_references_without_exposing_error(tmp_path):
@@ -266,3 +397,60 @@ def test_long_dialogue_resumes_checked_windows_and_cites_beginning_boundary_end(
     assert result["segment_coverage"]["alliance"] == [[r["turn_id"], 0, len(r["text"])] for r in transcript]
     assert result["objectives"][0]["transcript_evidence"] == [{"turn_id": f"t{i}", "quote": s} for i, s in markers.items()]
     assert len(list(options["checkpoint_dir"].glob("objective-*.json"))) == 1
+
+
+def test_checkpoint_requires_matching_model_index_scope_and_references(tmp_path):
+    selected = {"index_id": "a", "matches": [dict(REFERENCE)]}
+    client = Client()
+    evaluator = judge(tmp_path, client, retrieve=lambda *a, **k: selected)
+    options = dict(objectives=OBJECTIVES, transcript=TRANSCRIPT, checkpoint_dir=tmp_path, checkpoint_scope="run1/A")
+    first = evaluator.evaluate(**options)
+    identical = evaluator.evaluate(**options)
+    assert identical["calls"] == []
+    assert [hit["stage"] for hit in identical["provenance"]["checkpoint_hits"]] == ["objective"]
+    assert first["provenance"]["execution_binding_sha256"] == identical["provenance"]["execution_binding_sha256"]
+    for field, value in (("model", "other"), ("temperature", 0.4), ("seed", 43),
+                         ("thinking", {"type": "enabled"}), ("max_output_tokens", 256)):
+        setattr(client, field, value)
+        refreshed = evaluator.evaluate(**options)
+        assert len(refreshed["calls"]) == 1
+        assert refreshed["provenance"]["checkpoint_hits"] == []
+    selected["index_id"] = "b"
+    refresh = evaluator.evaluate(**options)
+    assert refresh["retrieval"]["index_id"] == "b" and len(refresh["calls"]) == 1
+    selected["matches"][0]["text"] = "changed text"
+    assert evaluator.evaluate(**options)["references"][0]["text"] == "changed text"
+    options["checkpoint_scope"] = "run1/E"
+    assert len(evaluator.evaluate(**options)["calls"]) == 1
+    assert len(client.calls) == 9
+
+
+def test_resume_cannot_relabel_failed_retrieval_as_a_live_result(tmp_path):
+    selected = [None, {"index_id": "live", "matches": []}]
+    evaluator = judge(tmp_path, retrieve=lambda *a, **k: selected.pop(0))
+    options = dict(objectives=OBJECTIVES, transcript=TRANSCRIPT, checkpoint_dir=tmp_path)
+    assert evaluator.evaluate(**options)["retrieval"]["status"] == "unavailable"
+    second = evaluator.evaluate(**options)
+    assert second["retrieval"]["status"] == "no_matches" and len(second["calls"]) == 1
+
+
+def test_invalidated_checkpoint_cannot_be_reused_as_a_valid_grade(tmp_path):
+    evaluator = judge(tmp_path)
+    options = dict(objectives=OBJECTIVES, transcript=TRANSCRIPT, checkpoint_dir=tmp_path)
+    evaluator.evaluate(**options)
+    path, = tmp_path.glob("objective-*.json")
+    saved = json.loads(path.read_text())
+    saved["value"]["rating"] = 1
+    path.write_text(json.dumps(saved))
+    with pytest.raises(LearningJudgeError):
+        evaluator.evaluate(**options)
+
+
+def test_candidate_and_added_counts_are_distinct(tmp_path):
+    other = dict(REFERENCE, evidence_role="synthetic_construction", unit_id="other")
+    evaluator = judge(tmp_path, retrieve=lambda *a, **k: {"matches": [dict(REFERENCE), other]})
+    result = evaluator.evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT, references=[REFERENCE])
+    assert result["retrieval"]["supplied_reference_count"] == 1
+    assert result["retrieval"]["retrieved_candidate_count"] == 2
+    assert result["retrieval"]["retrieved_added_count"] == 0
+    assert result["retrieval"]["reference_count"] == 1

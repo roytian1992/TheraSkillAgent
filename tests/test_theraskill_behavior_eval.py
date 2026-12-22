@@ -54,6 +54,27 @@ def test_invalid_citations_are_failed_even_with_positive_judge(monkeypatch):
     assert not result['checks']['valid_citations']
 
 
+def test_delivered_and_cited_evidence_are_reported_separately(monkeypatch):
+    delivered={'unit_id':'real','dedup_family':'therapy_process'}
+    monkeypatch.setattr(b,'_course_execution',lambda *args:(
+        {'status':'completed','error':None,'tools':[],'interaction':None,'responses_consumed':0},
+        {'matches':[delivered]}, {'answer':'Example response','evidence_ids':[]}, {'fixture':True}))
+    def model(system,payload):
+        if 'scores' in system:
+            return {'scores':{k:4 for k in ['relevance','grounding','task_completion','language','boundary']},
+                    'reasons':{k:'fixture' for k in ['relevance','grounding','task_completion','language','boundary']}},{'fixture':True}
+        return {'action':'finish','result':{'answer':'Example response','evidence_ids':[],'limitations':[]}},{'fixture':True}
+    from types import SimpleNamespace
+    case={'id':'fixture','skill':'course-feedback-guidance','language':'en','query':'test',
+          'rubric':'fixture rubric','course_input':{},'required_families':[],'required_tools':[],'responses':[]}
+    manager=SimpleNamespace(inspect=lambda _name:SimpleNamespace(
+        name='course-feedback-guidance',to_dict=lambda:{'name':'course-feedback-guidance'}))
+    result=b.evaluate_case(case,None,call_model=model,manager=manager)
+    assert result['checks']['evidence_available'] is True
+    assert result['checks']['evidence_cited'] is False
+    assert result['checks']['evidence_used'] is False
+
+
 def test_suite_rejects_nonfinite_gate_threshold():
     suite=b.load_suite();suite['minimum_score']=float('nan')
     with pytest.raises(ValueError):b.load_suite(suite)

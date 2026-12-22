@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import base64
 import struct
@@ -167,7 +168,8 @@ def merged_model_config(extraction_config: Dict[str, Any], local_model_config: D
     for source in (extraction_model, local_model):
         resolved.update({
             key: value for key, value in source.items()
-            if key in {"temperature", "max_output_tokens", "timeout_seconds", "retry_attempts", "response_format_json", "thinking", "reasoning_effort"}
+            if key in {"temperature", "max_output_tokens", "timeout_seconds", "retry_attempts", "response_format_json", "thinking", "reasoning_effort",
+                       "seed", "enable_thinking"}
             and value is not None
         })
     return resolved
@@ -398,7 +400,7 @@ class AgentNativeLLMClient:
         if str(resolved.get("provider") or "").strip().lower() in _NATIVE_PROVIDERS:
             raise ValueError("active LLM config must specify a concrete provider and base_url, not an agent alias")
         for key in ("temperature", "max_output_tokens", "timeout_seconds", "retry_attempts",
-                    "response_format_json", "thinking", "reasoning_effort"):
+                    "response_format_json", "thinking", "reasoning_effort", "seed", "enable_thinking"):
             if config.get(key) is not None:
                 resolved[key] = config[key]
         self._client = OpenAICompatibleClient(resolved)
@@ -440,6 +442,18 @@ class OpenAICompatibleClient:
     def last_request_count(self, value):
         self._call_accounting.requests = value
 
+    @property
+    def last_attempts(self):
+        return getattr(self._call_accounting, "attempts", [])
+
+    @property
+    def last_response_model(self):
+        return getattr(self._call_accounting, "response_model", None)
+
+    @property
+    def output_recovery(self):
+        return getattr(self._call_accounting, "recovery", [])
+
     def __init__(self, config: Dict[str, Any]) -> None:
         from threading import local
         self._call_accounting = local()
@@ -453,8 +467,10 @@ class OpenAICompatibleClient:
             self.timeout_seconds = self._hosted_client.timeout_seconds
             self.retry_attempts = 0
             self.response_format_json = True
-            self.thinking = None
-            self.reasoning_effort = None
+            self.thinking = self._hosted_client._client.thinking
+            self.reasoning_effort = self._hosted_client._client.reasoning_effort
+            self.seed = self._hosted_client._client.seed
+            self.enable_thinking = self._hosted_client._client.enable_thinking
             return
         self._hosted_client = None
         self.model = config["name"]
@@ -467,6 +483,15 @@ class OpenAICompatibleClient:
         self.response_format_json = bool(config.get("response_format_json", False))
         self.thinking = config.get("thinking")
         self.reasoning_effort = config.get("reasoning_effort")
+        self.seed = config.get("seed")
+        self.enable_thinking = config.get("enable_thinking")
+        if self.seed is not None and type(self.seed) is not int:
+            raise ValueError("The model seed must be an integer")
+        if self.enable_thinking is not None:
+            if type(self.enable_thinking) is not bool:
+                raise ValueError("enable_thinking requires a boolean")
+            if self.thinking is not None or self.reasoning_effort:
+                raise ValueError("Configure only one provider-specific reasoning control")
         self.ssl_context = None if config.get("ssl_verify", True) else ssl._create_unverified_context()
         self.opener = build_no_redirect_opener(self.ssl_context)
 
@@ -480,16 +505,23 @@ class OpenAICompatibleClient:
     ) -> str:
         self.last_usage = None
         self.last_request_count = 0
-        self.last_attempts = []
-        self.last_response_model = None
+        self._call_accounting.attempts = []
+        self._call_accounting.response_model = None
+        self._call_accounting.recovery = []
         if self._hosted_client is not None:
             self.last_request_count = 1
-            return self._hosted_client.chat(
-                system_prompt,
-                user_payload,
-                force_json_response=force_json_response,
-                extra_user_instruction=extra_user_instruction,
-            )
+            try:
+                return self._hosted_client.chat(
+                    system_prompt, user_payload, force_json_response=force_json_response,
+                    extra_user_instruction=extra_user_instruction,
+                )
+            finally:
+                resolved = self._hosted_client._client
+                self.last_request_count = resolved.last_request_count
+                self.last_usage = resolved.last_usage
+                self._call_accounting.attempts = resolved.last_attempts
+                self._call_accounting.response_model = resolved.last_response_model
+                self._call_accounting.recovery = resolved.output_recovery
         user_content = format_user_content(user_payload, extra_user_instruction)
         request_payload: Dict[str, Any] = {
             "model": self.model,
@@ -501,6 +533,10 @@ class OpenAICompatibleClient:
         }
         if self.max_output_tokens is not None:
             request_payload["max_tokens"] = int(self.max_output_tokens)
+        if self.seed is not None:
+            request_payload["seed"] = self.seed
+        if self.enable_thinking is not None:
+            request_payload["chat_template_kwargs"] = {"enable_thinking": self.enable_thinking}
         if self.thinking is not None:
             request_payload["thinking"] = self.thinking
         if self.reasoning_effort:
@@ -515,7 +551,6 @@ class OpenAICompatibleClient:
         # Recovery belongs to the common provider boundary. Regenerate a whole
         # result after truncation: concatenating JSON fragments can silently
         # change records or execute incomplete tool arguments.
-        self.output_recovery = []
         output_error = None
         for recovery in range(3):
             data = json.dumps(request_payload, ensure_ascii=False).encode("utf-8")
@@ -527,14 +562,17 @@ class OpenAICompatibleClient:
             response_data = None
             for attempt in range(self.retry_attempts + 1):
                 started = time.monotonic()
-                trace = {"attempt": attempt + 1, "generation": recovery + 1}
+                trace = {"attempt": attempt + 1, "generation": recovery + 1,
+                         "request_sha256": hashlib.sha256(data).hexdigest(),
+                         "max_tokens": request_payload.get("max_tokens"), "seed": self.seed,
+                         "enable_thinking": self.enable_thinking}
                 try:
                     self.last_request_count += 1
                     with self.opener.open(request, timeout=self.timeout_seconds) as response:
                         trace["http_status"] = getattr(response, "status", None)
                         response_data = json.loads(response.read().decode("utf-8"))
                     if isinstance(response_data, dict):
-                        self.last_response_model = response_data.get("model")
+                        self._call_accounting.response_model = response_data.get("model")
                         trace["response_model"] = self.last_response_model
                     break
                 except urllib.error.HTTPError as exc:
@@ -562,6 +600,9 @@ class OpenAICompatibleClient:
             choice = response_data["choices"][0]
             message = choice.get('message') or {}
             content = message.get('content')
+            # Only store a boolean signal. Neither reasoning nor user text belongs in the trace.
+            trace["finish_reason"] = choice.get("finish_reason")
+            trace["reasoning_present"] = bool(message.get("reasoning") or message.get("reasoning_content"))
             truncated = choice.get('finish_reason') == 'length'
             empty = not isinstance(content, str) or not content.strip()
             if not truncated and not empty:

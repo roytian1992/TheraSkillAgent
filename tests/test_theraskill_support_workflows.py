@@ -103,6 +103,124 @@ def _service(tmp_path: Path) -> SupportSessionService:
     )
 
 
+def test_research_conditions_complete_real_service_multiturn_flow_without_provider_calls(tmp_path: Path, monkeypatch) -> None:
+    """Exercise the session engine and durable service with an explicitly fake model client."""
+    from types import SimpleNamespace
+
+    import domains.theraskill.theraskill_llm as llm
+    from domains.theraskill.skill_grounding import policy
+    from domains.theraskill.theraskill_support.engine import LLMSupportEngine
+
+    prompts = {
+        "routing": "FROZEN ROUTING PROMPT",
+        "response": "FROZEN RESPONSE PROMPT",
+    }
+
+    class FakeClient:
+        model = "development-fake-support-model"
+
+        def __init__(self):
+            self.records = []
+            self.prompts = []
+
+        def chat(self, system, payload, **_kwargs):
+            self.records.append(payload)
+            self.prompts.append(system)
+            return json.dumps({"response_text": "我先按你刚才的选择来谈。",
+                               "presentation_mode": "conversation", "structured_content": {}})
+
+    class FakeRetriever:
+        identity = "synthetic-v8-resource"
+
+        def search(self, query, limit, *, utterance="", previous=None, condition="joint"):
+            previous = previous or {}
+            mode, card, step = policy(utterance or query, previous)
+            if condition == "examples_only":
+                mode, card, step = "fresh", None, 0
+            if condition == "joint" and mode == "fresh":
+                card = "first-step"
+            if condition in {"skill_only", "independent"} and mode == "fresh":
+                card = "first-step"
+            item = {"step_link": condition == "joint", "release_unit_id": f"example-{step}",
+                    "dedup_family": "fixture-family", "canonical_label": "test-example",
+                    "evidence_role": "style_example", "allowed_use": "style only",
+                    "forbidden_use": "Never copy or infer facts.", "text_preview": "synthetic example text",
+                    "source_index_id": self.identity, "knowledge_sha256": "d" * 64}
+            return {"retrieval_mode": f"support_v8_{condition}", "study_condition": condition,
+                    "items": [item] if condition in {"examples_only", "independent", "joint"} else [],
+                    "source_index_id": self.identity, "knowledge_sha256": "d" * 64,
+                    "skill_state": {"mode": mode, "card": card, "step": step,
+                                    "move": "plan" if card else None, "resource": self.identity},
+                    "candidate_card": ({"id": card, "current_move": "plan", "current_step": "a small step"}
+                                       if card and condition != "examples_only" else None),
+                    "warnings": []}
+
+    utterances = ["我想把复习安排拆出第一步，可以先想一个很小的动作。",
+                  "好，那我们继续上一步。",
+                  "我不想继续这个练习。",
+                  "嗯。",
+                  "你理解错了，我说的是先暂停复习练习。"]
+    all_condition_payloads = {}
+    for condition in ("base", "examples", "skill", "independent", "joint"):
+        model = FakeClient()
+        engine = LLMSupportEngine.__new__(LLMSupportEngine)
+        engine.project_root = Path(__file__).resolve().parents[1]
+        engine.work_root = tmp_path / condition / "runtime"
+        engine.top_k = 5
+        engine.retriever = FakeRetriever()
+        engine.research_condition = condition
+        engine.memory_provider = None
+        engine.client = model
+        engine.model_name = model.model
+        engine.response_prompt = prompts["response"]
+        engine.max_runtime_prompt_tokens = 12000
+        engine.estimate_prompt_tokens = lambda value: len(str(value)) // 4
+        engine._skill_context = lambda _skill: {"instruction": "SYNTHETIC RESEARCH SKILL"}
+
+        def route(_record, latest, _summary, _recent):
+            from domains.theraskill.theraskill_support.contracts import RoutingDecision
+            return RoutingDecision(primary_skill="emotional-support", task_type="support",
+                detected_language="zh", risk_level="none_observed", routing_source="llm",
+                retrieval_query=latest, user_intent_summary="synthetic test only"), 0
+
+        def compact(record, latest):
+            prior = [{"role": str(message.role), "text": message.text}
+                     for message in record.public.messages[:-1]]
+            return record.conversation_summary, prior[-8:], latest, {"applied": False}, 0
+
+        engine._route = route
+        engine._compact_history = compact
+        monkeypatch.setattr(llm, "chat_json_with_repair", lambda client, system, payload, **kwargs:
+                            json.loads(client.chat(system, payload, **kwargs)))
+        (tmp_path / condition).mkdir(parents=True, exist_ok=True)
+        service = SupportSessionService(repository=SQLiteSupportRepository(tmp_path / condition / "support.sqlite"),
+                                        engine=engine, knowledge_release_id="synthetic-v8")
+        session = service.create_session(owner_id="development-test")
+        for index, utterance in enumerate(utterances):
+            job = service.submit_message(session.session_id, text=utterance, owner_id="development-test",
+                                         idempotency_key=f"{condition}-{index}")
+            service.finalize_response(session.session_id, job_id=job.job_id)
+        public = service.get_public(session.session_id, owner_id="development-test")
+        record = service.repository.get(session.session_id)
+        assert len(public.messages) == 10 and len(record.turn_traces) == 5, [
+            {"status": trace.status, "stage": trace.failure_stage, "error": trace.error}
+            for trace in record.turn_traces]
+        assert all(trace.status == "complete" for trace in record.turn_traces)
+        assert len(model.records) == 5 and model.prompts == [prompts["response"]] * 5
+        assert model.records[1]["recent_messages"]
+        assert public.messages[-1].retrieval_summary["research_condition"] == condition
+        all_condition_payloads[condition] = model.records
+
+    for condition, records in all_condition_payloads.items():
+        for payload in records:
+            assert payload["skill_guidance"] == ({} if condition in {"base", "examples"}
+                                                   else {"instruction": "SYNTHETIC RESEARCH SKILL"})
+            assert payload["optional_research_card"] is None if condition in {"base", "examples"} else \
+                payload["optional_research_card"] is not None
+            assert bool(payload["retrieved_context"]) == (condition in {"examples", "independent", "joint"})
+            assert all(item["evidence_role"] == "style_example" for item in payload["retrieved_context"])
+
+
 def test_risk_response_creates_safety_state_and_follow_up_plan(tmp_path: Path) -> None:
     service = _service(tmp_path)
     session = service.create_session(owner_id="user-1")
@@ -271,3 +389,29 @@ def test_public_message_excludes_private_retrieval_diagnostics(tmp_path):
     public = record.public.messages[-1].retrieval_summary
     assert public["source_index_id"] == "test-index"
     assert not ({"warnings", "structured_filter", "timings"} & public.keys())
+
+
+def test_second_finalizer_cannot_steal_a_running_support_turn(tmp_path):
+    """Force the interleaving where the background task and poller both run."""
+    service = _service(tmp_path)
+    sid = service.create_session().session_id
+    job_id = service.submit_message(sid, text="test", owner_id="local-user", idempotency_key="one").job_id
+    rival = _service(tmp_path)
+    calls = []
+
+    class CountingEngine(_RiskEngine):
+        def generate(self, record, job):
+            calls.append(job)
+            return super().generate(record, job)
+
+    class OwnerEngine(CountingEngine):
+        def generate(self, record, job):
+            rival.finalize_response(sid, job_id=job)
+            return super().generate(record, job)
+
+    rival.engine, service.engine = CountingEngine(), OwnerEngine()
+    service.finalize_response(sid, job_id=job_id)
+    assert calls == [job_id]
+    record = service.repository.get(sid)
+    assert record.turn_traces[0].status == "complete"
+    assert len(record.public.messages) == 2

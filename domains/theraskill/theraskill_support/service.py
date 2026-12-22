@@ -246,13 +246,13 @@ class SupportSessionService:
     def finalize_response(self, session_id: str, *, job_id: str) -> None:
         record = self.repository.get(session_id)
         job = self.repository.get_job(job_id)
-        if job.session_id != session_id or job.status not in {JobStatus.PENDING, JobStatus.RUNNING}:
+        if job.session_id != session_id or job.status != JobStatus.PENDING:
             return
-        if job.status == JobStatus.PENDING:
-            claimed = self.repository.claim_job(job_id)
-            if claimed is None:
-                return
-            job = claimed
+        # The API background task and polling worker may both observe this job.
+        # Only the successful atomic claimant owns generation.
+        job = self.repository.claim_job(job_id)
+        if job is None:
+            return
         if (
             record.public.generation.status != GenerationStatus.PENDING
             or record.public.generation.job_id != job_id
@@ -304,7 +304,7 @@ class SupportSessionService:
             evidence_summary=result.evidence_summary,
             retrieval_summary={key: result.retrieval_summary[key] for key in (
                 "retrieval_mode", "retrieval_skipped", "skip_reason", "hit_count",
-                "source_index_id", "knowledge_sha256",
+                "source_index_id", "knowledge_sha256", "research_condition",
             ) if key in result.retrieval_summary},
             created_at=now,
         )

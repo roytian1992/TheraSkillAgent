@@ -20,17 +20,28 @@ def resource_dir():
     return Path(os.environ.get('THERASKILL_V8_DIR') or data_root() / 'support-v8').expanduser().resolve()
 
 
+def release_identity(root):
+    """Identity of the configured manifest. Library validates its contents before use."""
+    return 'v8-' + digest(root / 'manifest.json')[:16]
+
+
+def configured_release():
+    root = resource_dir()
+    return release_identity(root) if (root / 'manifest.json').is_file() else 'support-v8-unconfigured'
+
+
 class Library:
     def __init__(self, root):
         import numpy as np
-        manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
+        manifest_bytes = (root / 'manifest.json').read_bytes()
+        manifest = json.loads(manifest_bytes)
         if manifest['format'] != 'support-v8-joint' or manifest['model'] != 'bge-m3':
             raise ValueError('Wrong support resource format or model')
         for name in FILES:
             if digest(root / name) != manifest['files'][name]:
                 raise ValueError('Invalid support resource: ' + name)
         self.sha = manifest['files']['examples.jsonl']
-        self.identity = 'v8-' + digest(root / 'manifest.json')[:16]
+        self.identity = 'v8-' + hashlib.sha256(manifest_bytes).hexdigest()[:16]
         self.docs = [json.loads(s) for s in (root / FILES[0]).read_text(encoding='utf8').splitlines()]
         self.cards = json.loads((root / FILES[1]).read_text(encoding='utf8'))
         self.matrix = np.load(root / FILES[2], allow_pickle=False)
@@ -53,9 +64,11 @@ class Library:
                 if any(self.docs[self.positions[k]]['move'].get(move) != 'editor' for k in links):
                     raise ValueError('Invalid step link')
 
-    def search(self, query, limit, *, utterance='', previous=None):
+    def search(self, query, limit, *, utterance='', previous=None, condition='joint'):
         import numpy as np
         from .supervision_core import local_embeddings
+        if condition not in {'joint', 'skill_only', 'independent', 'examples_only'}:
+            raise ValueError('Unsupported support Skill and example condition')
         q = local_embeddings([query])[0]
         scores = self.matrix @ q
         n = len(self.docs)
@@ -69,38 +82,43 @@ class Library:
         if previous.get('resource') != self.identity:
             previous = {}
         mode, key, step = policy(utterance or query, previous)
+        if condition == 'examples_only':
+            mode, key, step = 'fresh', None, 0
         initial = np.argsort(-ranks)[:12]
         neighbors = {self.docs[j]['id'] for j in initial}
         raw = scores[n:]
         joint = raw.copy()
-        for i, card in enumerate(self.cards):
-            overlap = neighbors.intersection(card['links'][0])
-            if overlap and raw[i] >= .60:
-                joint[i] += .04
+        if condition == 'joint':
+            for i, card in enumerate(self.cards):
+                overlap = neighbors.intersection(card['links'][0])
+                if overlap and raw[i] >= .60:
+                    joint[i] += .04
         winner = int(np.argmax(joint))
-        if re.search("听你给建议|请给我建议|现在想听建议", utterance or query):
+        if condition != 'examples_only' and re.search("听你给建议|请给我建议|现在想听建议", utterance or query):
             for i, c in enumerate(self.cards):
                 if c["id"] in {"listening-space", "pause-scope", "company-without-disclosure"}:
                     joint[i] = -1
             winner = int(np.argmax(joint))
-        if mode == 'fresh' and joint[winner] >= .63:
+        if condition in {'skill_only', 'independent'}:
+            winner = int(np.argmax(raw))
+        if condition != 'examples_only' and mode == 'fresh' and joint[winner] >= .63:
             key = self.cards[winner]['id']
         card = self.by_id.get(key)
         links = set()
         move = None
         if card:
             move = STEPS[key][step]
-            links = set(card['links'][step])
+            links = set(card['links'][step]) if condition == 'joint' else set()
             for i, row in enumerate(self.docs):
-                if move in row['move']:
+                if condition == 'joint' and move in row['move']:
                     ranks[i] += .035
-                if row['id'] in links and scores[i] >= scores[:n].max() - .12:
+                if condition == 'joint' and row['id'] in links and scores[i] >= scores[:n].max() - .12:
                     ranks[i] += .06
         state = dict(mode=mode, card=key, step=step, move=move, resource=self.identity)
         groups, items = set(), []
         for i in np.argsort(-ranks):
             row = self.docs[i]
-            if mode in ('listen','decline','repair','exit','reset'):
+            if condition == 'joint' and mode in ('listen','decline','repair','exit','reset'):
                 if not row['move'].keys() & {'listen','pause','reflect','empathy'} or row['move'].keys() & {'plan','suggestion','coping'}:
                     continue
             if row['group'] in groups:
@@ -114,26 +132,30 @@ class Library:
                               source_index_id=self.identity, knowledge_sha256=self.sha))
             if len(items) >= min(6, max(1, limit)):
                 break
+        if condition == 'skill_only':
+            items = []
         selected = None
         if card:
             selected = {k:card[k] for k in ('id','title','goal','enter','skip','exit','repair')}
             selected['current_step'] = card['steps'][step]
             selected['current_move'] = move
             selected['step_link_count'] = len(links)
-            selected['step_link_status'] = 'candidate_links' if links else 'no_linked_candidates'
+            selected['step_link_status'] = ('candidate_links' if links else 'disabled_for_condition'
+                                            if condition != 'joint' else 'no_linked_candidates')
         returned_ids = {item['release_unit_id'] for item in items}
         linked_returned = sorted(links & returned_ids)
         warnings = []
-        if card and links and not linked_returned:
+        if condition == 'joint' and card and links and not linked_returned:
             selected['step_link_status'] = 'links_not_returned'
             warnings.append('skill_step_links_not_returned')
-        elif card and not links:
+        elif condition == 'joint' and card and not links:
             warnings.append('skill_step_has_no_linked_candidates')
         if selected:
             selected['returned_step_link_count'] = len(linked_returned)
-        return dict(retrieval_mode='support_v8_joint', items=items, source_index_id=self.identity,
+        return dict(retrieval_mode=f'support_v8_{condition}', items=items, source_index_id=self.identity,
                     knowledge_sha256=self.sha, skill_state=state, candidate_card=selected,
                     semantic_card=self.cards[int(np.argmax(raw))]['id'],
                     joint_card=self.cards[winner]['id'], linked_neighbors=sorted(links & neighbors),
                     card_score=float(raw[self.cards.index(card)]) if card else None,
+                    study_condition=condition,
                     warnings=warnings)

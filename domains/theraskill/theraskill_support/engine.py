@@ -171,6 +171,7 @@ class LLMSupportEngine:
         top_k: int = 8,
         max_runtime_prompt_tokens: int = 12000,
         memory_provider: Callable[[str], dict[str, Any]] | None = None,
+        research_condition: str | None = None,
     ) -> None:
         self.project_root = Path(project_root).resolve()
         self.extraction_config_path = Path(extraction_config).resolve()
@@ -180,6 +181,9 @@ class LLMSupportEngine:
         self.top_k = top_k
         self.max_runtime_prompt_tokens = max_runtime_prompt_tokens
         self.memory_provider = memory_provider
+        if research_condition not in {None, "base", "examples", "skill", "independent", "joint"}:
+            raise ValueError("Unsupported pre-registered support research condition")
+        self.research_condition = research_condition
 
         from domains.theraskill.theraskill_llm import (
             OpenAICompatibleClient,
@@ -462,6 +466,7 @@ class LLMSupportEngine:
     def _retrieve(
         self, session_id: str, job_id: str, routing: RoutingDecision, *, utterance="", previous=None
     ) -> tuple[dict[str, Any], Path, int]:
+        research_condition = getattr(self, "research_condition", None)
         output = self.work_root / session_id / "retrieval" / f"{job_id}.bundle.json"
         output.parent.mkdir(parents=True, exist_ok=True)
         started = time.monotonic()
@@ -470,13 +475,27 @@ class LLMSupportEngine:
             bundle = {"retrieval_mode": "v8_safety_bypass", "items": []}
         elif STOP.search(utterance or routing.retrieval_query):
             return self._skip_retrieval(session_id, job_id, routing, reason="stop_requested")
+        elif research_condition == "base":
+            bundle = {"retrieval_mode": "support_research_base", "study_condition": "base",
+                      "items": [], "warnings": [], "skip_reason": "condition_predeclared_no_external_resources",
+                      "skill_state": {"mode": "base", "card": None, "step": 0, "move": None}}
         else:
             if self.retriever is None:
                 root = resource_dir()
                 if not (root / "manifest.json").is_file():
                     raise FileNotFoundError("Install support-v8 or set THERASKILL_V8_DIR")
                 self.retriever = Library(root)
-            bundle = self.retriever.search(routing.retrieval_query, self.top_k, utterance=utterance, previous=previous)
+            condition = {None: "joint", "examples": "examples_only", "skill": "skill_only",
+                         "independent": "independent", "joint": "joint"}.get(research_condition)
+            if condition and hasattr(self.retriever, "identity"):
+                bundle = self.retriever.search(routing.retrieval_query, self.top_k, utterance=utterance,
+                                               previous=previous, condition=condition)
+                bundle["study_condition"] = research_condition or "joint"
+            else:
+                bundle = self.retriever.search(routing.retrieval_query, self.top_k,
+                                               utterance=utterance, previous=previous)
+                if research_condition is not None:
+                    bundle["study_condition"] = research_condition
             if routing.primary_skill not in {"emotional-support", "cognitive-reframing-support", "rebt-belief-work-support"}:
                 bundle.pop("candidate_card", None)
                 bundle.pop("skill_state", None)
@@ -691,16 +710,21 @@ class LLMSupportEngine:
                 "product_facts": _PRODUCT_FACTS if _fast_path_kind(latest_text) == "product_help" else {},
             }
         else:
+            condition = getattr(self, "research_condition", None)
+            include_skill = condition not in {"base", "examples"}
+            include_examples = condition not in {"base", "skill"}
             payload = {
                 "routing": routing.model_dump(mode="json"),
                 "output_language": record.output_language,
-                "skill_guidance": self._skill_context(routing.primary_skill),
-                "optional_research_card": bundle.get("candidate_card"),
-                "interaction_mode": bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason"),
+                "skill_guidance": self._skill_context(routing.primary_skill) if include_skill else {},
+                "optional_research_card": bundle.get("candidate_card") if include_skill else None,
+                "interaction_mode": (bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason"))
+                                    if include_skill else ("no_skill_condition" if condition else
+                                                           bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason")),
                 "conversation_summary": summary,
                 "recent_messages": recent,
                 "latest_user_message": latest_text,
-                "retrieved_context": self._retrieved_context(bundle),
+                "retrieved_context": self._retrieved_context(bundle) if include_examples else [],
                 "user_confirmed_domain_memory": memories,
             }
         audit = prompt_budget_report(response_prompt, payload, self.max_runtime_prompt_tokens)
@@ -780,7 +804,12 @@ class LLMSupportEngine:
             for message in reversed(record.public.messages)
             if str(message.role) == "user"
         )
-        fast_route = self._fast_path_route(record, user_message.text)
+        # The compact greeting/product path changes both model use and prompt
+        # content. Keeping it out of every explicit research condition avoids
+        # a hidden prompt/call-count difference when prior Skill state makes a
+        # short acknowledgement ineligible for that path.
+        fast_route = (None if getattr(self, "research_condition", None) is not None
+                      else self._fast_path_route(record, user_message.text))
         if fast_route is not None:
             summary, recent, runtime_latest, compaction, compaction_ms = self._fast_path_history(
                 record, user_message.text
@@ -857,6 +886,7 @@ class LLMSupportEngine:
                 "hit_count": len(items),
                 "skill_state": bundle.get("skill_state"),
                 "retrieval_mode": bundle.get("retrieval_mode", "support_v8"),
+                "research_condition": bundle.get("study_condition") or getattr(self, "research_condition", None) or "joint",
                 "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "v8_safety_bypass"},
                 "skip_reason": bundle.get("skip_reason"),
                 "warnings": bundle.get("warnings", []),

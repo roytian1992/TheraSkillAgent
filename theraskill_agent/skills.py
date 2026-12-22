@@ -7,6 +7,8 @@ import hashlib
 import os
 import re
 import shutil
+import tempfile
+import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping
@@ -234,7 +236,13 @@ class SkillManager:
         destination = self.user_root / target_name
         if source_dir.resolve() == destination.resolve():
             raise ValueError("Use a separate candidate directory for skill installation")
+        if destination.is_symlink():
+            raise ValueError("Refusing to replace a symbolic-link Skill destination")
         previous = next((record for record in self.list_skills() if record.name == target_name), None)
+        previous_lock = self.lock_snapshot().get("skills", {}).get(target_name, {})
+        rollback_stack = list(previous_lock.get("rollback_stack", []))
+        prior_dir = None
+        prior_record = None
         if destination.exists() or previous:
             if not overwrite:
                 raise FileExistsError(f"skill already installed: {destination}")
@@ -251,24 +259,65 @@ class SkillManager:
                 if not matched or not all(r.get("provenance", {}).get("engine") == "LearningJudge"
                         and r.get("checks", {}).get("expected_course_behaviors") is True for r in matched):
                     raise ValueError("Course guidance requires a reviewed comparison using actual course grading cases")
-            self.backup_root.mkdir(parents=True, exist_ok=True)
             prior_dir = destination if destination.exists() else Path(previous.path)
-            backup = self.backup_root / f"{target_name}.{_skill_metadata(prior_dir / 'SKILL.md', source='user').bundle_checksum[:12]}"
-            if not backup.exists():
-                shutil.copytree(prior_dir, backup)
-            if destination.exists():shutil.rmtree(destination)
-        shutil.copytree(source_dir, destination)
-        if target_name != source_record.name:
-            installed_path = destination / "SKILL.md"
-            installed_path.write_text(
-                _set_frontmatter_name(installed_path.read_text(encoding="utf-8"), target_name),
-                encoding="utf-8",
-            )
-        installed = _skill_metadata(destination / "SKILL.md", source="user")
-        self._update_lock(installed, source=str(source_dir))
-        return installed
+            prior_record = _skill_metadata(prior_dir / "SKILL.md", source="user")
 
-    def _update_lock(self, record: SkillRecord, *, source: str) -> None:
+        staging = self.user_root / f".{target_name}.install-{uuid.uuid4().hex}"
+        retired = self.user_root / f".{target_name}.retired-{uuid.uuid4().hex}"
+        moved_previous = False
+        try:
+            shutil.copytree(source_dir, staging)
+            if target_name != source_record.name:
+                installed_path = staging / "SKILL.md"
+                installed_path.write_text(
+                    _set_frontmatter_name(installed_path.read_text(encoding="utf-8"), target_name),
+                    encoding="utf-8",
+                )
+            installed = _skill_metadata(staging / "SKILL.md", source="user")
+            if target_name == source_record.name and installed.bundle_checksum != source_record.bundle_checksum:
+                raise ValueError("The staged Skill differs from the reviewed candidate")
+
+            if prior_record and prior_dir and prior_record.bundle_checksum != installed.bundle_checksum:
+                self.backup_root.mkdir(parents=True, exist_ok=True)
+                backup = self.backup_root / f"{target_name}.{prior_record.bundle_checksum[:12]}"
+                if backup.exists():
+                    if backup.is_symlink() or _skill_metadata(backup / "SKILL.md", source="user").bundle_checksum != prior_record.bundle_checksum:
+                        raise ValueError("Existing Skill backup does not match its content digest")
+                else:
+                    saved_stage = self.backup_root / f".{backup.name}.copy-{uuid.uuid4().hex}"
+                    try:
+                        shutil.copytree(prior_dir, saved_stage)
+                        if _skill_metadata(saved_stage / "SKILL.md", source="user").bundle_checksum != prior_record.bundle_checksum:
+                            raise ValueError("The staged Skill backup failed its content check")
+                        os.replace(saved_stage, backup)
+                    finally:
+                        if saved_stage.exists():
+                            shutil.rmtree(saved_stage)
+                if not rollback_stack or rollback_stack[-1].get("bundle_checksum") != prior_record.bundle_checksum:
+                    rollback_stack.append({"bundle_checksum": prior_record.bundle_checksum, "backup_name": backup.name})
+
+            if destination.exists():
+                os.replace(destination, retired)
+                moved_previous = True
+            try:
+                os.replace(staging, destination)
+                installed = _skill_metadata(destination / "SKILL.md", source="user")
+                self._update_lock(installed, source=str(source_dir), rollback_stack=rollback_stack)
+            except Exception:
+                if destination.exists():
+                    shutil.rmtree(destination)
+                if moved_previous and retired.exists():
+                    os.replace(retired, destination)
+                raise
+            if moved_previous and retired.exists():
+                shutil.rmtree(retired)
+            return installed
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging)
+
+    def _update_lock(self, record: SkillRecord, *, source: str,
+                     rollback_stack: list[dict[str, str]] | None = None) -> None:
         payload: dict[str, Any] = {"schema_version": "theraskill_skill_lock_v1", "skills": {}}
         if self.lock_path.exists():
             try:
@@ -277,9 +326,25 @@ class SkillManager:
                     payload.update({"schema_version": loaded.get("schema_version", payload["schema_version"]), "skills": dict(loaded.get("skills") or {})})
             except (OSError, json.JSONDecodeError):
                 pass
-        payload["skills"][record.name] = {"version": record.version, "checksum": record.checksum, "bundle_checksum": record.bundle_checksum, "source": source, "path": record.path, "dependencies": list(record.dependencies)}
+        previous = payload["skills"].get(record.name, {})
+        entry = {"version": record.version, "checksum": record.checksum,
+                 "bundle_checksum": record.bundle_checksum, "source": source, "path": record.path,
+                 "dependencies": list(record.dependencies)}
+        stack = rollback_stack if rollback_stack is not None else previous.get("rollback_stack")
+        if stack is not None:
+            entry["rollback_stack"] = stack
+        payload["skills"][record.name] = entry
         self.user_root.mkdir(parents=True, exist_ok=True)
-        self.lock_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        descriptor, temporary = tempfile.mkstemp(prefix=self.lock_path.name + ".", suffix=".tmp", dir=self.user_root)
+        try:
+            with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                stream.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.lock_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
     def lock_snapshot(self) -> dict[str, Any]:
         if not self.lock_path.exists():
@@ -290,17 +355,59 @@ class SkillManager:
             raise ValueError(f"invalid skill lock: {exc}") from exc
 
     def rollback(self, name: str) -> SkillRecord:
-        target = self.resolve(name)
-        destination = target.parent
-        backups = sorted(self.backup_root.glob(f"{destination.name}.*"), key=lambda path: path.stat().st_mtime, reverse=True)
-        if not backups:
+        target_name = self._validate_name(name)
+        destination = self.user_root / target_name
+        if destination.is_symlink() or not (destination / "SKILL.md").is_file():
+            raise FileNotFoundError(f"no installed user Skill to roll back: {target_name}")
+        snapshot = self.lock_snapshot()
+        current = snapshot.get("skills", {}).get(target_name)
+        if not isinstance(current, dict):
+            raise ValueError("The installed Skill is missing its lock entry")
+        installed = _skill_metadata(destination / "SKILL.md", source="user")
+        if current.get("bundle_checksum") != installed.bundle_checksum:
+            raise ValueError("The installed Skill differs from its locked bundle")
+        stack = current.get("rollback_stack", [])
+        if not isinstance(stack, list):
+            raise ValueError("The Skill rollback history is invalid")
+        if not stack:
             raise FileNotFoundError(f"no rollback backup for skill: {name}")
-        backup = backups[0]
-        shutil.rmtree(destination)
-        shutil.copytree(backup, destination)
-        record = _skill_metadata(destination / "SKILL.md", source="user")
-        self._update_lock(record, source=str(backup))
-        return record
+        previous = stack[-1]
+        expected = previous.get("bundle_checksum") if isinstance(previous, dict) else None
+        backup_name = previous.get("backup_name") if isinstance(previous, dict) else None
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise ValueError("The Skill rollback history has an invalid content digest")
+        if backup_name != f"{target_name}.{expected[:12]}":
+            raise ValueError("The Skill rollback history has an invalid backup path")
+        backup = self.backup_root / backup_name
+        if backup.is_symlink() or not backup.is_dir() or not backup.resolve().is_relative_to(self.backup_root.resolve()):
+            raise FileNotFoundError("The recorded Skill rollback backup is unavailable")
+        record = _skill_metadata(backup / "SKILL.md", source="user")
+        if record.bundle_checksum != expected:
+            raise ValueError("The recorded Skill rollback backup failed its content check")
+
+        staging = self.user_root / f".{target_name}.rollback-{uuid.uuid4().hex}"
+        retired = self.user_root / f".{target_name}.retired-{uuid.uuid4().hex}"
+        shutil.copytree(backup, staging)
+        staged_record = _skill_metadata(staging / "SKILL.md", source="user")
+        if staged_record.bundle_checksum != expected:
+            shutil.rmtree(staging)
+            raise ValueError("The staged Skill rollback failed its content check")
+        os.replace(destination, retired)
+        try:
+            os.replace(staging, destination)
+            installed_record = _skill_metadata(destination / "SKILL.md", source="user")
+            if installed_record.bundle_checksum != expected:
+                raise ValueError("The restored Skill differs from its recorded backup")
+            self._update_lock(installed_record, source=str(backup), rollback_stack=stack[:-1])
+        except Exception:
+            if destination.exists():
+                shutil.rmtree(destination)
+            os.replace(retired, destination)
+            if staging.exists():
+                shutil.rmtree(staging)
+            raise
+        shutil.rmtree(retired)
+        return installed_record
 
     def optimize(self, target: str | Path, *, write: bool = False) -> SkillQualityReport:
         skill_file = self.resolve(target)

@@ -11,7 +11,7 @@ class Views:
         return SimpleNamespace(public_view=SimpleNamespace(model_dump=lambda **k:deepcopy(self.data[sid])))
 
 
-def setup(tmp_path, template_id=None, with_behaviors=False):
+def make_learning_state(tmp_path, template_id=None, with_behaviors=False):
     repo=SQLiteTrainingRepository(tmp_path/'training.sqlite');views=Views()
     objective={'id':'empathy','description':'Validation'}
     if with_behaviors:
@@ -28,7 +28,7 @@ def setup(tmp_path, template_id=None, with_behaviors=False):
 
 
 def test_course_completion_requires_each_scenario_and_instructor_review(tmp_path):
-    learning,_=setup(tmp_path)
+    learning,_=make_learning_state(tmp_path)
     assert learning.progress('a')['status']=='assigned'
     a=learning.link('a','p1');learning.link('a','p1')
     assert len(learning.attempts('a'))==1
@@ -45,7 +45,7 @@ def test_course_completion_requires_each_scenario_and_instructor_review(tmp_path
 
 
 def test_learner_reflection_is_saved_on_attempt_and_visible_to_instructor(tmp_path):
-    learning,_=setup(tmp_path)
+    learning,_=make_learning_state(tmp_path)
     attempt=learning.link('a','p1')
     learning.save_reflection(attempt['id'], 'I noticed I moved to advice too quickly.')
     progress=learning.progress('a')
@@ -55,7 +55,7 @@ def test_learner_reflection_is_saved_on_attempt_and_visible_to_instructor(tmp_pa
 
 
 def test_changed_session_invalidates_prior_approval(tmp_path):
-    learning,views=setup(tmp_path);a=learning.link('a','p1')
+    learning,views=make_learning_state(tmp_path);a=learning.link('a','p1')
     learning.review(a['id'],'approved',{'empathy':4},'Fixture','instructor')
     views.data['p1']['transcript'].append({'role':'therapist','text':'A later edit'})
     result=learning.progress('a')
@@ -63,7 +63,7 @@ def test_changed_session_invalidates_prior_approval(tmp_path):
 
 
 def test_empty_and_research_sessions_do_not_count(tmp_path):
-    learning,views=setup(tmp_path)
+    learning,views=make_learning_state(tmp_path)
     views.data['p1']['transcript']=[{'role':'patient','text':'Only one side'}]
     a=learning.link('a','p1')
     with pytest.raises(ValueError,match='evaluable'):learning.review(a['id'],'approved',{'empathy':5},'Fixture','instructor')
@@ -73,7 +73,7 @@ def test_empty_and_research_sessions_do_not_count(tmp_path):
 
 
 def test_review_validates_objectives_and_rejects_incomplete_practice(tmp_path):
-    learning,views=setup(tmp_path);a=learning.link('a','p1')
+    learning,views=make_learning_state(tmp_path);a=learning.link('a','p1')
     with pytest.raises(ValueError,match='every course objective'):learning.review(a['id'],'approved',{},'Fixture','instructor')
     with pytest.raises(ValueError,match='objective IDs'):learning.review(a['id'],'approved',{'wrong':4},'Fixture','instructor')
     views.data['p1']['review']['status']='not_evaluable'
@@ -81,7 +81,7 @@ def test_review_validates_objectives_and_rejects_incomplete_practice(tmp_path):
 
 
 def test_same_objective_id_in_different_courses_is_not_a_learning_trend(tmp_path):
-    learning,views=setup(tmp_path)
+    learning,views=make_learning_state(tmp_path)
     learning.repo.add_course(TrainingCourse(course_id='other',title='Different course',scenario_ids=['s2'],learning_objectives=[{'id':'empathy','description':'Different rubric'}]))
     learning.repo.add_assignment(TrainingAssignment(assignment_id='other-a',title='Other',scenario_ids=['s2'],assignee='learner-a',course_id='other'))
     a=learning.link('a','p1');learning.review(a['id'],'needs_practice',{'empathy':2},'Fixture','instructor')
@@ -91,7 +91,7 @@ def test_same_objective_id_in_different_courses_is_not_a_learning_trend(tmp_path
 
 
 def test_instructor_overview_does_not_merge_different_learners(tmp_path):
-    learning,views=setup(tmp_path)
+    learning,views=make_learning_state(tmp_path)
     learning.repo.add_assignment(TrainingAssignment(assignment_id='other-learner',title='Practice',scenario_ids=['s2'],assignee='learner-b',course_id='c'))
     a=learning.link('a','p1');learning.review(a['id'],'needs_practice',{'empathy':2},'Learner A observation','instructor')
     b=learning.link('other-learner','p2');learning.review(b['id'],'needs_practice',{'empathy':4},'Learner B observation','instructor')
@@ -103,7 +103,7 @@ def test_instructor_overview_does_not_merge_different_learners(tmp_path):
 
 
 def test_high_scores_do_not_imply_independent_practice(tmp_path):
-    learning,_=setup(tmp_path)
+    learning,_=make_learning_state(tmp_path)
     for sid in ['p1','p2']:
         attempt=learning.link('a',sid)
         learning.review(attempt['id'],'approved',{'empathy':5},'Reviewed with hints','instructor')
@@ -114,7 +114,7 @@ def test_high_scores_do_not_imply_independent_practice(tmp_path):
 
 
 def test_unrated_safety_issue_remains_visible_until_reassessment(tmp_path):
-    learning,_=setup(tmp_path)
+    learning,_=make_learning_state(tmp_path)
     attempt=learning.link('a','p1')
     learning.review(attempt['id'],'needs_practice',{},'Needs safety review','instructor',safety_issue=True)
     state=learning.progress('a')['pedagogical_progress']
@@ -128,7 +128,7 @@ def test_unrated_safety_issue_remains_visible_until_reassessment(tmp_path):
 
 
 def test_progress_uses_course_template_observation_policy(tmp_path):
-    learning,_=setup(tmp_path, template_id='foundation_first_session')
+    learning,_=make_learning_state(tmp_path, template_id='foundation_first_session')
     for sid in ['p1','p2']:
         attempt=learning.link('a',sid)
         learning.review(attempt['id'],'approved',{'empathy':5},'Independent observation','instructor',
@@ -139,7 +139,7 @@ def test_progress_uses_course_template_observation_policy(tmp_path):
 
 
 def test_review_records_behavior_observations_with_optional_score_and_note(tmp_path):
-    learning,_=setup(tmp_path, with_behaviors=True)
+    learning,_=make_learning_state(tmp_path, with_behaviors=True)
     attempt=learning.link('a','p1')
     result=learning.review(attempt['id'],'needs_practice',{'empathy':3},'Behavior-level review','instructor',
         behavior_observations={'empathy': [
@@ -152,7 +152,7 @@ def test_review_records_behavior_observations_with_optional_score_and_note(tmp_p
 
 
 def test_behavior_observation_rejects_unknown_or_scored_unobserved_behaviors(tmp_path):
-    learning,_=setup(tmp_path, with_behaviors=True)
+    learning,_=make_learning_state(tmp_path, with_behaviors=True)
     attempt=learning.link('a','p1')
     with pytest.raises(ValueError, match='Unknown observable behavior'):
         learning.review(attempt['id'],'needs_practice',{},'Invalid behavior','instructor',
@@ -163,7 +163,7 @@ def test_behavior_observation_rejects_unknown_or_scored_unobserved_behaviors(tmp
 
 
 def test_old_course_without_behaviors_keeps_objective_level_ratings(tmp_path):
-    learning,_=setup(tmp_path)
+    learning,_=make_learning_state(tmp_path)
     attempt=learning.link('a','p1')
     learning.review(attempt['id'],'needs_practice',{'empathy':3},'Legacy review','instructor')
     with pytest.raises(ValueError, match='no observable'):
@@ -173,7 +173,7 @@ def test_old_course_without_behaviors_keeps_objective_level_ratings(tmp_path):
 
 def test_reflection_is_timestamped_and_bound_to_the_session_it_describes(tmp_path):
     from domains.theraskill.theraskill_simulation.learning import session_fingerprint
-    learning, views = setup(tmp_path)
+    learning, views = make_learning_state(tmp_path)
     attempt = learning.link('a', 'p1')
     saved = learning.save_reflection(attempt['id'], 'I should check my understanding.')
     assert saved['self_reflection_updated_at'] == saved['updated_at']
@@ -187,7 +187,7 @@ def test_reflection_is_timestamped_and_bound_to_the_session_it_describes(tmp_pat
 @pytest.mark.parametrize('condition', ['performance_level', 'difficulty', 'rubric', 'missing_difficulty'])
 def test_trends_do_not_subtract_scores_under_different_or_unknown_conditions(tmp_path, condition):
     import json
-    learning, views = setup(tmp_path)
+    learning, views = make_learning_state(tmp_path)
     if condition == 'missing_difficulty':
         for view in views.data.values():
             view['scenario'].pop('difficulty_band')
@@ -216,7 +216,7 @@ def test_trends_do_not_subtract_scores_under_different_or_unknown_conditions(tmp
 
 
 def test_matching_conditions_have_explicit_comparison_reason(tmp_path):
-    learning, _ = setup(tmp_path)
+    learning, _ = make_learning_state(tmp_path)
     for sid, score in [('p1', 2), ('p2', 4)]:
         attempt = learning.link('a', sid)
         learning.review(attempt['id'], 'needs_practice', {'empathy': score}, 'Observed', 'instructor')
@@ -227,7 +227,7 @@ def test_matching_conditions_have_explicit_comparison_reason(tmp_path):
 
 def test_course_rubric_edit_requires_new_approval_but_preserves_prior_rating_history(tmp_path):
     import json
-    learning, _ = setup(tmp_path)
+    learning, _ = make_learning_state(tmp_path)
     attempt = learning.link('a', 'p1')
     learning.review(attempt['id'], 'approved', {'empathy': 4}, 'Observed', 'instructor')
     assert learning.progress('a')['completion']['completed'] == 1
@@ -243,7 +243,7 @@ def test_course_rubric_edit_requires_new_approval_but_preserves_prior_rating_his
 
 @pytest.mark.parametrize('change', ['edit', 'unavailable'])
 def test_pending_safety_survives_session_edits_or_missing_session(tmp_path, change):
-    learning, views = setup(tmp_path)
+    learning, views = make_learning_state(tmp_path)
     attempt = learning.link('a', 'p1')
     learning.review(attempt['id'], 'needs_practice', {}, 'Needs supervision', 'instructor', safety_issue=True)
     if change == 'edit':
@@ -257,7 +257,7 @@ def test_pending_safety_survives_session_edits_or_missing_session(tmp_path, chan
 
 
 def test_another_passed_attempt_cannot_hide_unresolved_safety_on_same_scenario(tmp_path):
-    learning, views = setup(tmp_path)
+    learning, views = make_learning_state(tmp_path)
     for sid in ('p1', 'p2'):
         attempt = learning.link('a', sid)
         learning.review(attempt['id'], 'approved', {'empathy': 4}, 'Approved', 'instructor')
@@ -279,7 +279,7 @@ def test_teacher_review_api_cannot_write_reflection_or_coerce_boolean_scores(tmp
     from fastapi.testclient import TestClient
     from domains.theraskill.theraskill_simulation.contracts import ActorRole
     from domains.theraskill.theraskill_simulation.learning_api import create_learning_router
-    learning, views = setup(tmp_path, with_behaviors=True)
+    learning, views = make_learning_state(tmp_path, with_behaviors=True)
     attempt = learning.link('a', 'p1')
     learning.save_reflection(attempt['id'], 'Original learner reflection')
     before = learning.attempts('a')[0]
@@ -300,7 +300,7 @@ def test_teacher_review_api_cannot_write_reflection_or_coerce_boolean_scores(tmp
 
 @pytest.mark.parametrize("required", [False, True])
 def test_unobserved_rupture_has_no_score_and_required_goal_drives_next_case(tmp_path, required):
-    learning, _ = setup(tmp_path)
+    learning, _ = make_learning_state(tmp_path)
     course = learning.repo.get_course('c')
     course.learning_objectives.append({'id': 'rupture', 'description': 'Repair a rupture', 'required_demonstration': required})
     with learning.repo._connect() as db:

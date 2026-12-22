@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -79,6 +80,8 @@ def main() -> int:
     ap.add_argument("--cases", type=Path, default=DEFAULT_CASES)
     ap.add_argument("--output", type=Path, required=True)
     args = ap.parse_args()
+    print("Historical development replay only. The v1 boundary and pair metrics were withdrawn. "
+          "See docs/joint_mechanism_v1_report.zh.md.", file=sys.stderr)
     cases = read_cases(args.cases)
     resource = support_v8.resource_dir()
     lib = support_v8.Library(resource)

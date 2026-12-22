@@ -68,3 +68,123 @@ def test_policy_handles_natural_boundary_paraphrases_and_stateful_continuation()
     assert policy('之前照做了还是没改善', {})[:2] == ('retry', 'retry-after-setback')
     assert policy('你把我想表达的内容说反了', {})[:2] == ('repair', 'accept-correction')
     assert policy('算了换个主题', {})[:2] == ('reset', 'topic-switch')
+
+
+def test_stateful_step_requires_affirmative_continuation_and_respects_questions():
+    from domains.theraskill.skill_grounding import policy
+
+    previous = {'mode': 'fresh', 'card': 'first-step', 'step': 0}
+    assert policy('我准备好了，可以推进下一步', previous) == ('continue', 'first-step', 1)
+    assert policy('我愿意继续刚才的练习', previous) == ('continue', 'first-step', 1)
+    assert policy('下一步是什么？', previous)[0] == 'fresh'
+    assert policy('我不确定要不要继续下一步', previous)[0] == 'fresh'
+    assert policy('你刚才说“下一步”，我还没准备好', previous)[:2] == ('decline', 'pause-scope')
+    assert policy('我可以继续吗？', previous)[0] == 'fresh'
+
+
+def test_research_conditions_reach_the_actual_response_payload(monkeypatch, tmp_path):
+    import json
+    import re
+    from types import SimpleNamespace
+    from domains.theraskill.theraskill_support.contracts import RoutingDecision
+    import domains.theraskill.theraskill_llm as llm
+
+    sent = []
+    def respond(system, payload, **_options):
+        sent.append((system, payload))
+        return json.dumps({"response_text": "先核对你想谈的主题。", "presentation_mode": "conversation",
+                           "structured_content": {}})
+    def checked_response(client, system, payload, **options):
+        result = json.loads(client.chat(system, payload, **options))
+        if options.get("validate"):
+            options["validate"](result)
+        return result
+    monkeypatch.setattr(llm, "chat_json_with_repair", checked_response)
+    conditions = ("base", "examples", "skill", "independent", "joint")
+    seen = {}
+    for condition in conditions:
+        engine = LLMSupportEngine.__new__(LLMSupportEngine)
+        engine.client = SimpleNamespace(model="test-condition-model", chat=respond)
+        engine.response_prompt = "Frozen common response prompt"
+        engine.max_runtime_prompt_tokens = 12000
+        engine.research_condition = condition
+        engine.estimate_prompt_tokens = lambda value: len(str(value)) // 4
+        engine._skill_context = lambda skill: {"instruction": "RESEARCH SKILL FIXTURE"}
+        record = SimpleNamespace(output_language="zh")
+        route = RoutingDecision(primary_skill="emotional-support", task_type="support",
+            detected_language="zh", risk_level="none_observed", retrieval_query="当前主题",
+            user_intent_summary="用户说明主题")
+        bundle = {"retrieval_mode": "support_v8_joint", "study_condition": condition,
+                  "candidate_card": {"id": "fixture-step", "current_move": "reflect"},
+                  "skill_state": {"mode": "fresh", "card": "fixture-step", "step": 0},
+                  "items": [{"release_unit_id": "example-1", "text_preview": "fixture example",
+                             "evidence_role": "style_example"}]}
+        engine._respond(record, route, bundle, "用户当前输入", None, [],
+                        {"applied": False}, 0, {"items": []})
+        seen[condition] = sent[-1][1]
+
+    for condition, payload in seen.items():
+        assert sent[conditions.index(condition)][0] == "Frozen common response prompt"
+        assert payload["retrieved_context"] == ([] if condition in {"base", "skill"} else
+                                                 LLMSupportEngine._retrieved_context({"items": [
+                                                     {"release_unit_id": "example-1", "text_preview": "fixture example",
+                                                      "evidence_role": "style_example"}]}))
+        assert bool(payload["skill_guidance"]) == (condition in {"skill", "independent", "joint"})
+        assert (payload["optional_research_card"] is not None) == (condition in {"skill", "independent", "joint"})
+    assert all(seen[condition]["routing"] == seen["base"]["routing"] for condition in conditions)
+    assert all(seen[condition]["latest_user_message"] == "用户当前输入" for condition in conditions)
+
+
+@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
+def test_v8_retriever_keeps_the_five_registered_resource_conditions_separate():
+    from domains.theraskill.support_v8 import Library, resource_dir
+    lib = Library(resource_dir())
+    query = "我想先和室友聊聊，复习安排暂时放一放。"
+    previous = {'mode': 'fresh', 'card': 'first-step', 'step': 0, 'resource': lib.identity}
+    examples = lib.search(query, 5, utterance=query, previous=previous, condition='examples_only')
+    skill = lib.search(query, 5, utterance=query, previous=previous, condition='skill_only')
+    independent = lib.search(query, 5, utterance=query, previous=previous, condition='independent')
+    joint = lib.search(query, 5, utterance=query, previous=previous, condition='joint')
+    assert examples['candidate_card'] is None and examples['skill_state']['card'] is None
+    assert examples['items'] and not skill['items']
+    assert skill['candidate_card'] is not None
+    assert independent['candidate_card'] is not None and independent['items']
+    assert joint['candidate_card'] is not None and joint['items']
+    assert independent['study_condition'] == 'independent' and joint['study_condition'] == 'joint'
+
+
+def test_authored_boundary_set_handles_quoted_questioned_and_reversed_yes():
+    from domains.theraskill.skill_grounding import policy
+
+    previous = {'mode': 'fresh', 'card': 'first-step', 'step': 0}
+    examples = [
+        ('你能等我说了再做下一步吗？', False),
+        ('下一步？', False),
+        ('我准备好了会告诉你，下一步先等等。', False),
+        ('我不想进入下一步。', False),
+        ('之前说可以进入下一步的是她。', False),
+        ('先看看下一步的说明，暂时别开始。', False),
+        ('“好，那我们继续上一步。”', False),
+        ('可以推进下一步，不过我改变主意了。', False),
+        ('下一步', True),
+        ('请推进下一步。', True),
+        ('好，那我们继续上一步。', True),
+        ('我考虑好了，咱俩接着刚才的步骤往下走。', True),
+        ('没问题，就按刚才说的继续吧。', True),
+        ('我决定继续刚才的步骤。', True),
+    ]
+    for text, expected in examples:
+        actual = policy(text, previous)[0] in {'continue', 'exit'}
+        assert actual is expected, (text, actual, expected)
+
+
+def test_support_configuration_follows_v8_manifest_not_an_unrelated_index(tmp_path, monkeypatch):
+    from domains.theraskill.services.support_api.app import SupportAPISettings
+    from domains.theraskill.support_v8 import release_identity
+
+    monkeypatch.setenv("THERASKILL_KNOWLEDGE_RELEASE_ID", "unrelated")
+    monkeypatch.setenv("THERASKILL_V8_DIR", str(tmp_path))
+    assert SupportAPISettings().knowledge_release_id == "support-v8-unconfigured"
+    (tmp_path / "manifest.json").write_text('{"format":"support-v8-joint"}')
+    assert SupportAPISettings().knowledge_release_id == release_identity(tmp_path)
+    assert SupportAPISettings(knowledge_release_id="custom").knowledge_release_id == "custom"

@@ -39,21 +39,30 @@ def check_partitions(manifest, records, retrieval_documents=(), few_shot=()):
     if digest(records) != manifest["source_sha256"]:
         raise ValueError("Corpus changed since the split was frozen")
     groups = manifest["source_groups"]
+    if (digest(groups) != manifest["split_sha256"]
+            or set(groups) != {row["source_group"] for row in records}):
+        raise ValueError("Source split changed since it was frozen")
+    few_shot = list(few_shot)
     locked = {r["source_group"] for r in records if groups[r["source_group"]] != "development"}
     for example in few_shot:
         if groups.get(example.get("source_group")) != "development":
             raise ValueError("Correction memory must contain development groups only")
     held_out = [r for r in records if r["source_group"] in locked]
     for item in [*retrieval_documents, *({"source_group":e["source_group"], "text":json.dumps(e, ensure_ascii=False)} for e in few_shot)]:
-        if "source_group" not in item:
+        group = item.get("source_group")
+        if not isinstance(group, str) or not group.strip():
             raise ValueError("Research retrieval entries need an audited source group")
-        if item["source_group"] in locked:
+        if group in locked:
             raise ValueError("Held-out family in the retrieval index")
+        if not isinstance(item.get("text"), str) or not item["text"].strip():
+            raise ValueError("Research retrieval entries need audited text")
         passage = "".join(item["text"].split()).casefold()
         for case in held_out:
             texts = [case["cue"], *case["actions"].values(), *case.get("answer_keys", [])]
             if any("".join(t.split()).casefold() in passage for t in texts if t.strip()):
                 raise ValueError("Held-out text or answer in the retrieval index")
+        if groups.get(group) != "development":
+            raise ValueError("Unregistered retrieval source group")
 
 
 def pseudonym(key: bytes, value: str):

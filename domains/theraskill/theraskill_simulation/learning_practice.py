@@ -55,7 +55,8 @@ def learning_evaluation_signature(model_config_path: str | Path | None = None,
         # Credentials and arbitrary provider extensions are deliberately absent.
         # Even connection URLs/request controls are only kept inside this digest.
         keys = ("provider", "model", "name", "base_url", "temperature", "max_output_tokens",
-                "timeout_seconds", "retry_attempts", "response_format_json", "thinking", "reasoning_effort", "ssl_verify")
+                "timeout_seconds", "retry_attempts", "response_format_json", "thinking", "reasoning_effort", "ssl_verify",
+                "seed", "enable_thinking")
         result["model_sha256"] = _hash({key: config.get(key) for key in keys})
     except Exception:
         result.update(status="unavailable", model_sha256=_hash({"status": "unavailable"}))

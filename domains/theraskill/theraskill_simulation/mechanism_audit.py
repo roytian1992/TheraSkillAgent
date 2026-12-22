@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from pathlib import Path
 import time
 import uuid
 
@@ -44,9 +45,24 @@ class RecordingClient:
                           provider_requests=getattr(self.client, "last_request_count", None))
             self.records.append(record)
             if self.folder:
-                path = self.folder / ("call-" + record["call_id"] + ".json")
-                temporary = path.with_suffix(".tmp")
-                temporary.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
-                os.replace(temporary, path)
+                folder = Path(self.folder)
+                folder.mkdir(parents=True, exist_ok=True)
+                path = folder / ("call-" + record["call_id"] + ".json")
+                temporary = folder / ("." + path.name + ".tmp")
+                descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                try:
+                    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+                        stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(temporary, path)
+                    directory = os.open(folder, os.O_RDONLY)
+                    try:
+                        os.fsync(directory)
+                    finally:
+                        os.close(directory)
+                finally:
+                    if temporary.exists():
+                        temporary.unlink()
             if self.recorder:
                 self.recorder(record, system_prompt, user_payload, options)
