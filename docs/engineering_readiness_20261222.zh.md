@@ -94,3 +94,13 @@ TheraSkillAgent 督导自进化与支持对话 · 工程就绪记录 · 2026 年
 - `tests/test_theraskill_paired_evaluation.py`
 - `tests/test_theraskill_study_runner.py`
 - `tests/test_theraskill_support_workflows.py`
+
+## 2026-12-22 后续工程收尾
+
+在原 RC3 验收之后，新增了独立的最小运行策略层 `theraskill_agent/runtime_policy.py`。它只记录并校验安全、对话边界、任务类型、会话阶段、用户意愿和证据是否可用，不把场景标签或细粒度动作扩展成新的运行时分支。该策略结果已写入 `RoutingDecision.runtime_policy`，供每个支持回合审计和实验复现使用。现有检索条件和活动部署行为没有被替换。
+
+新增 `configs/paper_experiment_plan_v1.json` 与 `scripts/Simulation/validate_paper_experiment_plan.py`。验证器在不运行实验的情况下检查三项主实验、人工工时上限、确认实验关闭状态、模型和知识版本锁、盲法与统计计划字段。当前设计仍为 `pre_confirmatory_locked_design`，正式确认实验保持关闭。
+
+本轮专项验证为 49 项通过、12 项因浏览器系统库或私有测试资源缺失而跳过。带真实 RC3 support-v8 资源和隔离测试环境的完整候选套件为 **700 通过、8 个警告、0 失败**，运行时间 114.23 秒。测试使用 Python 3.12.7、pytest 8.4.2、空的 `CUDA_VISIBLE_DEVICES`，没有改动 GPU 0。
+
+代码已提交并推送到 GitHub `feature/skill-grounding`。当前应以 `git log -1` 和远端分支核对为准。提交仍未使用 GPG 签名，这是本机签名配置问题，不影响内容哈希和远端提交校验。

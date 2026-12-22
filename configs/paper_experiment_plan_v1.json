@@ -1,0 +1,58 @@
+{
+  "schema_version": "theraskill_paper_experiment_plan_v1",
+  "status": "pre_confirmatory_locked_design",
+  "formal_confirmation_started": false,
+  "human_budget": {
+    "reviewers_target": 3,
+    "reviewers_max": 5,
+    "working_days": 20,
+    "hours_per_person_per_day_max": 2,
+    "total_hours_min": 72,
+    "total_hours_max": 98,
+    "capacity_hours": 120
+  },
+  "experiments": [
+    {
+      "id": "mechanism_knowledge_coupling",
+      "cases": 72,
+      "pairs": 36,
+      "conditions": ["dense_only", "gated_skill_knowledge"],
+      "human_gold_required": true,
+      "formal_confirmation": false
+    },
+    {
+      "id": "support_response_quality",
+      "cases": 60,
+      "conditions": ["dense_only", "gated_skill_knowledge"],
+      "replicates_per_condition": 2,
+      "responses": 240,
+      "human_gold_required": true,
+      "formal_confirmation": false
+    },
+    {
+      "id": "evolution_trace_quality",
+      "traces": 60,
+      "high_impact_review": "all",
+      "ordinary_review": "stratified_sample",
+      "human_gold_required": true,
+      "formal_confirmation": false
+    }
+  ],
+  "lock_requirements": [
+    "case_manifest_sha256",
+    "gold_label_manifest_sha256",
+    "model_and_prompt_digest",
+    "knowledge_release_id",
+    "bge_m3_index_sha256",
+    "randomization_seed",
+    "rater_blinding_protocol",
+    "adjudication_protocol",
+    "statistical_analysis_plan"
+  ],
+  "primary_outcomes": [
+    "boundary_violation_rate",
+    "risk_bypass_recall",
+    "human_quality_score",
+    "evolution_regression_rate"
+  ]
+}

@@ -120,3 +120,15 @@ The 42 task-relevant source changes were committed locally on `feature/skill-gro
 No confirmatory study was run. No active deployment or GPU 0 was changed. The separate knowledge candidate with 2,801 rows was not packaged as the runtime resource because its manifest still requires a second human review and its flat rows do not match the application's current indexer input schema.
 
 Re-run export, build, package-install, and asset checks after any source change. Never overwrite the historical `20261221-engineering-preflight` evidence directory.
+
+## Later closeout update
+
+The earlier push statement above is historical. After the device key was added to GitHub, the branch was successfully pushed and the remote ref was verified. The current branch head must be read from `git log -1` and `git ls-remote --heads origin refs/heads/feature/skill-grounding`.
+
+The following pre-confirmatory engineering changes were then added.
+
+- `theraskill_agent/runtime_policy.py` defines a small fail-closed policy for safety, conversational boundary, task class, stage, willingness, and evidence availability. The policy is recorded in `RoutingDecision.runtime_policy`. It does not replace the existing LLM router or retrieval implementation.
+- `configs/paper_experiment_plan_v1.json` freezes the current three-study design and keeps formal confirmation disabled. `scripts/Simulation/validate_paper_experiment_plan.py` validates the design without running any model call or experiment.
+- Focused policy, plan, safety, support-v8, support-workflow and knowledge-browser checks reported 49 passed and 12 skipped. The isolated full candidate suite with the real RC3 support-v8 resource reported **700 passed, 8 warnings, 0 failed** in 114.23 seconds. The command used an empty `CUDA_VISIBLE_DEVICES` and did not change GPU 0.
+
+No confirmatory case generation, human rating, or formal model comparison was run in this update. The private support-v8 resource remains outside Git. The latest commit is unsigned because local GPG signing is unavailable.

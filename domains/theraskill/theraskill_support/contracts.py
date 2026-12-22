@@ -139,6 +139,9 @@ class RoutingDecision(ContractModel):
     routing_source: str = "llm"
     retrieval_query: str
     user_intent_summary: str
+    # Auditable hard-gate resolution. Fine-grained scene and editorial labels
+    # are intentionally excluded from this object and remain retrieval data.
+    runtime_policy: dict[str, Any] = Field(default_factory=dict)
 
 
 class SupportTurnTrace(ContractModel):

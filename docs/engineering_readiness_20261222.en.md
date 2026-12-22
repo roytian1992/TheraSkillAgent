@@ -94,3 +94,13 @@ One synthetic paired task completed the technical endpoint rehearsal. Its A/E or
 - `tests/test_theraskill_paired_evaluation.py`
 - `tests/test_theraskill_study_runner.py`
 - `tests/test_theraskill_support_workflows.py`
+
+## Later engineering closeout on 2026-12-22
+
+After the original RC3 check, the project gained a separate minimal runtime policy in `theraskill_agent/runtime_policy.py`. It validates and records only safety, conversational boundary, task class, conversation stage, user willingness, and evidence availability. Scene facets and fine-grained editorial moves are not expanded into additional runtime branches. The result is stored in `RoutingDecision.runtime_policy` for per-turn audit and study reproducibility. Existing retrieval conditions and active deployment behavior were not replaced.
+
+`configs/paper_experiment_plan_v1.json` and `scripts/Simulation/validate_paper_experiment_plan.py` provide a non-running design lock. The validator checks the three primary studies, human-workload ceiling, disabled confirmatory execution, model and knowledge release locks, blinding, and statistical-plan fields. The design remains `pre_confirmatory_locked_design` and formal confirmation remains disabled.
+
+Focused checks passed 49 tests. Twelve were skipped because browser system libraries or private test resources were unavailable. The full candidate suite with the real RC3 support-v8 resource and isolated environment reported **700 passed, 8 warnings, 0 failed** in 114.23 seconds. It used Python 3.12.7, pytest 8.4.2, an empty `CUDA_VISIBLE_DEVICES`, and did not change GPU 0.
+
+The code was committed and pushed to GitHub on `feature/skill-grounding`. Use `git log -1` and the remote branch to verify the current head. The latest commit remains unsigned because of local GPG configuration.

@@ -15,7 +15,8 @@ from .contracts import (
     SupportSessionRecord,
 )
 from .safety import screen_safety_risk
-from domains.theraskill.skill_grounding import STOP
+from domains.theraskill.skill_grounding import STOP, policy as grounding_policy
+from theraskill_agent.runtime_policy import resolve_runtime_policy
 from domains.theraskill.support_v8 import Library, LIMIT, resource_dir
 from domains.theraskill.runtime import runtime_root
 
@@ -52,6 +53,14 @@ _ARTIFACT_INTENT = {
 
 def _explicit_artifact_request(text: str, task_type: str) -> bool:
     return any(pattern.search(text) for pattern in _ARTIFACT_INTENT.get(task_type, ()))
+
+
+def _runtime_boundary_state(text: str) -> str:
+    """Expose coarse existing boundary cues for audit without rerouting."""
+    if STOP.search(text or ""):
+        return "stop"
+    mode, _key, _step = grounding_policy(text or "", {})
+    return {"listen": "listen", "decline": "decline", "repair": "repair"}.get(mode, "none")
 
 # A support turn should be grounded when it asks for psychological guidance or
 # describes a person's situation.  A small set of high-precision, low-risk
@@ -286,6 +295,7 @@ class LLMSupportEngine:
                 "acknowledgement": "确认或感谢",
                 "product_help": "产品使用提示",
             }[kind],
+            runtime_policy=resolve_runtime_policy(skill="emotional-support"),
         )
 
     def _fast_path_history(
@@ -370,6 +380,7 @@ class LLMSupportEngine:
                 detected_language=record.output_language, risk_level="none_observed",
                 requires_immediate_safety_attention=False, routing_source="explicit_workflow",
                 retrieval_query=query, user_intent_summary=record.workflow,
+                runtime_policy=resolve_runtime_policy(skill=workflow_skills[record.workflow]),
             ), 0
         source_messages = getattr(getattr(record, "public", None), "messages", [])
         safety = screen_safety_risk(source_messages[-1].text if source_messages else latest_text)
@@ -458,6 +469,12 @@ class LLMSupportEngine:
             routing_source=routing_source,
             retrieval_query=str(raw.get("retrieval_query") or latest_text).strip(),
             user_intent_summary=str(raw.get("user_intent_summary") or latest_text[:240]).strip(),
+            runtime_policy=resolve_runtime_policy(
+                safety_level=risk_level,
+                boundary_state=_runtime_boundary_state(latest_text),
+                skill=primary,
+                evidence_available=True,
+            ),
         )
         if not decision.retrieval_query:
             raise ValueError("routing returned an empty retrieval query")
