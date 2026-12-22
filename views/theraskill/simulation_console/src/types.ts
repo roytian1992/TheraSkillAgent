@@ -18,6 +18,7 @@ export type Scenario = {
   language?: SessionLanguage
   scenario_brief?: string
   scenario_tags: string[]
+  generation_constraints?: string
   recommended_turn_budget?: number
   split_labels: Record<string, string>
   generated?: boolean
@@ -48,7 +49,7 @@ export type Scenario = {
   }
 }
 
-export type PatientFact = { content: string; sensitivity: 'surface' | 'moderate' | 'sensitive' }
+export type PatientFact = { content: string; sensitivity: 'surface' | 'moderate' | 'sensitive'; facilitating_conditions?: string[]; blocking_conditions?: string[] }
 export type PatientLifeEvent = PatientFact & { event_id: string; time_label: string; impact: string }
 export type PatientDossier = {
   display_name: string; age: string; gender: string; occupation: string; relationship_status: string

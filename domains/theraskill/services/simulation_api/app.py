@@ -282,6 +282,7 @@ def scenario_public_digest(row: dict[str, Any], *, include_review_details: bool 
             "batch_id",
             "batch_index",
             "batch_size",
+            "generation_constraints",
             "revision",
             "grounding_status",
             "parent_scenario_id",
@@ -604,7 +605,7 @@ def create_app(
                 raise ValueError("Patient bundle could not be read")
             return updates
         metadata = bundle.setdefault("metadata", {})
-        for key in ("case_family", "difficulty_band", "risk_band", "scenario_tags"):
+        for key in ("case_family", "difficulty_band", "risk_band", "scenario_tags", "generation_constraints", "recommended_turn_budget"):
             if key in updates:
                 metadata[key] = updates[key]
         authoritative = bundle.setdefault("authoritative_layer", {})
@@ -1067,8 +1068,9 @@ def create_app(
         patient = dossier_from_bundle(bundle, current)
         seed = ScenarioGenerationRequest(brief=current["scenario_brief"], language=current.get("language") or "zh",
             scenario_family=current["scenario_family"], difficulty_band=current.get("difficulty_band") or "medium",
-            risk_band=current.get("risk_band") or "low", patient=patient)
-        package = {k: current[k] for k in ("scenario_brief", "scenario_family", "case_family", "scenario_tags", "difficulty_band", "risk_band", "recommended_turn_budget") if k in current}
+            risk_band=current.get("risk_band") or "low", constraints=current.get("generation_constraints") or "", patient=patient,
+            recommended_turn_budget=current.get("recommended_turn_budget") or 6)
+        package = {k: current[k] for k in ("scenario_brief", "scenario_family", "case_family", "scenario_tags", "difficulty_band", "risk_band", "generation_constraints", "recommended_turn_budget") if k in current}
         package["initial_session_state"] = (bundle.get("runtime_state_seed") or {}).get("initial_session_state", {})
         package = effective_scenario_package(patient, package, seed)
         provenance = bundle.get("provenance") or {}

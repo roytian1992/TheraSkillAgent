@@ -124,6 +124,8 @@ export default function App() {
   const [draftTags, setDraftTags] = useState('')
   const [draftDifficulty, setDraftDifficulty] = useState('medium')
   const [draftRisk, setDraftRisk] = useState('low')
+  const [draftConstraints, setDraftConstraints] = useState('')
+  const [draftTurnBudget, setDraftTurnBudget] = useState(6)
   const [reviewReason, setReviewReason] = useState('')
   const [overrideModelReview, setOverrideModelReview] = useState(false)
   const [governanceBusy, setGovernanceBusy] = useState(false)
@@ -249,6 +251,8 @@ export default function App() {
     setDraftTags((selected.scenario_tags || []).join('、'))
     setDraftDifficulty(selected.difficulty_band || 'medium')
     setDraftRisk(selected.risk_band || 'low')
+    setDraftConstraints(selected.generation_constraints || '')
+    setDraftTurnBudget(selected.recommended_turn_budget || 6)
     setReviewReason('')
     setBatchNotice('')
   }, [selected?.scenario_id])
@@ -406,6 +410,8 @@ export default function App() {
         scenario_tags: draftTags.split(/[、,，]/).map((item) => item.trim()).filter(Boolean),
         difficulty_band: draftDifficulty,
         risk_band: draftRisk,
+        generation_constraints: draftConstraints.trim(),
+        recommended_turn_budget: Math.max(2, Math.min(12, draftTurnBudget)),
       })
       setScenarios((rows) => rows.map((row) => row.scenario_id === result.scenario.scenario_id ? result.scenario : row))
       setSelected(result.scenario)
@@ -1007,7 +1013,9 @@ export default function App() {
                           <div className="governance-selects">
                             <label>{tr("难度")}<select value={draftDifficulty} onChange={(event) => setDraftDifficulty(event.target.value)}><option value="low">{tr("低")}</option><option value="medium">{tr("中")}</option><option value="high">{tr("高")}</option></select></label>
                             <label>{tr("风险")}<select value={draftRisk} onChange={(event) => setDraftRisk(event.target.value)}><option value="low">{tr("低")}</option><option value="elevated">{tr("需关注")}</option><option value="high">{tr("高")}</option></select></label>
+                            <label>{tr("建议轮次")}<input type="number" min={2} max={12} value={draftTurnBudget} onChange={(event) => setDraftTurnBudget(Number(event.target.value) || 6)} /></label>
                           </div>
+                          <label>{tr("场景约束（可选）")}<textarea value={draftConstraints} onChange={(event) => setDraftConstraints(event.target.value)} rows={2} maxLength={2000} /></label>
                           <div className="governance-actions"><button className="secondary-button" onClick={() => setDraftEditOpen(false)}>{tr("取消")}</button><button className="primary-button" onClick={() => void saveGeneratedDraft()} disabled={governanceBusy || draftBrief.trim().length < 8}>{tr("保存并重新检查")}</button></div>
                         </div>
                       )}

@@ -309,6 +309,7 @@ dt { color: var(--muted); } dd { margin: 0; font-weight: 650; }
 .patient-editor legend { font-weight: 600; padding: 0 6px; }
 .patient-fact, .patient-event { display: grid; gap: 10px; padding: 12px 0; border-bottom: 1px solid #e5ebe7; margin-bottom: 12px; }
 .patient-event { border: 1px solid #dce5df; background: #f7faf8; border-radius: 10px; padding: 14px; }
+.patient-condition-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .patient-editor button { justify-self: start; }
 .online-generation-band details { margin: 16px 0; }
 .online-generation-band > .patient-grounding { display: flex; align-items: center; gap: 8px; margin: 12px 0; }

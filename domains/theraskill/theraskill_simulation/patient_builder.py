@@ -20,6 +20,11 @@ class PatientFact(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     content: str = Field(min_length=1, max_length=2000)
     sensitivity: Literal["surface", "moderate", "sensitive"] = "moderate"
+    # Optional author controls. They are kept with the fact and compiled into
+    # the private disclosure graph, while the public runtime context omits
+    # hidden facts and their conditions.
+    facilitating_conditions: list[str] = Field(default_factory=list, max_length=6)
+    blocking_conditions: list[str] = Field(default_factory=list, max_length=6)
 
 
 class PatientLifeEvent(PatientFact):
@@ -60,6 +65,10 @@ class PatientDossier(BaseModel):
             raise ValueError("Hidden concerns must have moderate or sensitive disclosure")
         if any(len(value) > 1000 for values in (self.current_emotions, self.goals, self.training_objectives) for value in values):
             raise ValueError("Patient list entries must be at most 1000 characters")
+        if any(len(condition) > 300 for fact in [*self.background, *self.recent_events, *self.hidden_concerns]
+               for conditions in (fact.facilitating_conditions, fact.blocking_conditions)
+               for condition in conditions):
+            raise ValueError("Disclosure conditions must be at most 300 characters")
         return self
 
 
@@ -92,8 +101,12 @@ def dossier_from_bundle(bundle: dict[str, Any], row: dict[str, Any]) -> PatientD
         surface = {str(n.get("content")) for n in nodes if n.get("sensitivity") == "surface"}
         presenting = _strings((persona.get("psychological_model") or {}).get("presenting_problems"))
         public = [s for s in presenting if s in surface]
-        background = [PatientFact(content=n["content"][:2000], sensitivity="surface") for n in nodes if n.get("content") and n.get("sensitivity") == "surface"][:20]
-        concerns = [PatientFact(content=n["content"][:2000], sensitivity=n["sensitivity"]) for n in nodes if n.get("content") and n.get("sensitivity") in {"moderate", "sensitive"}][:20]
+        def fact_from_node(node: dict[str, Any], sensitivity: str | None = None) -> PatientFact:
+            return PatientFact(content=node["content"][:2000], sensitivity=sensitivity or node.get("sensitivity") or "moderate",
+                facilitating_conditions=list(node.get("facilitating_conditions") or []),
+                blocking_conditions=list(node.get("blocking_conditions") or []))
+        background = [fact_from_node(n, "surface") for n in nodes if n.get("content") and n.get("sensitivity") == "surface"][:20]
+        concerns = [fact_from_node(n) for n in nodes if n.get("content") and n.get("sensitivity") in {"moderate", "sensitive"}][:20]
     communication = persona.get("communication_profile") or {}
     return PatientDossier(
         display_name=str(identity.get("display_name") or card.get("display_name") or ""),
@@ -117,7 +130,7 @@ def compile_patient(bundle: dict[str, Any], row: dict[str, Any], patient: Patien
         raise ValueError("A presenting concern is required to build a patient")
     nodes: list[dict[str, Any]] = []
 
-    def add(content: str, sensitivity: str, *, event: PatientLifeEvent | None = None):
+    def add(content: str, sensitivity: str, *, fact: PatientFact | None = None, event: PatientLifeEvent | None = None):
         if not content.strip():
             return
         fact_id = "fact_" + hashlib.sha256(content.encode()).hexdigest()[:20]
@@ -131,21 +144,21 @@ def compile_patient(bundle: dict[str, Any], row: dict[str, Any], patient: Patien
             "fact_id": fact_id, "content": content, "sensitivity": sensitivity,
             "allowed_state_bands": {"surface": ["surface", "moderate", "deep"], "moderate": ["moderate", "deep"], "sensitive": ["deep"]}[sensitivity],
             "default_response_mode": {"surface": "answer", "moderate": "hint", "sensitive": "withhold"}[sensitivity],
-            "facilitating_conditions": ["supportive validation", "non-judgmental exploration"],
-            "blocking_conditions": ["pressure", "premature interpretation"],
+            "facilitating_conditions": list((event or fact).facilitating_conditions) if (event or fact) and (event or fact).facilitating_conditions else ["supportive validation", "non-judgmental exploration"],
+            "blocking_conditions": list((event or fact).blocking_conditions) if (event or fact) and (event or fact).blocking_conditions else ["pressure", "premature interpretation"],
             **({"event_id": event.event_id, "time_label": event.time_label} if event else {}),
         })
 
     add(patient.presenting_concern, "surface")
     for fact in patient.background:
-        add(fact.content, fact.sensitivity)
+        add(fact.content, fact.sensitivity, fact=fact)
     for event in patient.recent_events:
         # Keep timing and consequences attached to the fact, including after
         # context compilation; do not pass the full private timeline separately.
         content = " | ".join(v for v in (event.time_label, event.content, event.impact) if v)
         add(content, event.sensitivity, event=event)
     for fact in patient.hidden_concerns:
-        add(fact.content, "sensitive" if fact.sensitivity == "surface" else fact.sensitivity)
+        add(fact.content, "sensitive" if fact.sensitivity == "surface" else fact.sensitivity, fact=fact)
     for goal in patient.goals:
         add(("Current goal: " if english else "当前希望：") + goal, "moderate")
 
@@ -179,7 +192,7 @@ def compile_patient(bundle: dict[str, Any], row: dict[str, Any], patient: Patien
         ]},
     }
     result.update(patient_dossier=patient.model_dump(mode="json"), _patient_persona_v2=persona)
-    result.setdefault("metadata", {}).update({key: row.get(key) for key in ("case_family", "difficulty_band", "risk_band", "scenario_tags", "language", "revision")})
+    result.setdefault("metadata", {}).update({key: row.get(key) for key in ("case_family", "difficulty_band", "risk_band", "scenario_tags", "generation_constraints", "recommended_turn_budget", "language", "revision")})
     layer = result.setdefault("authoritative_layer", {})
     layer["visible_profile"] = {"presenting_problem_profile": [patient.presenting_concern], "emotional_profile": patient.current_emotions, "public_case_facts": public}
     layer["hidden_profile"] = {"withheld_or_unspoken_concerns": hidden}
@@ -218,7 +231,8 @@ def build_patient_scenario(request: Any, output_root: Path, *, bundle: dict[str,
            "revision": 1, "scenario_family": request.scenario_family, "case_family": "Synthetic patient" if request.language == "en" else "合成患者",
            "scenario_brief": request.brief, "difficulty_band": request.difficulty_band, "risk_band": request.risk_band,
            "language": request.language, "scenario_tags": request.scenario_tags or [request.scenario_family],
-           "recommended_turn_budget": 6, "split_labels": {"formal_split": "generated"}, "generated": True,
+           "generation_constraints": request.constraints, "recommended_turn_budget": request.recommended_turn_budget,
+           "split_labels": {"formal_split": "generated"}, "generated": True,
            "synthetic": True, "review_status": "draft", "review_history": [], "generated_at": now}
     base = deepcopy(bundle or {})
     base.update(schema_version="theraskill_generated_case_bundle_v2", case_id=row["case_id"], bundle_id=f"bundle_{uuid.uuid4().hex}",

@@ -103,6 +103,30 @@ def test_supplied_facts_are_pinned_before_package_and_review(tmp_path, monkeypat
     assert review["learner_role_card"] == result["scenario"]["learner_role_card"]
 
 
+def test_generation_preserves_scenario_controls(tmp_path, monkeypatch):
+    from domains.theraskill import theraskill_llm
+    dossier = PatientDossier(presenting_concern="Work stress makes it hard to rest.",
+        recent_events=[{"event_id": "model", "content": "Attended a meeting.", "sensitivity": "surface"}],
+        training_objectives=["Reflect feelings"]).model_dump(mode="json")
+    def model(client, prompt, payload, **kwargs):
+        stage = payload["workflow_stage"]
+        if stage == "plan": return {"training_goal": "Practice validation"}
+        if stage == "patient": return {"patient": dossier}
+        if stage == "package": return {"scenario_brief": "Supportive exploration of a difficult work week."}
+        return {"status": "pass", "issues": []}
+    monkeypatch.setattr(theraskill_llm, "chat_json_with_repair", model)
+    generator = LLMScenarioGenerator.__new__(LLMScenarioGenerator)
+    generator.client = object(); generator.prompts = {"zh": "prompt", "en": "prompt"}; generator.output_root = tmp_path
+    generator._knowledge_context = lambda req: {"status": "disabled", "items": []}
+    generated = generator.generate(ScenarioGenerationRequest(
+        brief="Explore recent work stress and coping.", language="en", scenario_tags=["validation", "workplace"],
+        constraints="Keep the encounter outpatient and avoid diagnosis.", recommended_turn_budget=8,
+    ))
+    assert generated["scenario"]["scenario_tags"] == ["validation", "workplace"]
+    assert generated["scenario"]["generation_constraints"] == "Keep the encounter outpatient and avoid diagnosis."
+    assert generated["scenario"]["recommended_turn_budget"] == 8
+
+
 def test_resume_reuses_completed_stages_and_stable_saved_result(tmp_path, monkeypatch):
     broken = [True]
     gen, calls = generator(tmp_path, monkeypatch, fail=lambda stage: stage == "package" and broken[0])

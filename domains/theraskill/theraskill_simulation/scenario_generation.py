@@ -22,6 +22,7 @@ class ScenarioGenerationRequest(BaseModel):
     scenario_family: str = "supportive_exploration"
     difficulty_band: str = "medium"
     risk_band: str = "low"
+    recommended_turn_budget: int = Field(default=6, ge=2, le=12)
     language: str = "zh"
     scenario_tags: list[str] = Field(default_factory=list)
     constraints: str = Field(default="", max_length=2000)
@@ -82,6 +83,7 @@ class ScenarioDraftUpdateRequest(BaseModel):
     risk_band: str | None = Field(default=None, min_length=1, max_length=40)
     scenario_tags: list[str] | None = None
     recommended_turn_budget: int | None = Field(default=None, ge=2, le=12)
+    generation_constraints: str | None = Field(default=None, max_length=2000)
     learner_role_card: dict[str, Any] | None = None
     patient: PatientDossier | None = None
     expected_revision: int | None = Field(default=None, ge=1)
@@ -262,6 +264,7 @@ def effective_scenario_package(patient: PatientDossier, package: dict, request: 
     """Use the same compilation as saving, so the reviewer sees the final facts."""
     package = {**package, "scenario_family": request.scenario_family,
                "difficulty_band": request.difficulty_band, "risk_band": request.risk_band,
+               "generation_constraints": request.constraints,
                "case_family": package.get("case_family") or ("Synthetic patient" if request.language == "en" else "合成患者"),
                "scenario_tags": _clean_list(package.get("scenario_tags"), limit=12) or _clean_list(request.scenario_tags, limit=12) or [request.scenario_family]}
     row = {**request.model_dump(mode="json"), **package, "case_id": "review-candidate", "revision": 1,
@@ -500,7 +503,8 @@ class LLMScenarioGenerator:
             "language": request.language,
             "scenario_brief": brief,
             "scenario_tags": tags,
-            "recommended_turn_budget": max(2, min(int(result.get("recommended_turn_budget") or 4), 12)),
+            "recommended_turn_budget": max(2, min(int(result.get("recommended_turn_budget") or request.recommended_turn_budget), 12)),
+            "generation_constraints": request.constraints,
             "split_labels": {"formal_split": "generated", "pilot_split": "generated"},
             "learner_role_card": result.get("learner_role_card") or {},
             "generated": True,
@@ -528,6 +532,7 @@ class LLMScenarioGenerator:
                 "case_family": scenario["case_family"],
                 "risk_band": scenario["risk_band"],
                 "difficulty_band": scenario["difficulty_band"],
+                "generation_constraints": request.constraints,
                 "scenario_tags": tags,
                 "synthetic": True,
                 "language": request.language,

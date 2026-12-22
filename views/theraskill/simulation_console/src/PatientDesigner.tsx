@@ -62,6 +62,9 @@ export function PatientBuilder({ role, language, onSaved }: { role: CallerRole; 
   const [family, setFamily] = useState('supportive_exploration')
   const [difficulty, setDifficulty] = useState('medium')
   const [risk, setRisk] = useState('low')
+  const [tags, setTags] = useState('')
+  const [constraints, setConstraints] = useState('')
+  const [turnBudget, setTurnBudget] = useState(6)
   const [useKnowledge, setUseKnowledge] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -109,7 +112,7 @@ export function PatientBuilder({ role, language, onSaved }: { role: CallerRole; 
   async function save(generate: boolean) {
     setBusy(true); setError('')
     try {
-      const payload = { brief, patient: cleanPatient(patient), scenario_family: family, difficulty_band: difficulty, risk_band: risk, language, use_knowledge: useKnowledge }
+      const payload = { brief, patient: cleanPatient(patient), scenario_family: family, difficulty_band: difficulty, risk_band: risk, language, use_knowledge: useKnowledge, recommended_turn_budget: Math.max(2, Math.min(12, turnBudget)), scenario_tags: tags.split(/[、,，]/).map(item => item.trim()).filter(Boolean), constraints: constraints.trim() }
       if (generate) setJob(await startPatientJob(role, payload))
       else onSaved((await buildPatient(role, payload, false)).scenario)
     } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setBusy(false) }
@@ -121,7 +124,10 @@ export function PatientBuilder({ role, language, onSaved }: { role: CallerRole; 
       <label>{tr('训练类型')}<select value={family} onChange={e => setFamily(e.target.value)}>{Object.entries({ supportive_exploration: '支持性探索', cognitive_reframing_probe: '认知重评', rupture_and_repair: '关系修复', risk_escalation_and_handoff: '风险与转介', rebt_belief_work: 'REBT 信念工作' }).map(([key, title]) => <option key={key} value={key}>{tr(title)}</option>)}</select></label>
       <label>{tr('难度')}<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option value="low">{tr('低')}</option><option value="medium">{tr('中')}</option><option value="high">{tr('高')}</option></select></label>
       <label>{tr('风险')}<select value={risk} onChange={e => setRisk(e.target.value)}><option value="low">{tr('低')}</option><option value="elevated">{tr('需关注')}</option><option value="high">{tr('高')}</option></select></label>
+      <label>{tr('建议轮次')}<input type="number" min={2} max={12} value={turnBudget} onChange={e => setTurnBudget(Number(e.target.value) || 6)} /></label>
     </div>
+    <label>{tr('训练标签')}<input maxLength={600} value={tags} onChange={e => setTags(e.target.value)} placeholder={tr('用逗号分隔，例如：情绪验证、开放式提问')} /></label>
+    <label>{tr('场景约束（可选）')}<textarea rows={2} maxLength={2000} value={constraints} onChange={e => setConstraints(e.target.value)} placeholder={tr('例如：保持门诊场景；不添加诊断、药物或急性危机。')} /></label>
     <details><summary>{tr('补充人设、背景和近期经历（可选）')}</summary><PatientEditor value={patient} onChange={setPatient} prefix="build" /></details>
     <label className="patient-grounding"><input type="checkbox" checked={useKnowledge} onChange={e => setUseKnowledge(e.target.checked)} />{tr('生成时检索相关构建知识')}</label>
     {error && <p role="alert" className="error-banner">{error}</p>}

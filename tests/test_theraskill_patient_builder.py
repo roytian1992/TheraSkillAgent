@@ -76,6 +76,16 @@ def test_event_ids_are_unique_and_empty_concerns_cannot_build(tmp_path):
         build_patient_scenario(PatientBuildRequest(brief="A patient without a defined concern", patient=PatientDossier()), tmp_path)
 
 
+def test_author_controls_are_compiled_into_private_disclosure_nodes(tmp_path):
+    dossier = patient()
+    dossier.hidden_concerns[0].facilitating_conditions = ["先确认感受，再询问最担心的是什么"]
+    dossier.hidden_concerns[0].blocking_conditions = ["被催促时暂不展开"]
+    bundle = build_patient_scenario(PatientBuildRequest(brief="Explore work stress through supportive questions.", patient=dossier), tmp_path)["case_bundle"]
+    node = next(item for item in bundle["_patient_persona_v2"]["disclosure_graph"]["nodes"] if "Fears disappointing" in item["content"])
+    assert node["facilitating_conditions"] == ["先确认感受，再询问最担心的是什么"]
+    assert node["blocking_conditions"] == ["被催促时暂不展开"]
+
+
 def test_copying_resource_persona_retains_private_fact_sensitivity(tmp_path):
     original = build_patient_scenario(request(), tmp_path)["case_bundle"]
     # A released case may carry facts only in its external Persona v2, rather
