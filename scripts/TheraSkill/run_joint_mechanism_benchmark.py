@@ -81,7 +81,7 @@ def main() -> int:
     ap.add_argument("--output", type=Path, required=True)
     args = ap.parse_args()
     print("Historical development replay only. The v1 boundary and pair metrics were withdrawn. "
-          "See docs/joint_mechanism_v1_report.zh.md.", file=sys.stderr)
+          "Do not report these scores as evaluation results.", file=sys.stderr)
     cases = read_cases(args.cases)
     resource = support_v8.resource_dir()
     lib = support_v8.Library(resource)

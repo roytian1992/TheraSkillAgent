@@ -1,50 +1,47 @@
-# 独立资源 ZIP 安装
+# 支持对话、通用知识与模拟场景
 
-[English](resource_installation.en.md) · [部署](deployment.zh.md)
+[English](resource_installation.en.md) · [应用安装](deployment.zh.md) · [文档目录](README.md)
 
-程序单独安装。知识与情景素材各是一份 ZIP，按需分别交付、安装或更新。当前资源版本为 `phase7-20261028`。
+| 目标 | 使用的资源 | 操作 |
+|---|---|---|
+| 支持对话 | 仓库 `resources/` 下的 V8 压缩包 | 校验、解压、指定资源路径 |
+| 在工作台检索、编辑知识，或为课程检索材料 | 自备通用 JSONL、知识 ZIP 或已验证的通用索引 | 在「知识与索引」中安装或构建，校验后启用 |
+| 练习模拟会谈 | 手写档案、在线生成的草稿或独立场景 ZIP | 在[情景控制台](simulated_patients.zh.md)创建并审核，或安装场景包 |
 
-## 收到什么
+## 首次配置支持对话
 
-收到下面两份资源 ZIP 后，直接将需要的一份交给对应安装命令，不要解压 ZIP：
-
-| 文件 | 内容 | 压缩后 / 安装后 |
-| --- | --- | --- |
-| `knowledge-phase7-20261028.zip` | 2,196,286 条知识发布记录；保留证据、策略与来源字段 | 约 699 MiB / 6.28 GiB |
-| `simulation-phase7-20261028.zip` | 场景、病例、persona、注册表及现有语言覆盖文件 | 约 91 MiB / 669 MiB |
-
-每个 ZIP 内的 `package.json` 已包含包类型、文件大小、SHA-256 和来源/许可说明；安装器会自动核对，不需要外置 catalog 或 provenance 文件。包内不含模型权重、预构建向量索引、本机密钥、用户会话、业务数据库或生成草稿。代码许可不能代替原数据集的使用和再分发条件。
-
-安装资源本身约需 7 GiB；另外为 ZIP、临时解包、日志和索引预留空间。索引大小取决于模式、可检索记录与 embedding 维度，先运行 `index plan`。全量 hybrid 构建会占用本地 BGE-M3 的推理资源。
-
-## 安装和首次启用
-
-先完成 [程序安装](deployment.zh.md)，使用 0.5.0 或更新版本。以下命令显式指定工作目录，避免把资源装到另一份项目中：
+Git 版本包含 `resources/support-v8-rc3.tar.gz` 和同名 `.sha256` 文件。单独安装 wheel 或离线程序时，将这两个文件复制到应用项目的 `resources/`，从可写项目根目录执行以下命令。macOS 可将校验命令换成 `shasum -a 256 -c`。如已安装其他快照，请解压到新目录，保留原目录用于回退。
 
 ```bash
-theraskill-agent --project ~/TheraSkillAgent knowledge install \
-  --archive /path/to/knowledge-phase7-20261028.zip
-theraskill-agent --project ~/TheraSkillAgent simulation install \
-  --archive /path/to/simulation-phase7-20261028.zip
-
-theraskill-agent --project ~/TheraSkillAgent index plan \
-  --knowledge knowledge-phase7-20261028
-theraskill-agent --project ~/TheraSkillAgent index build \
-  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode hybrid
-theraskill-agent --project ~/TheraSkillAgent knowledge activate \
-  --index my-knowledge --knowledge knowledge-phase7-20261028
-theraskill-agent --project ~/TheraSkillAgent ui
+(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
+mkdir -p data/theraskill
+tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
+export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
+python -c 'from domains.theraskill.support_v8 import Library, resource_dir; lib = Library(resource_dir()); print(lib.identity, len(lib.docs), len(lib.cards), lib.matrix.shape)'
 ```
 
-源码项目在别处时，把所有 `~/TheraSkillAgent` 换成实际路径。生产索引使用 BGE-M3 hybrid 模式，需先安装 `retrieval` extra 并通过 embedding 连接检查。首次全量构建会读取数百万条记录并调用本地 BGE-M3；中断后可用相同输入和配置加 `--resume` 继续。
+正确输出为 `v8-b9931b6e1360388e 3199 62 (3261, 1024)`。此检查只读取本地文件。支持对话的 3,199 条是经筛选和部分改写的中文回应示例。62 张候选 Skill 卡单独提供适用条件与操作步骤。资源包含预计算向量，实际查询需要 `http://127.0.0.1:8081/v1/embeddings` 上的 BGE-M3，生成回应另需 LLM。
 
-首次安装模拟素材会在空工作目录中自动选中；已运行的应用需要重启。安装新版本不会覆盖已有资源，也不会自动替换活动知识索引。替换现有索引要完成效果对比和人工复核；上面的首次启用命令仅适用于尚无活动索引的设备。
+在同一环境运行 `theraskill-agent ui`。默认读取项目 `data/theraskill/support-v8/`，显式设置的 `THERASKILL_V8_DIR` 优先。更换资源后重启服务。首页的“Index”指通用知识索引，和支持对话资源各自检查。V8 无需执行“构建可搜索版本”，也不应上传到通用 ZIP 安装入口。
 
-也可在“知识与索引 → 添加资源”中分别上传：知识 ZIP 放入“安装知识包”，场景 ZIP 放入独立的“安装模拟场景包”。界面会拒绝放错入口的包。大型文件建议使用上述 CLI。
+## 通用知识和模拟场景
+
+按需运行对应命令。示例假设知识包的 ID 为 `my-knowledge-v1`，且工作台尚无活动索引。混合索引构建前先确认 BGE-M3 可用。选择 `--mode lexical` 可以只构建词法索引。
+
+```bash
+theraskill-agent knowledge install --archive ./my-knowledge.zip
+theraskill-agent index plan --knowledge my-knowledge-v1 --mode hybrid
+theraskill-agent index build --knowledge my-knowledge-v1 --id my-index --mode hybrid
+theraskill-agent index verify --index my-index
+theraskill-agent knowledge activate --index my-index --knowledge my-knowledge-v1
+theraskill-agent simulation install --archive ./my-simulation.zip
+```
+
+首次安装场景包后重启工作台。手动创建模拟患者可以直接开始。通用知识的 Build 操作创建候选索引，替换已有活动索引前要完成效果对比和人工复核。可用 `knowledge list` 与 `simulation list` 分别检查安装结果。更多示例见[通用知识索引](knowledge_and_indexes.zh.md)。
 
 ## 自定义资源包格式
 
-所有资源包使用同一个外壳：压缩包第一项必须是 `package.json`，包含
+通用知识、通用索引与模拟场景 ZIP 共用一种格式。压缩包第一项必须是 `package.json`，包含
 `schema_version: theraskill_resource_package_v1`、唯一的 `package_id`、资源
 `kind`、带 hash 的 `files` 清单和 `contract`。外壳统一，内容入口严格分开：
 
@@ -67,28 +64,3 @@ theraskill-agent simulation pack --source ./my-simulation \
 清单、每个文件的大小与 SHA-256、注册表 JSON 和每条记录的 `scenario_id`，通过
 后才原子移动到独立的资源目录。模拟场景包不会触发知识索引构建；资源版本不
 可覆盖，修改后使用新的 ID。
-
-## 检查安装
-
-```bash
-theraskill-agent --project ~/TheraSkillAgent knowledge list
-theraskill-agent --project ~/TheraSkillAgent provider check --kind llm --live
-theraskill-agent --project ~/TheraSkillAgent provider check --kind embedding --live
-theraskill-agent --project ~/TheraSkillAgent skill check transcript-normalizer
-```
-
-首页“使用准备”会显示模型连接、索引、情景素材与技能检查状态。进入情景控制台创建会话，确认素材可用。
-
-现有英文模拟素材为 **15 个试点场景、12 个病例覆盖**，并非全库翻译。现有知识中 `synthetic_construction` 没有英文记录；强制仅英文检索时会报告缺少这一类证据。中文来源可用于生成英文结果，但原文证据保持原语言；这与“仅检索英文来源”的过滤条件不同。
-
-## 维护者重新制作包
-
-在具有完整发布数据的开发目录运行：
-
-```bash
-python scripts/TheraSkill/package_user_resources.py \
-  --source data/theraskill/current \
-  --output /path/to/new-resource-folder --version phase7-20261028
-```
-
-输出目录必须不存在，并且只生成两份可独立安装的 ZIP。资源格式和索引安装见[知识与索引](knowledge_and_indexes.zh.md)。

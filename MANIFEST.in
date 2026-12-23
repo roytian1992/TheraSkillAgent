@@ -25,6 +25,8 @@ recursive-include views/theraskill/support_assistant/dist *
 recursive-include views/theraskill/simulation_console/dist *
 recursive-include views/theraskill/expert_studio/dist *
 # Tests stay in the source checkout; the dev extra only installs test tools.
+# Git distributes the checksummed support archive separately from Python packages.
+prune resources
 prune tests
 global-exclude __pycache__
 global-exclude *.py[cod]

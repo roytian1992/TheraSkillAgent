@@ -2,13 +2,13 @@
 
 ## 软件
 
-Python 3.11+。本地开发源码需要 Node 22.12+ 来构建四个界面；部署已构建 wheel 不需要 Node。基础安装只需要 7 个直接 Python 依赖。索引进程锁使用 POSIX `flock`。下面以已安装的 `python3.12` 为例；也可以换成其他 Python 3.11+ 的完整路径。
+Python 3.11+。本地开发源码需要 Node 22.12+ 来构建四个界面；部署已构建 wheel 不需要 Node。基础安装包含 NumPy 与 FAISS。索引进程锁使用 POSIX `flock`。下面以已安装的 `python3.12` 为例；也可以换成其他 Python 3.11+ 的完整路径。
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python --version # 必须是 3.11+
-python -m pip install /path/to/theraskill_agent-0.5.0-py3-none-any.whl
+python -m pip install /path/to/theraskill_agent-0.6.0rc4.dev2-py3-none-any.whl
 theraskill-agent project init ~/TheraSkillAgent
 theraskill-agent status
 theraskill-agent run extraction.plan --goal 'Extract response strategies grounded in source quotations'
@@ -16,7 +16,7 @@ theraskill-agent run extraction.plan --goal 'Extract response strategies grounde
 
 wheel 默认使用 `~/TheraSkillAgent` 保存配置和数据；源码安装默认使用项目目录。自定义目录时使用 `theraskill-agent --project /你的目录 ui`，无需设置环境变量。
 
-源码安装见根目录 README。需要 FAISS 向量构建与查询时，再安装同版本软件的 `retrieval` extra；模型权重和推理框架不在基础依赖中。
+源码安装见根目录 README。支持对话需按[资源安装说明](resource_installation.zh.md)解压仓库中的 V8 示例和 Skill 卡，并配置 BGE-M3 查询服务及 LLM。模型权重另行部署。
 
 ### macOS 上已有 Python 3.9 虚拟环境
 
@@ -116,11 +116,11 @@ npm run build                           # 构建工作台、助手及其他网�
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-如果 `theraskill-agent` 指向其他 Python 环境，请改用该仓库环境中的 `python -m theraskill_agent ui --host 127.0.0.1 --port 5176`。浏览器中使用 `Cmd+Shift+R` 强制刷新；若仍显示旧页面，确认地址栏访问的是当前进程的端口，并检查页面 HTML 中的 `assets/index-*.js` 文件名已经变化。只重启服务或只刷新浏览器都不会替代前端构建步骤。
+如果 `theraskill-agent` 指向其他 Python 环境，请改用该仓库环境中的 `python -m theraskill_agent.cli ui --host 127.0.0.1 --port 5176`。浏览器中使用 `Cmd+Shift+R` 强制刷新；若仍显示旧页面，确认地址栏访问的是当前进程的端口，并检查页面 HTML 中的 `assets/index-*.js` 文件名已经变化。只重启服务或只刷新浏览器都不会替代前端构建步骤。
 
 ## 数据
 
-`project init` 会创建配置和小型自编知识示例。完整知识、索引与模拟素材需独立安装，参见 [知识和索引](knowledge_and_indexes.zh.md)。首次体验可直接在界面导入 `examples/knowledge/demo.jsonl`，选择词法构建，无需启动任何模型。没有完整素材时，不应把界面可启动理解为所有正式训练课程均已安装。
+`project init` 会创建配置和小型自编知识示例。自有通用知识和索引按需安装，参见 [知识和索引](knowledge_and_indexes.zh.md)。首次体验可直接在界面导入 `examples/knowledge/demo.jsonl`，选择词法构建，无需启动任何模型。没有完整素材时，不应把界面可启动理解为所有正式训练课程均已安装。
 
 保留整个可写工作目录可备份配置、已安装资源、skills/local、state 和用户业务数据。 `.env`、会话和运行数据不进入公开源码或下载包。升级 wheel 不会清空工作目录。
 
@@ -128,9 +128,9 @@ theraskill-agent ui --host 127.0.0.1 --port 5176
 
 启动方式和配置保持上述用法。高级检索会并行执行独立召回通道，自动复用与索引版本绑定的元数据清单及范围缓存。新建索引自带 `metadata_inventory.json`；旧索引第一次使用时自动生成运行缓存，这次准备可能较慢，后续进程可直接复用。缓存不保存模型规划答案，正常请求仍调用配置的 LLM。
 
-混合检索的可选 `retrieval` extra 使用 `faiss-cpu>=1.13.2`，支持只读映射本项目的 Flat 向量索引，并只对符合过滤条件的向量做近邻选择。基础安装依赖数不变，无需增加进程、端口或手工缓存配置。
+混合检索使用 `faiss-cpu>=1.13.2`，支持只读映射本项目的 Flat 向量索引，并只对符合过滤条件的向量做近邻选择。基础安装依赖数不变，无需增加进程、端口或手工缓存配置。
 
-遇到慢请求时，查看专家/支持任务 provenance 中的 `retrieval_summary.timings`、`planner_timings` 和 `warnings`；对应 bundle 还包含 `planner_trace.inventory_cache`。规划、向量和词法耗时会分别记录，并行阶段不能相加当作总耗时。宽泛中文查询仍可能触及词法通道预算，此时会明确报告并保留已完成通道；模型或网络延迟也会影响总时间。排查入口见[知识与索引](knowledge_and_indexes.zh.md)。
+遇到慢请求时，查看通用索引任务 provenance 中的 `retrieval_summary.timings`、`planner_timings` 和 `warnings`；对应 bundle 还包含 `planner_trace.inventory_cache`。规划、向量和词法耗时会分别记录，并行阶段不能相加当作总耗时。宽泛中文查询仍可能触及词法通道预算，此时会明确报告并保留已完成通道；模型或网络延迟也会影响总时间。排查入口见[知识与索引](knowledge_and_indexes.zh.md)。
 
 ## 业务验证与任务恢复
 
@@ -157,7 +157,7 @@ llm:
 
 空设备可首次初始化索引。替换已有活动索引或同名技能需要已复核的效果对比报告；CLI 的 `knowledge activate` 和 `skill install --overwrite` 使用 `--behavior-report REPORT_ID`。专家页面的知识预发布正式发布也需要该门禁。被评估产物、模型设置或评价器变化后，旧报告不能继续放行；保留历史并重新评价。
 
-## 部署简化验收
+## 离线安装
 
 离线安装到同版 Ubuntu 服务器的步骤见[离线安装说明](deployment_offline.zh.md)。
 
@@ -179,9 +179,9 @@ theraskill-agent --project /tmp/theraskill-qa ui --port 5177
 
 这是测试实例的端口，正常使用仍只需启动 5176 上的一个应用。在测试实例的“模型与连接”里配置测试用服务；需要知识或情景时，将对应资源安装到这个测试项目。浏览器自动化使用合成接口数据，后端测试使用临时数据目录。
 
-## 完整资源 ZIP 与首页检查
+## 资源与首页检查
 
-完整知识和情景素材的安装见[资源安装说明](resource_installation.zh.md)。资源包使用 ZIP64、逐文件大小与 SHA-256 校验；知识 ZIP 与场景 ZIP 通过工作台各自的入口或 `--archive` CLI 命令直接安装。首次安装情景素材后重启应用；现有索引不会被自动替换。
+通用知识和情景 ZIP 的安装见[资源安装说明](resource_installation.zh.md)。资源包使用 ZIP64、逐文件大小与 SHA-256 校验；知识 ZIP 与场景 ZIP 通过工作台各自的入口或 `--archive` CLI 命令直接安装。首次安装情景素材后重启应用；现有索引不会被自动替换。
 
 首页“使用准备”显示配置、模型真实连接测试、活动索引、素材和技能依赖状态。配置检查不请求模型；点击连接测试才发起真实调用。内置 12 个技能均声明运行工具要求；第三方技能缺少工具或依赖时会在调用模型前报告。
 
@@ -195,4 +195,5 @@ theraskill-agent --project /tmp/theraskill-qa ui --port 5177
 
 支持助手的问候、确认及明确的产品操作问题可跳过路由模型与知识检索，直接生成简短回应；心理支持问题及有安全上下文的会话仍使用正常流程。界面分别提示「未检索知识」和「没有可用参考依据」。检索现有知识与从材料抽取新知识是不同操作，不会因为发送一条支持消息就自动启动抽取任务。
 
-点击回复中的参考依据可以查看内容、进入知识编辑工作区、保存草稿及提交索引重建。大型原始知识源第一次打开会在后台准备定位目录，随后可直接读取条目。运行方式仍为单进程、单端口，无需新增服务或依赖。升级源码后重新构建界面并重启应用。编辑、候选启用及备份说明见[知识详情与索引](knowledge_and_indexes.zh.md#从回复证据查看和修订知识)。
+
+支持对话读取解压后的 V8 快照。编辑[通用索引中的引用](knowledge_and_indexes.zh.md#从回复证据查看和修订知识)只更改通用索引候选。

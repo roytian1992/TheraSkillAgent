@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev1** · [V8 installation and private resources](docs/support-v8.md). Support chat requires V8 resources.
+> **0.6.0rc4.dev2** · [Documentation](docs/README.md) · [Support examples and Skill cards](resources/README.md)
 
 TheraSkillAgent is a local agent workbench for **psychotherapy and counseling training, research, and therapeutic knowledge engineering**.
 
@@ -9,7 +9,7 @@ TheraSkillAgent is more than a chat interface that generates replies. It models 
 
 The interface starts with the **Assistant**. A user can describe a question, a dialogue file, or a teaching goal in natural language. The Assistant can answer directly, retrieve knowledge, call a Skill, or move the work into a durable workspace task when more control is needed. Courses, knowledge, and simulation pages remain available for detailed follow-up.
 
-[中文 README](README.zh.md) · [English step-by-step user guide](docs/user_guide.en.md) · [图文中文指南](docs/user_guide.zh.md) · [Offline installation](docs/deployment_offline.en.md) · [Deployment guide](docs/deployment.en.md) · [Simulated patients](docs/simulated_patients.en.md) · [Course Agent design](docs/course_agent_design.en.md) · [Resource installation](docs/resource_installation.en.md)
+[Illustrated guide](docs/user_guide.en.md) · [Deployment](docs/deployment.en.md) · [Offline installation](docs/deployment_offline.en.md) · [中文](README.zh.md)
 
 ## What it is for
 
@@ -52,7 +52,7 @@ Every step can be started from the browser workbench, CLI, or a skill. When a ta
 
 ## From course preparation to practice
 
-In **Courses and learning progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue. See the [Course Agent design](docs/course_agent_design.en.md) for the interaction and confirmation flow.
+In **Courses and learning progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue. See the [Course Agent design](docs/learning.en.md) for the interaction and confirmation flow.
 
 The configured LLM judges one objective at a time using the course rubric and relevant retrieved knowledge. Source quotes are checked, unobserved behaviours remain unscored, and instructors record their decisions separately. Progress keeps track of support conditions, case difficulty and rubric versions. See the [teaching and learning guide](docs/learning.en.md).
 
@@ -99,7 +99,7 @@ A simulated patient is an editable, reusable case revision rather than a fixed p
 
 During a session, the patient model receives only the facts allowed at the current interaction state. Instructors can create or edit a patient, fork it into a new scenario, save a new revision, and assign the scenario to a course. See the [simulated patient guide](docs/simulated_patients.en.md).
 
-Complex design and review tasks use separate generation, evidence-checking and repair stages. Patient and transcript jobs show saved progress and resume after failure; course batches expose their plan and coverage. See [evidence checking and recovery](docs/workflow_reliability.en.md).
+Complex design and review tasks use separate generation, evidence-checking and repair stages. Patient and transcript jobs show saved progress and resume after failure; course batches expose their plan and coverage. See [evidence checking and recovery](docs/workflows.en.md).
 
 ## Interface and runtime
 
@@ -115,19 +115,19 @@ All modules are managed by one local application process. Open `http://127.0.0.1
 
 ### Support responses and evidence
 
-The Support Assistant does not run a knowledge extraction job for every turn. Greetings, acknowledgements, and explicit product-navigation questions use a bounded lightweight route with normally one response-model call and no retrieval. A psychological question or a turn with safety context keeps the normal safety screen, skill routing, policy-aware retrieval, and grounded response flow. The public message shows whether retrieval was skipped or returned no usable evidence.
+Ordinary support turns check for safety concerns and current preferences. When appropriate, the assistant retrieves V8 response examples and may include a step from a candidate Skill card. Requests to pause or listen and messages requiring safety routing can limit or bypass ordinary examples.
 
-When a response cites knowledge, open **Reference evidence** to read a structured entry. The drawer distinguishes the cited indexed passage from editable source fields, and links to the Knowledge & indexes workspace. A saved correction creates a revision-scoped draft; **Rebuild index** creates a durable candidate job. The immutable active index is never changed in place. Verify and evaluate the candidate before activation, and use the job link to resume or inspect a failed rebuild.
+Support examples provide context and phrasing for the response. Editing general knowledge in the workbench creates a draft. Rebuilding and activating the general index leaves the V8 snapshot unchanged.
 
 ## Quick start
 
 Python 3.11 or newer is required. Node 22.12 or newer is required only when building the browser interface from a source checkout; a wheel installation already contains built assets.
 If an existing `.venv` uses an older Python, create a new virtual environment directory; see the [macOS recovery steps](docs/deployment.en.md#existing-python-39-virtual-environment-on-macos).
 
-For an Ubuntu 22.04 x86_64 server without internet access, use the [offline application ZIP](docs/deployment_offline.en.md). It includes Python 3.12, Linux shared libraries, and all application wheels. After `./install_offline.sh`, start the web app with `~/TheraSkillAgent/start_offline.sh` and configure the existing LLM and embedding services under **Models & connections**. Knowledge and simulation are separate optional ZIPs; installed knowledge also needs an active index.
+For an Ubuntu 22.04 x86_64 server without internet access, use the [offline application ZIP](docs/deployment_offline.en.md). It includes Python 3.12, Linux shared libraries, and all application wheels. After `./install_offline.sh`, start the web app with `~/TheraSkillAgent/start_offline.sh` and configure the existing LLM and embedding services under **Models & connections**. For offline support chat, install V8 using the [resource guide](docs/resource_installation.en.md). General knowledge and simulations are optional.
 
 ```bash
-git clone https://github.com/roytian1992/TheraSkillAgent.git
+git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
 cd TheraSkillAgent
 
 python3.12 -m venv .venv # or another installed Python 3.11+
@@ -144,6 +144,11 @@ cp configs/theraskill/providers.local.example.yaml \
   configs/theraskill/providers.local.yaml
 chmod 600 configs/theraskill/providers.local.yaml
 
+# First-time support chat setup. Verify and unpack the RC3 resource.
+(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
+mkdir -p data/theraskill
+tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
+export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
 theraskill-agent ui
 ```
 
@@ -185,17 +190,17 @@ theraskill-agent provider check --kind embedding --live
 The repository includes `examples/knowledge/demo.jsonl`, a small format example that can be indexed lexically without a model:
 
 ```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1
+theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
 theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 ```
 
-Full knowledge and simulation collections are distributed as separate resource packages. Install them through the browser or CLI, then build an index for the active embedding model. Keeping large resources separate makes data licensing, versioning, and machine capacity easier to manage. See [Knowledge, indexes, and resource packages](docs/knowledge_and_indexes.en.md) and the [resource installation guide](docs/resource_installation.en.md).
+The [support chat archive](resources/support-v8-rc3.tar.gz) contains 3,199 Chinese response examples, 62 candidate Skill cards and precomputed BGE-M3 vectors. Of the replies, 2,508 match the review inputs and 691 were edited. These are counts of examples. See the [content and source notes](resources/README.md).
+
+The [general index](docs/knowledge_and_indexes.en.md) serves workbench search and teaching. It is configured independently of support chat. The [simulation console](docs/simulated_patients.en.md) also lets you author a patient directly.
 
 ## Development and validation
-
-The [training feature roadmap (Chinese)](docs/training_improvements.zh.md) lists the current priorities and acceptance scenarios.
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'
@@ -208,7 +213,7 @@ npm ci
 npm run build
 ```
 
-The repository contains the agent kernel, domain services, prompts, skills, index builders, and browser source. Model weights, original patient material, institutional data, and full knowledge resources are supplied separately for each deployment.
+The repository contains the agent kernel, domain services, prompts, skills, index builders, and browser source. Model weights, original patient material, institutional data, and custom knowledge resources are supplied separately for each deployment.
 
 ## Scope
 

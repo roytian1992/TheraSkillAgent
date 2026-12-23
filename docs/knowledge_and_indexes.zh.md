@@ -1,18 +1,20 @@
 # 知识、索引与独立资源包
 
+本页介绍工作台通用知识的检索和版本管理。普通支持对话使用[独立的 V8 示例与 Skill 卡](resource_installation.zh.md)。构建、编辑或启用通用索引不会更换支持对话资源。
+
 ## 输入
 
-接受 Phase 6 发布 JSONL（`release_unit_id`、`content`、`retrieval_policy`）以及通用 JSONL（见 `schemas/knowledge.schema.json`）。原始数据集和旧研究目录不是依赖。通用格式至少包含稳定 `id`、`title` / `text`；默认候选不参与检索，需 `review_status=approved/released` 且检索策略明确允许。构建本身不会审批候选。
+接受发布 JSONL（`release_unit_id`、`content`、`retrieval_policy`）以及通用 JSONL（见 `schemas/knowledge.schema.json`）。原始数据集和旧研究目录不是依赖。通用格式至少包含稳定 `id`、`title` / `text`；默认候选不参与检索，需 `review_status=approved/released` 且检索策略明确允许。构建本身不会审批候选。
 
 原字段不同可使用 JSON 映射文件，如 `{"id":"record.id","text":"content.summary"}`，CLI 传 `--mapping mapping.json`；这是字段路径映射，不执行自定义代码。
 
-`examples/knowledge/demo.jsonl` 是自编小样例。完整知识与模拟素材单独发布，当前没有公共下载链接。
+`examples/knowledge/demo.jsonl` 是自编小样例。自备通用知识文件和模拟素材可分别安装。
 
 ## 构建和查询
 
 ```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode hybrid
+theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
 theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 theraskill-agent knowledge activate --index demo-v1
@@ -22,7 +24,6 @@ theraskill-agent knowledge list
 默认新建索引使用 hybrid 和 BGE-M3，产物位于 `data/theraskill/indexes/<id>/`。它同时生成主 FTS、英文分区 FTS、metadata、compact-label SQLite 和向量文件。英文分区索引让语言过滤不必扫描全量混合语料；旧索引没有该文件时仍可正常使用，只是可能较慢。只有显式指定 `--mode lexical` 时才构建词法索引，该模式不调用 embedding 服务，适合稀疏检索诊断或兼容用途。
 
 ```bash
-pip install -e '.[retrieval]'
 theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode hybrid
 theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-bge --mode hybrid
 theraskill-agent index search --index demo-bge --query uncertainty
@@ -43,7 +44,7 @@ flowchart LR
     F --> G[来源、证据用途与检索诊断]
 ```
 
-Agent 工具、支持助手、CLI 和知识工作台共用查询理解与功能策略。查询理解统一 Unicode 和常见转录标点，识别中文、英文或混合语言，提取任务类型、风险用语、概念与有限查询变体。只对实际出现的概念作中英文扩展，例如「灾难化」扩展为 cognitive reframing / alternative thought；不是把每个 skill 的所有关键词都拼进问题。没有明确功能时返回 `suggested_skill`；已有功能选择保持明确，不会被关键词静默覆盖。风险线索用于路由提示，不是最终风险判断。
+Agent 知识搜索工具、CLI 和知识工作台共用查询理解与功能策略。查询理解统一 Unicode 和常见转录标点，识别中文、英文或混合语言，提取任务类型、风险用语、概念与有限查询变体。只对实际出现的概念作中英文扩展，例如「灾难化」扩展为 cognitive reframing / alternative thought；不是把每个 skill 的所有关键词都拼进问题。没有明确功能时返回 `suggested_skill`；已有功能选择保持明确，不会被关键词静默覆盖。风险线索用于路由提示，不是最终风险判断。
 
 本地层不调用模型。高级 hybrid 路径在其上调用现有 LLM planner，补充上下文理解和查询改写；LLM / embedding 不可用时运行带相同功能策略的词法回退，并报告原因。仅标点等信息不足的查询返回 `needs_clarification` 和空结果。
 
@@ -91,7 +92,7 @@ theraskill-agent index search --index demo-v1 \
   --filters '{"language":"zh"}'
 ```
 
-检索结果包含 `query_understanding`、`skill`、`retrieval_mode`、索引身份、命中记录与 warnings；高级 Agent 路径另有证据角色、允许/禁止用途、规划状态和策略检查。CLI / 工作台的索引测试使用本地 BM25 或 BM25+向量融合，不调用 LLM planner；Agent / 支持助手使用高级查询规划、标签、向量和策略重排，允许结果排序有所不同。
+检索结果包含 `query_understanding`、`skill`、`retrieval_mode`、索引身份、命中记录与 warnings；高级 Agent 路径另有证据角色、允许/禁止用途、规划状态和策略检查。CLI / 工作台的索引测试使用本地 BM25 或 BM25+向量融合，不调用 LLM planner；Agent 知识搜索工具使用高级查询规划、标签、向量和策略重排，允许结果排序有所不同。
 
 工作台可选择功能路由和语言过滤；结果直接展示查询理解、优先知识家族、识别概念、命中数量、语言和证据等级。LLM 与 embedding 分别读取 `providers.yaml` 的独立配置，不再显示无效的 embedding profile 名称输入。
 
@@ -125,7 +126,7 @@ theraskill-agent knowledge rollback
 
 目录可以使用本地路径或 HTTPS URL，支持校验下载、分卷拼接和分卷断点继续。资源解包逐文件核对清单；拒绝路径越界、链接、重复成员或未声明文件。安装不会自动启用索引。下载前检查磁盘空间。取消下载保留已下载部分；本地解包进入原子安装阶段后会完成该阶段。
 
-当前选择存储在 `active-index.json`，上一版本在 `previous-index.json`。知识版本与索引版本分别管理。切换新索引不覆盖原 `current` 知识发布物。支持助手、知识搜索工具和候选去重会读取当前选择；向量不匹配时拒绝使用，支持/搜索可回退到带策略的词法检索并报告原因。
+当前选择存储在 `active-index.json`，上一版本在 `previous-index.json`。知识版本与索引版本分别管理。切换新索引不覆盖原 `current` 知识发布物。知识搜索工具和候选去重会读取当前选择；向量不匹配时拒绝使用，通用搜索可回退到带策略的词法检索并报告原因。
 
 工作台「知识与索引」提供 JSONL 上传（32 MiB 内）、本机大文件路径、构建任务、取消/恢复、包安装、校验、检索测试、启用/回滚和中英文切换。API 在现有 UI 服务的 `/api/resources`，无需新端口。后台任务写入 `state/resource-jobs`；单进程串行执行，索引目录另有进程锁。进程停止后任务显示中断，需显式继续。
 
@@ -150,7 +151,7 @@ theraskill-agent knowledge pack --source data/theraskill/indexes/demo-v1 --outpu
 
 ## 从回复证据查看和修订知识
 
-支持助手中的「参考依据」可以打开知识详情：正文、来源信息、适用范围及使用边界按字段展示，嵌套内容以分组和列表呈现。新回复会记录检索时的索引身份；切换活动索引后，仍可查看已安装的旧索引所对应的引用。缺少原始知识包时，显示已索引段落及其状态。
+工作台中指向通用索引的引用可以打开知识详情：正文、来源信息、适用范围及使用边界按字段展示，嵌套内容以分组和列表呈现。新回复会记录检索时的索引身份；切换活动索引后，仍可查看已安装的旧索引所对应的引用。缺少原始知识包时，显示已索引段落及其状态。
 
 编辑流程：打开证据 →「在知识工作区打开」→ 修改字段并保存草稿 → 重新生成索引 → 校验候选、完成效果回归并启用。草稿与本次引用的内容分别展示，保存草稿不会改变历史回复，也不会立即改变活动检索结果。两处同时编辑同一条目时，过期保存会提示冲突，重新加载后再核对修改。
 

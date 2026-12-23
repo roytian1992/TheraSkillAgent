@@ -7,7 +7,7 @@ import pytest
 from domains.theraskill.theraskill_support.engine import LLMSupportEngine
 
 
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
+@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
 def test_installed_support_v8(tmp_path):
     e = LLMSupportEngine.__new__(LLMSupportEngine)
     e.work_root, e.top_k, e.retriever = tmp_path, 5, None
@@ -65,7 +65,7 @@ def test_explicit_user_boundary_skips_ordinary_retrieval(tmp_path):
     assert bundle["items"] == []
 
 
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
+@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
 def test_grounded_steps():
     from domains.theraskill.support_v8 import Library, resource_dir
     lib = Library(resource_dir())
@@ -159,7 +159,7 @@ def test_research_conditions_reach_the_actual_response_payload(monkeypatch, tmp_
     assert all(seen[condition]["latest_user_message"] == "用户当前输入" for condition in conditions)
 
 
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='private local resource required')
+@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
 def test_v8_retriever_keeps_the_five_registered_resource_conditions_separate():
     from domains.theraskill.support_v8 import Library, resource_dir
     lib = Library(resource_dir())

@@ -2,9 +2,11 @@
 
 [中文说明](knowledge_and_indexes.zh.md)
 
+This guide covers general knowledge retrieval and versioning in the workbench. Ordinary support conversations use the [V8 examples and Skill cards](resource_installation.en.md). Building, editing or activating a general index leaves that resource unchanged.
+
 ## Build and activate
 
-Use Phase 6 release JSONL or the generic format in `schemas/knowledge.schema.json`.
+Use released knowledge JSONL or the generic format in `schemas/knowledge.schema.json`.
 Generic records need a stable `id` and a title or text. Retrieval requires an
 approved/released record with explicit `retrieval_policy` eligibility. Building
 an index does not approve candidates. Custom field paths can be supplied through
@@ -18,9 +20,7 @@ theraskill-agent index search --index demo-v2 --query uncertainty
 theraskill-agent knowledge activate --index demo-v2
 ```
 
-The included bilingual demo contains six self-authored synthetic records. Full
-knowledge and simulation resources are distributed separately; there is currently
-no public download URL. New indexes default to hybrid retrieval with BGE-M3 and
+The included bilingual demo contains six self-authored synthetic records. New indexes default to hybrid retrieval with BGE-M3 and
 live in `data/theraskill/indexes/<id>/`. They include the main FTS, a compact
 English FTS partition, metadata, compact-label SQLite files and vectors. The
 English partition keeps language-scoped queries away from the full
@@ -28,7 +28,7 @@ mixed-language corpus; older indexes can still run without it, with higher
 latency. Explicit `--mode lexical` builds a sparse-only index for diagnostics or
 compatibility.
 
-Hybrid indexes require `pip install -e '.[retrieval]'`. The embedding model, URL
+Hybrid indexes use the bundled NumPy and FAISS dependencies. The embedding model, URL
 and key come from the independent `embedding` block in
 `configs/theraskill/providers.yaml`, which only accepts `bge-m3`. Model weights are not
 bundled. Planning estimates requests without making them; building calls the
@@ -120,8 +120,8 @@ language column, and the English partition. The new projection version prevents
 reuse of old build checkpoints. Detected language does not impose a hard filter,
 so cross-language recall remains possible.
 
-CLI and workbench index tests use local BM25 or BM25/vector fusion. The Agent tool
-and support assistant use the advanced planner, lexical/vector/label channels,
+CLI and workbench index tests use local BM25 or BM25/vector fusion. The Agent knowledge tool
+uses the advanced planner, lexical/vector/label channels,
 RRF fusion, policy ranking and evidence-use annotations. Ordering may differ.
 Unavailable model services fall back to policy-aware lexical retrieval with a
 reported reason. Results expose understanding, mode, matches and diagnostics;
@@ -197,7 +197,7 @@ Simulation assets use their own resource command: `simulation pack` and `simulat
 
 ## Inspect and edit cited knowledge
 
-Open **Reference evidence** on a support response to read its knowledge entry. Text, sources, context and boundaries appear as structured sections; nested values use groups and lists. New responses retain the index identity used for retrieval, so an installed historical index can still provide the original citation after activation changes. When the original knowledge package is unavailable, the view identifies the indexed passage it can show.
+Open a citation from the general knowledge index to read its entry. Text, sources, context and boundaries appear as structured sections; nested values use groups and lists. New responses retain the index identity used for retrieval, so an installed historical index can still provide the original citation after activation changes. When the original knowledge package is unavailable, the view identifies the indexed passage it can show.
 
 The editing flow is: open evidence → **Open knowledge workspace** → edit and save a draft → rebuild → verify, evaluate and activate the candidate. The draft and cited content are displayed separately. Saving does not alter a historical response or immediately change active retrieval. Stale concurrent saves report a conflict so the changes can be compared with a fresh revision.
 

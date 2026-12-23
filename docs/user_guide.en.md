@@ -4,6 +4,8 @@ This guide follows a practical workflow for psychotherapy training and research:
 
 For installation and provider configuration, see the [English deployment guide](deployment.en.md). For resource packages, see the [English resource installation guide](resource_installation.en.md).
 
+For support conversations, first unpack V8 using the [resource guide](resource_installation.en.md). The knowledge workspace below manages a separate general index.
+
 ## 1. Open the workbench
 
 1. Start `theraskill-agent ui` and open `http://127.0.0.1:5176/`. The browser workbench and the business APIs share this one entry point.
@@ -81,7 +83,7 @@ Reopening a saved search restores its question, skill, language filter, and sele
 
 ## 6. Install knowledge and build an index
 
-For a first test, use the small `examples/knowledge/demo.jsonl` package. Large knowledge packages and prebuilt indexes are distributed separately from the source repository.
+For a first test, use the small `examples/knowledge/demo.jsonl` package.
 
 1. In **Knowledge & indexes**, choose **Add knowledge**.
 2. Upload a JSONL file or a resource ZIP. A resource ZIP is checked before it is installed.
@@ -192,5 +194,3 @@ The course view is an agent-assisted planning surface. The teacher remains the p
 - Extraction candidates are separate from released knowledge. Sample review and governance are required for a release.
 - Patient profiles, scenarios, knowledge indexes, Skills, prompts, providers, and evaluation reports are versioned or referenced by the task record.
 - Risk-sensitive training and response review require qualified human oversight. The system does not diagnose, certify competence, or replace supervision.
-
-The English walkthrough was checked on the isolated project used for these screenshots. The model test, Assistant case, knowledge search, source inspection, extraction plan, trial extraction, and candidate preview all used the running application. The screenshots are included in `docs/images/user-guide/`.

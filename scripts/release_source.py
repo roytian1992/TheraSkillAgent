@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SUPPORT_ARCHIVE = 'resources/support-v8-rc3.tar.gz'
+SUPPORT_ARCHIVE_SHA256 = '230df67fa02f03d376511361d482bc1157055fd9ec400e9462dbad96aecca364'
 SECRET = re.compile(r'(?:(?<![A-Za-z0-9])sk-(?:proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)')
 EXCLUDED_PARTS = {'__pycache__', 'node_modules', 'dist', '.pytest_cache', '.venv', 'artifacts', 'data', 'state', 'sessions', 'memories', 'logs'}
 
@@ -28,11 +30,18 @@ def inventory(root=ROOT):
         if path.is_symlink():
             raise ValueError(f'symlink not permitted in source inventory: {relative}')
         data = path.read_bytes()
-        if len(data) > 5 * 1024 * 1024:
+        checksum = hashlib.sha256(data).hexdigest()
+        if relative == SUPPORT_ARCHIVE:
+            if checksum != SUPPORT_ARCHIVE_SHA256:
+                raise ValueError(f'unexpected Support V8 archive: {relative}')
+            expected = f'{checksum}  {path.name}\n'
+            if path.with_name(path.name + '.sha256').read_text() != expected:
+                raise ValueError(f'invalid Support V8 checksum: {relative}')
+        elif len(data) > 5 * 1024 * 1024:
             raise ValueError(f'large file in source inventory: {relative}')
-        if SECRET.search(data.decode('utf-8', errors='replace')):
+        elif SECRET.search(data.decode('utf-8', errors='replace')):
             raise ValueError(f'credential-shaped content in source inventory: {relative}')
-        results.append({'path': relative, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+        results.append({'path': relative, 'size': len(data), 'sha256': checksum})
     return {'schema_version': 'theraskill_source_inventory_v1', 'files': results, 'file_count': len(results), 'total_bytes': sum(x['size'] for x in results)}
 
 

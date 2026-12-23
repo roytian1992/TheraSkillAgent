@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -45,6 +46,19 @@ def copy_file(source: Path, destination: Path) -> None:
     shutil.copy2(source, destination)
 
 
+def copy_public_guides(staging: Path) -> None:
+    """Mirror the published guides and keep schema links readable offline."""
+    includes = json.loads((ROOT / "releases/source-allowlist.json").read_text())["include"]
+    schema = "plugins/theraskill/skills/simulated-patient-builder/references/patient-schema.md"
+    local = "references/patient-schema.md"
+    copy_file(ROOT / schema, staging / "docs" / local)
+    for relative in includes:
+        if relative.startswith("docs/") and relative.endswith(".md"):
+            content = (ROOT / relative).read_text(encoding="utf-8")
+            (staging / relative).write_text(content.replace("../" + schema, local), encoding="utf-8")
+    shutil.copytree(ROOT / "docs/images/user-guide", staging / "docs/images/user-guide")
+
+
 def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
     output = output.expanduser().resolve()
     runtime_archive = runtime_archive.expanduser().resolve()
@@ -69,14 +83,7 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
         shutil.rmtree(build_dir)
         run([sys.executable, "-m", "pip", "download", "--only-binary=:all:",
              "--disable-pip-version-check", "--dest", str(wheelhouse), *PINNED_DEPENDENCIES])
-        for relative in (
-            "docs/deployment.en.md", "docs/deployment.zh.md",
-            "docs/resource_installation.en.md", "docs/resource_installation.zh.md",
-            "docs/deployment_offline.en.md", "docs/deployment_offline.zh.md",
-            "docs/user_guide.en.md", "docs/user_guide.zh.md",
-        ):
-            copy_file(ROOT / relative, staging / relative)
-        shutil.copytree(ROOT / "docs/images/user-guide", staging / "docs/images/user-guide")
+        copy_public_guides(staging)
         copy_file(ROOT / "scripts/TheraSkill/install_offline.sh", staging / "install_offline.sh")
         copy_file(ROOT / "scripts/TheraSkill/start_offline.sh", staging / "start_offline.sh")
         copy_file(ROOT / "configs/theraskill/providers.local.example.yaml",
@@ -94,8 +101,8 @@ model weights, knowledge data, or simulation data.
 Run `./install_offline.sh` to install under `~/TheraSkillAgent`, then run
 `~/TheraSkillAgent/start_offline.sh --host 0.0.0.0 --port 5176`. In the
 workbench, open Models & connections to configure and test the existing
-LLM and embedding services. Knowledge and simulation ZIPs are installed
-separately when needed.
+LLM and embedding services. For support chat, copy the V8 archive and its
+checksum from Git. General knowledge and scenario ZIPs are optional.
 
 See `docs/deployment_offline.en.md` or `docs/deployment_offline.zh.md`.
 The illustrated guides are `docs/user_guide.en.md` and `docs/user_guide.zh.md`.

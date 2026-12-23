@@ -1,50 +1,47 @@
-# Install the separate resource ZIPs
+# Support, general knowledge and simulation resources
 
-[中文](resource_installation.zh.md) · [Deployment](deployment.en.md)
+[中文](resource_installation.zh.md) · [Application setup](deployment.en.md) · [Guides](README.md)
 
-Install the application separately. Knowledge and simulation each have one ZIP; deliver and install them independently as needed. The current resource version is `phase7-20261028`.
+| Goal | Resource | Action |
+|---|---|---|
+| Support conversations | V8 archive under `resources/` | Verify, unpack and set the resource directory |
+| Search or edit general knowledge, or retrieve teaching references | A general JSONL file, knowledge ZIP or verified general index | Install or build, verify and activate in the workbench |
+| Practise a simulated session | Authored dossier, generated draft or separate scenario ZIP | Create and review a case in the [simulation console](simulated_patients.en.md) or install a package |
 
-## Contents
+## First-time setup for support conversations
 
-Install either of these ZIPs directly with its matching command. Do not extract the ZIP first:
-
-| File | Contents | Compressed / installed |
-| --- | --- | --- |
-| `knowledge-phase7-20261028.zip` | 2,196,286 knowledge records, with evidence, retrieval policies and source fields | About 699 MiB / 6.28 GiB |
-| `simulation-phase7-20261028.zip` | Scenarios, cases, personas, registries and existing language overlays | About 91 MiB / 669 MiB |
-
-Each ZIP contains its own `package.json` with the kind, file sizes, SHA-256 hashes, and source/license notes. The installer checks it automatically; no external catalog or provenance file is needed. Packages exclude model weights, prebuilt vector indexes, credentials, user conversations, runtime databases and generated drafts. The code license does not replace the source datasets' terms.
-
-Installed resources occupy about 7 GiB. Allow additional space for archives, staging, logs and indexes. Index size depends on eligible records, retrieval mode and embedding dimensions; inspect `index plan` first. A full hybrid build uses local BGE-M3 inference capacity.
-
-## Install and bootstrap an index
-
-Complete [application installation](deployment.en.md) first, using version 0.5.0 or newer. Then run:
+The Git checkout includes `resources/support-v8-rc3.tar.gz` and its `.sha256` file. For a wheel or offline installation, copy both into the writable project's `resources/` directory. Run these commands from the project root after installing the app. On macOS use `shasum -a 256 -c` for verification. For an upgrade, use an empty directory and keep the previous snapshot available for rollback.
 
 ```bash
-theraskill-agent --project ~/TheraSkillAgent knowledge install \
-  --archive /path/to/knowledge-phase7-20261028.zip
-theraskill-agent --project ~/TheraSkillAgent simulation install \
-  --archive /path/to/simulation-phase7-20261028.zip
-
-theraskill-agent --project ~/TheraSkillAgent index plan \
-  --knowledge knowledge-phase7-20261028
-theraskill-agent --project ~/TheraSkillAgent index build \
-  --knowledge knowledge-phase7-20261028 --id my-knowledge --mode hybrid
-theraskill-agent --project ~/TheraSkillAgent knowledge activate \
-  --index my-knowledge --knowledge knowledge-phase7-20261028
-theraskill-agent --project ~/TheraSkillAgent ui
+(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
+mkdir -p data/theraskill
+tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
+export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
+python -c 'from domains.theraskill.support_v8 import Library, resource_dir; lib = Library(resource_dir()); print(lib.identity, len(lib.docs), len(lib.cards), lib.matrix.shape)'
 ```
 
-Replace every `~/TheraSkillAgent` with your actual writable project path. Production indexes use BGE-M3 hybrid mode. Install the `retrieval` extra and pass the embedding live check first. A full build reads millions of records and calls local BGE-M3. Resume an interrupted build with unchanged input and configuration using `--resume`.
+Expect `v8-b9931b6e1360388e 3199 62 (3261, 1024)`. This check runs offline. The resource contains 3,199 selected Chinese response examples, including edited replies, and 62 candidate Skill cards with applicability conditions and steps. Vectors are precomputed. Queries use BGE-M3 at `http://127.0.0.1:8081/v1/embeddings`. Response generation requires an LLM.
 
-The first simulation installation is selected automatically in a fresh workspace. Restart an already running application to load it. Installed versions are immutable, and installation never replaces the active knowledge index. Changing an existing index requires behavioral comparison and human review; the bootstrap activation command above is for a device without an active index.
+Run `theraskill-agent ui` in the same environment. The project default is `data/theraskill/support-v8/`. An explicit `THERASKILL_V8_DIR` takes priority. Restart after changing the resource. The home page checks the general knowledge **Index** and support resources independently. The general ZIP installer and **Build searchable version** apply to the workbench index only.
 
-Alternatively, upload a knowledge ZIP under **Knowledge & indexes → Add resources → Install a knowledge package**, and upload a simulation ZIP in the separate **Install a simulation package** section. The UI rejects a package sent to the wrong section. The CLI is preferable for large packages.
+## General knowledge and simulation packages
+
+Run the commands for the resource you need. This example assumes a knowledge package with ID `my-knowledge-v1` and a fresh project with no active index. Check BGE-M3 before a hybrid build. Use `--mode lexical` for keyword retrieval without a model.
+
+```bash
+theraskill-agent knowledge install --archive ./my-knowledge.zip
+theraskill-agent index plan --knowledge my-knowledge-v1 --mode hybrid
+theraskill-agent index build --knowledge my-knowledge-v1 --id my-index --mode hybrid
+theraskill-agent index verify --index my-index
+theraskill-agent knowledge activate --index my-index --knowledge my-knowledge-v1
+theraskill-agent simulation install --archive ./my-simulation.zip
+```
+
+Restart the workbench after the first simulation package installation. Authored cases can be created directly. **Build** creates a candidate general index. Replacing an active one requires a behavior comparison and human review. Use `knowledge list` and `simulation list` to check installed resources. See [general knowledge indexes](knowledge_and_indexes.en.md) for details.
 
 ## Package contracts for custom resources
 
-Every package uses the same envelope: the first archive member is `package.json`, with
+For general knowledge, index and simulation ZIPs, the first archive member is `package.json`, with
 `schema_version: theraskill_resource_package_v1`, a unique `package_id`, a `kind`, a
 checksummed `files` inventory and a `contract`. The payloads remain independent:
 
@@ -68,28 +65,3 @@ checks the manifest, every file size and SHA-256, the registry JSON and its
 `scenario_id` values before atomically moving the package into its own resource
 directory. It never builds a knowledge index from a simulation package. Resource
 versions are immutable; publish a new ID for a revision.
-
-## Verify readiness
-
-```bash
-theraskill-agent --project ~/TheraSkillAgent knowledge list
-theraskill-agent --project ~/TheraSkillAgent provider check --kind llm --live
-theraskill-agent --project ~/TheraSkillAgent provider check --kind embedding --live
-theraskill-agent --project ~/TheraSkillAgent skill check transcript-normalizer
-```
-
-The home page shows model connections, the active index, simulation resources and skill readiness. Create a session in the simulation console to check that the assets load.
-
-English simulation coverage currently consists of **15 pilot scenarios and 12 case overlays**, rather than a complete translation. The knowledge release contains no English `synthetic_construction` records; an English-only source filter reports that missing family. Generating an English answer from Chinese sources remains possible while preserving source quotations. Output language and a source-language filter are independent choices.
-
-## Rebuild packages as a maintainer
-
-From a development checkout with the full release data:
-
-```bash
-python scripts/TheraSkill/package_user_resources.py \
-  --source data/theraskill/current \
-  --output /path/to/new-resource-folder --version phase7-20261028
-```
-
-The output directory must not exist and contains exactly two independently installable ZIPs. See [Knowledge and indexes](knowledge_and_indexes.en.md) for resource formats and index installation.

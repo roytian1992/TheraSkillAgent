@@ -2,6 +2,12 @@
 
 Open **Courses and learning progress** from the workbench, or visit `/?workspace=learning`. This workspace connects course preparation, short exercises, simulated sessions and instructor feedback.
 
+## Design a course with the Course Agent
+
+In **Courses and learning progress**, choose **Collaborative course design**. Give a goal and case count, for example “Help beginners practise emotional validation in three low-risk cases.” You can specify difficulty and risk separately.
+
+The Agent asks for any missing goal or case count, then shows a plan. **Confirm and create course draft** retrieves teaching references and creates editable objectives, observable behaviours, knowledge cards and micro-practices. Refine the constraints in conversation or open **Advanced editing**. Case generation, review, saving and assignment are separate instructor actions.
+
 ## Prepare and assign a course
 
 1. Choose **Instructor**, then **Course design**. Start with first-session foundations, risk and safety communication, or assessment and formulation. The interface language also determines the starter's teaching language.

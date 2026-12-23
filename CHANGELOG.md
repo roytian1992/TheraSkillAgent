@@ -44,7 +44,7 @@
   citations in response comparisons, and incremental support conversation memory.
 - Diagnose Skill failures from supplied evidence before proposing targeted edits;
   keep the existing behavior comparison and installation gates. See the bilingual
-  [workflow guide](docs/workflow_reliability.en.md).
+  [workflow guide](docs/workflows.en.md).
 - Add a native `simulated-patient-builder` skill and a bilingual patient editor
   for background, recent life events, goals, hidden concerns and disclosure levels.
 - Compile authored/generated patients into Persona v2 and record actual retrieval
@@ -82,8 +82,7 @@ four frontends built, and an isolated base wheel smoke passed. Real configured
 models completed 12/12 behavior cases and 13/13 retrieval engineering checks.
 The retrieval sample used concurrency 2: P50 12.00 s, P95 21.32 s; 8 requests
 reported warnings, including broad CJK lexical budget limits and known data gaps.
-These checks do not establish expert relevance or clinical validity. See the
-[upgrade record](docs/upgrade_20261019.zh.md).
+These checks do not establish expert relevance or clinical validity.
 
 ## 0.4.0
 
@@ -129,6 +128,4 @@ bounded engineering checks, not clinical evaluation or latency guarantees.
 The clean-source run passed 219 checks and skipped six tests requiring separately
 distributed simulation resources. It excludes three legacy-host-only checks.
 
-Details: [workflows](docs/workflows.en.md), [deployment](docs/deployment.en.md),
-[platform upgrade record](docs/platform_upgrade_20261018.zh.md), and
-[retrieval validation](docs/retrieval_optimization_20261018.zh.md).
+See the [workflow](docs/workflows.en.md) and [deployment](docs/deployment.en.md) guides.

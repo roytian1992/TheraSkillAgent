@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev1** · [V8 安装与独立资源包](docs/support-v8.md) · 支持对话只读取 V8 资源，旧索引管理不影响此路径。
+> **0.6.0rc4.dev2** · [使用文档](docs/README.md) · [支持对话示例与 Skill 卡](resources/README.md)
 
 TheraSkillAgent 是一个面向**心理咨询与心理治疗训练、研究和知识工程**的本地 Agent 工作台。
 
@@ -9,9 +9,9 @@ TheraSkillAgent 不是一个只会生成回复的聊天界面。它关注的是�
 
 界面从「助手」开始。用户可以先用自然语言说明问题、对话材料或教学目标，再由助手判断应该直接回答、检索知识、调用 Skill，还是进入可恢复的任务工作区；课程、知识和情景页面用于需要更细控制的后续工作。
 
-[图文使用指南](docs/user_guide.zh.md) · [English step-by-step user guide](docs/user_guide.en.md) · [English README](README.md) · [离线安装说明](docs/deployment_offline.zh.md) · [中文部署说明](docs/deployment.zh.md) · [模拟患者说明](docs/simulated_patients.zh.md) · [课程 Agent 设计](docs/course_agent_design.zh.md) · [资源安装说明](docs/resource_installation.zh.md)
+[图文使用指南](docs/user_guide.zh.md) · [安装](docs/deployment.zh.md) · [离线安装](docs/deployment_offline.zh.md) · [English](README.md)
 
-复杂设计和评审任务分阶段生成、核验与修复。患者和对话评估可查看后台进度、失败恢复；课程批次展示计划和覆盖。详见[证据检查与任务恢复](docs/workflow_reliability.zh.md)。
+复杂设计和评审任务分阶段生成、核验与修复。患者和对话评估可查看后台进度、失败恢复；课程批次展示计划和覆盖。详见[证据检查与任务恢复](docs/workflows.zh.md)。
 
 ## 它解决什么问题
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 从备课到练习与反馈
 
-在「课程与学习进展」中，可以先和课程 Agent 讨论教学目标，再从双语课程起点调整目标、知识卡与短练习，最后分配已审核的模拟案例。学员先练一段回应，再进入完整会谈，保存反思，并查看对应自己原话的反馈。课程 Agent 的交互边界和确认流程见[课程 Agent 设计](docs/course_agent_design.zh.md)。
+在「课程与学习进展」中，可以先和课程 Agent 讨论教学目标，再从双语课程起点调整目标、知识卡与短练习，最后分配已审核的模拟案例。学员先练一段回应，再进入完整会谈，保存反思，并查看对应自己原话的反馈。课程 Agent 的交互边界和确认流程见[课程 Agent 设计](docs/learning.zh.md)。
 
 平台配置的 LLM 按目标逐项评阅，结合课程量规和适用的检索知识，校验对话及知识引文；未观察到的行为不强行打分。教师判断独立保留，进展同时记录提示条件、案例难度和量规版本。详见[课程与学习指南](docs/learning.zh.md)。
 
@@ -115,19 +115,19 @@ Skill 描述任务目标、输入输出、工具、知识范围和检查要求�
 
 ### 支持助手与证据
 
-支持助手不会为每一轮对话都启动知识抽取。问候、确认以及明确的产品导航问题会走有边界的轻量路径，通常只调用一次回复模型，不做检索。心理问题或已有安全上下文的对话仍会执行安全筛查、技能路由、策略检索和有依据的回复。消息会明确显示本轮是跳过检索，还是检索后没有可用依据。
+普通支持对话先检查风险和当前意愿。适合提供示例时，系统从 V8 检索相关回应，并可向模型提供一张候选 Skill 卡的当前步骤。用户要求暂停、只想倾诉或需要优先处理风险时，系统会限制或跳过普通示例检索。
 
-回复里的「参考依据」可以展开查看结构化知识内容。详情抽屉会区分本次引用的索引段落和可编辑的来源字段，并链接到「知识与索引」工作区。保存修改会生成按版本和索引范围隔离的草稿；「重新生成索引」提交持久任务，生成新的候选索引，活动索引不会被原地修改。候选完成后仍需验证、效果回归和启用；任务链接可用于查看进度、失败原因和恢复任务。
+支持对话引用的示例用于参考表达和情境。编辑工作台的通用知识会留下草稿，重新构建与启用通用索引不会改变 V8 快照。
 
 ## 快速开始
 
 Python 需要 3.11+。从源码构建浏览器界面需要 Node 22.12+；使用 wheel 时不需要 Node。
 如果已有 `.venv` 使用旧版 Python，应另建虚拟环境目录；见[macOS 修复步骤](docs/deployment.zh.md#macos-上已有-python-39-虚拟环境)。
 
-同版 Ubuntu 22.04 x86_64 的无网服务器可使用[程序离线 ZIP](docs/deployment_offline.zh.md)：包内已带 Python 3.12、Linux 共享库和全部应用依赖。运行 `./install_offline.sh` 后，直接用安装目录中的 `~/TheraSkillAgent/start_offline.sh` 启动网页，在「模型与连接」配置已有 LLM 和 Embedding。知识与场景是另外两份独立 ZIP，按需安装；安装知识后还要构建并启用索引。
+同版 Ubuntu 22.04 x86_64 的无网服务器可使用[程序离线 ZIP](docs/deployment_offline.zh.md)：包内已带 Python 3.12、Linux 共享库和全部应用依赖。运行 `./install_offline.sh` 后，直接用安装目录中的 `~/TheraSkillAgent/start_offline.sh` 启动网页，在「模型与连接」配置已有 LLM 和 Embedding。离线应用包另需按[资源指南](docs/resource_installation.zh.md)配置支持对话，通用知识与场景按需安装。
 
 ```bash
-git clone https://github.com/roytian1992/TheraSkillAgent.git
+git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
 cd TheraSkillAgent
 
 python3.12 -m venv .venv # 也可使用已安装的其他 Python 3.11+
@@ -144,6 +144,11 @@ cp configs/theraskill/providers.local.example.yaml \
   configs/theraskill/providers.local.yaml
 chmod 600 configs/theraskill/providers.local.yaml
 
+# 首次配置支持对话，校验并解压内置的 RC3 资源
+(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
+mkdir -p data/theraskill
+tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
+export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
 theraskill-agent ui
 ```
 
@@ -185,17 +190,17 @@ theraskill-agent provider check --kind embedding --live
 仓库内的 `examples/knowledge/demo.jsonl` 是一个小型格式示例，可以在没有模型的情况下建立词法索引：
 
 ```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1
+theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
 theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 ```
 
-完整的知识和情景素材作为独立资源包提供，安装后可以通过界面或 CLI 构建索引。资源包不与源码仓库混在一起，便于按数据授权、版本和机器容量管理。详见[知识、索引和资源包说明](docs/knowledge_and_indexes.zh.md)与[资源安装说明](docs/resource_installation.zh.md)。
+[支持对话资源包](resources/support-v8-rc3.tar.gz)含 3,199 条中文回应示例、62 张候选 Skill 卡和预计算的 BGE-M3 向量。2,508 条沿用审阅时的回应，691 条有改写。示例数量不能作为独立心理学知识条数。详见[内容与来源](resources/README.md)。
+
+[通用知识索引](docs/knowledge_and_indexes.zh.md)供工作台搜索、教学等功能使用。它与支持对话使用的 V8 资源分别管理。创建模拟患者可直接使用[情景控制台](docs/simulated_patients.zh.md)。
 
 ## 开发和验证
-
-当前训练功能的开发顺序与验收场景见[训练功能优化推进表](docs/training_improvements.zh.md)。
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'
@@ -208,7 +213,7 @@ npm ci
 npm run build
 ```
 
-代码、提示词、Skill、索引构建器和界面源码都在本仓库中。模型权重、原始患者资料、机构数据和完整知识资源按项目部署单独提供。
+代码、提示词、Skill、索引构建器和界面源码都在本仓库中。模型权重、原始患者资料、机构数据和自有知识集按项目部署单独提供。
 
 ## 项目边界
 

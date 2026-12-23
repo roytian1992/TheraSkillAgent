@@ -3,7 +3,7 @@
 This guide deploys one writable TheraSkillAgent project directory. The
 directory contains the application code, skills, prompts, configuration,
 resource metadata, service state, and user-owned artifacts. Model weights,
-private conversations, and full knowledge releases stay outside the source
+private conversations and custom knowledge collections stay outside the source
 checkout.
 
 ## Requirements
@@ -19,25 +19,15 @@ installed. Create the virtual environment with an explicit Python 3.11+
 interpreter and verify its version before running pip. The commands below use
 `python3.12`; substitute another installed Python 3.11+ executable if needed.
 
-The base Python installation has seven direct dependencies. It does not install
-PyTorch, Transformers, FAISS, or a model server. Add the optional retrieval
-extra only when building or querying hybrid indexes:
-
-```bash
-python -m pip install -e '.[retrieval]'
-```
-
-The retrieval extra adds NumPy and `faiss-cpu`. A lexical index needs neither a
-model service nor this extra.
-
-The retrieval extra requires `faiss-cpu>=1.13.2` to read this project's Flat
-indexes through read-only memory mapping. Scoped searches select eligible vectors
-before nearest-neighbor selection. This does not add base installation dependencies.
+The base installation includes NumPy and FAISS. Deploy the language model
+and the BGE-M3 query service separately. For support conversations, follow
+[resource setup](resource_installation.en.md) to verify and unpack the V8
+examples and Skill cards from Git.
 
 ## Source deployment
 
 ```bash
-git clone https://github.com/roytian1992/TheraSkillAgent.git
+git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
 cd TheraSkillAgent
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -66,18 +56,10 @@ deployment machine:
 python3.12 -m venv .venv
 source .venv/bin/activate
 python --version
-python -m pip install /path/to/theraskill_agent-0.5.0-py3-none-any.whl
+python -m pip install /path/to/theraskill_agent-0.6.0rc4.dev2-py3-none-any.whl
 
 theraskill-agent project init ~/TheraSkillAgent
 theraskill-agent status --json
-```
-
-Install the matching retrieval extra if the deployment will build hybrid
-indexes:
-
-```bash
-python -m pip install \
-  '/path/to/theraskill_agent-0.5.0-py3-none-any.whl[retrieval]'
 ```
 
 Wheel installations use `~/TheraSkillAgent` by default; source installations
@@ -228,24 +210,22 @@ theraskill-agent provider check --kind embedding
 ```
 
 The doctor command verifies the project root, configuration, data directory,
-skills, and an active knowledge reference. An empty knowledge directory is
-valid for a code-only installation; knowledge-dependent workflows need a
-separately installed release.
+skills, and an active knowledge reference. Check support chat and general knowledge separately using the
+[resource guide](resource_installation.en.md).
 
 ## Build and install knowledge resources
 
 Start with the included synthetic JSONL example. This path is model-free:
 
 ```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1
+theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
+theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
 theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 theraskill-agent knowledge activate --index demo-v1
 ```
 
-Hybrid retrieval reads the active `embedding` block and requires the retrieval
-extra:
+Hybrid retrieval reads the active `embedding` block and uses the BGE-M3 service.
 
 ```bash
 theraskill-agent index build --knowledge examples/knowledge/demo.jsonl \
@@ -276,7 +256,7 @@ that first request can be slower, while later processes reuse the cache. This
 cache contains metadata values, not model plans. Normal advanced requests still
 call the configured LLM. No extra service, port or cache configuration is needed.
 
-Expert and support job provenance exposes `retrieval_summary.timings`,
+General knowledge retrieval provenance exposes `retrieval_summary.timings`,
 `planner_timings` and `warnings`. The referenced bundle also records
 `planner_trace.inventory_cache`. Parallel stage durations overlap and must not
 be added together as total latency. Broad Chinese queries may still reach a
@@ -307,7 +287,7 @@ Stop the old UI process, then start the UI from this same checkout:
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-If `theraskill-agent` belongs to another Python environment, use `python -m theraskill_agent ui --host 127.0.0.1 --port 5176` from the environment attached to this checkout. In the browser, force reload with `Cmd+Shift+R`. If the old page remains, verify that the address uses the port of the new process and that the HTML references a changed `assets/index-*.js` filename. Restarting the server or refreshing the browser alone cannot replace the frontend build step.
+If `theraskill-agent` belongs to another Python environment, use `python -m theraskill_agent.cli ui --host 127.0.0.1 --port 5176` from the environment attached to this checkout. In the browser, force reload with `Cmd+Shift+R`. If the old page remains, verify that the address uses the port of the new process and that the HTML references a changed `assets/index-*.js` filename. Restarting the server or refreshing the browser alone cannot replace the frontend build step.
 
 ## Model output troubleshooting
 
@@ -374,13 +354,13 @@ See the [workflow guide](workflows.en.md) for durable skill execution, extractio
 
 A first index can initialize an empty installation. Replacing an active index or an existing skill requires a reviewed behavior comparison report; pass `--behavior-report REPORT_ID` to `knowledge activate` or `skill install --overwrite`. Knowledge preview promotion requires the same gate in the expert UI. Old reports are invalid after changes to evaluated artifacts, model settings or the evaluator. Keep historical reports and create a new evaluation.
 
-## Deployment validation
+## Offline installation
 
 See the [offline deployment guide](deployment_offline.en.md) for installation on another Ubuntu 22.04 server without network access.
 
-## Full resource ZIPs and readiness
+## Resource ZIPs and readiness
 
-Follow [Resource installation](resource_installation.en.md) for the full knowledge and simulation packages. ZIP64 installation checks every file's size and SHA-256. Install each ZIP through its workbench section or directly with `--archive`. Restart after the first simulation installation; existing active indexes are not replaced automatically.
+Follow [Resource installation](resource_installation.en.md) for general knowledge and simulation ZIPs. ZIP64 installation checks every file's size and SHA-256. Install each ZIP through its workbench section or directly with `--archive`. Restart after the first simulation installation; existing active indexes are not replaced automatically.
 
 The home page shows provider configuration, explicit live connection checks, active resources and skill requirements. Configuration checks make no model requests. All 12 bundled skills declare required runtime tools; missing tools or dependencies are reported before a model call.
 
@@ -394,4 +374,4 @@ Course and micro-practice feedback uses the existing LLM and active knowledge in
 
 Greetings, acknowledgements and explicit product-navigation questions can skip the routing model and knowledge retrieval and generate a brief response directly. Psychological support requests and conversations with safety context retain the regular flow. Messages distinguish skipped retrieval from a search with no usable evidence. Searching existing knowledge is separate from extracting new knowledge; a support message does not start an extraction job.
 
-Click a response citation to read its content, open the knowledge editor, save a draft and submit a rebuild. The first visit to a large source prepares a lookup catalog in the background. This uses the same application process and port, without an additional dependency. Rebuild browser assets and restart the application after upgrading source. See [knowledge editing and indexes](knowledge_and_indexes.en.md#inspect-and-edit-cited-knowledge) for candidate activation and backup details.
+Support chat reads the unpacked V8 snapshot. Editing a [general knowledge citation](knowledge_and_indexes.en.md#inspect-and-edit-cited-knowledge) affects only the candidate general index.

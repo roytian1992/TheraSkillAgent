@@ -2,8 +2,6 @@
 
 [中文](workflows.zh.md) · [Deployment](deployment.en.md)
 
-[Evidence checks, staged generation and recovery](workflow_reliability.en.md)
-
 Run `theraskill-agent ui` and open <http://127.0.0.1:5176/>. The home page provides **Skill workflows**, **Behavioral evaluations**, and **Courses and learning progress**, alongside transcript, knowledge, support, simulation and expert workspaces. All business modules run in the same process and browser port, without additional runtime dependencies.
 
 ## Tasks & history
@@ -87,7 +85,7 @@ See the [complete teaching and learning guide](learning.en.md) for course genera
 
 Switch Chinese/English in the interface; the preference is saved locally. Reviews, support responses, generation, task questions and results receive an output language. Transcript source language is independent of review language. Source text, evidence quotations, existing user content and JSON field names are preserved. Historical model outputs keep their original language.
 
-Back up the writable project, including tasks, evaluation reports, course databases, sessions, `skills/local/`, configuration and knowledge/index resources. Restart the single application after code upgrades. Preserve data directories. Full knowledge releases continue to be distributed separately from source.
+Back up the writable project, including tasks, evaluation reports, course databases, sessions, `skills/local/`, configuration and knowledge/index resources. Restart the single application after code upgrades. Preserve data directories.
 
 ## Visual editing, long sources and retrieval evaluation
 
@@ -98,3 +96,41 @@ Behavior cases can be edited as forms. Engineering checks include actual complet
 The retrieval panel uses the production skill search path, 13 editable default cases, 1–4 concurrent requests and 1–10 repetitions. Inspect channel warnings, hard-filter checks and P50/P95. Optional human grades range from 0 to 3; identify the annotator and export the case/judgment JSON to preserve them. Unjudged Recall/nDCG are unavailable. Small samples are not latency guarantees. English-only synthetic-construction coverage is a known data gap, shown explicitly.
 
 Upload a skill ZIP to inspect readiness before installation, or run `theraskill-agent skill check SKILL_NAME`. A missing adapter is actionable and never triggers dependency installation. `skill.run_script` requires explicit approval, accepts contained Python scripts only and records complete output files. It executes locally with permissions of the application user; it is not an operating-system sandbox. Context-budget pauses preserve history; answer the requested budget question to continue.
+
+## Evidence checks and recovery
+
+For patient design, revision checks and course batch coverage, see the [simulated patient guide](simulated_patients.en.md).
+
+### Knowledge extraction
+
+Confirm the fields and evidence requirements, run a sample, inspect its actual output, and explicitly accept it before starting a full run. To skip sampling, select that option and provide a reason. The server stores the decision and checks that an accepted sample still matches the source, schema and settings. Editing the form invalidates the previous confirmation.
+
+Schema validation checks nested objects, required fields, array items, types and supported value/length constraints. Unsupported schema constraints are reported rather than ignored. Every provided quotation is checked separately against the original source, with character locations; a valid quote cannot hide another fabricated quote.
+
+The default semantic-review mode reviews extracted claims and other generated content. Pure quotation extraction can use the shorter path; **Always** requests semantic review even for that case. The semantic stage checks whether the evidence supports the output, requests at most one focused repair, and reviews that repair. Rejected results remain in failure records with their drafts and issues, separate from accepted candidates.
+
+Recovery is per source record. An interrupted unfinished record can repeat its internal model stages; completed records are retained. Sample selection spans the source rather than taking only the beginning.
+
+### Transcript analysis and session debriefs
+
+Model evaluation and packaging in the transcript workspace create background jobs. Refreshing restores the input, job and progress. Retry a failed or interrupted job to reuse completed windows and tool results. Packaging reuses the matching review run. Changed text, roles, language, model, skills or knowledge invalidate reuse.
+
+Review skills execute their declared context and knowledge-search tools. Findings need valid turn IDs and exact source quotations; knowledge citations must come from that run's retrieval. Failed evidence checks move content into a separate section, outside the verified synthesis. Cross-window themes cite verified findings. The interface shows coverage, quotations, retrieved references and unresolved items.
+
+Simulation debriefs process the complete transcript in bounded segments, retaining actual turn IDs and every source character. They preserve early findings as well as late ones, validate quotations and expose coverage. Successful segments are cached for retry. Model interpretation remains a reviewable judgement even when its quotation is valid.
+
+### Expert work and Skill improvement
+
+Expert response review separates source evidence, six review dimensions, recommendations and independent checks. Teaching dialogues use a plan, a draft, review and bounded repair with re-review. These jobs reuse successful stages on retry and produce readable reports alongside structured results. The requested dialogue length is a count of individual utterances.
+
+Response comparisons receive actual retrieved knowledge text. Candidate citations are checked against the supplied IDs and quotations. Missing knowledge is recorded as limited evidence; historical session IDs are not attached as if they supported new candidates.
+
+Skill improvement uses the selected Skill, its references, input text and failure evidence to diagnose a problem before proposing focused edits. Stage checkpoints preserve completed diagnosis. The existing behavior comparison and human-reviewed installation gate still govern replacing a Skill; producing a draft does not install it.
+
+The support assistant summarizes messages as they leave its recent context window and persists the summarized-message position. Short-message conversations therefore retain earlier context without repeatedly summarizing all history.
+
+### Stored state and current limits
+
+Back up the existing application data directory. New state includes patient/course stage checkpoints, transcript review runs/jobs, extraction failure traces and expert generation checkpoints. These contain source or synthetic case content and stay with local application data, outside the Git source release.
+
+Transcript jobs appear in the transcript page's recent-job list; they are not yet aggregated into the global Tasks Center. Expert intermediate checkpoints support retry, while its page shows the completed stage trace rather than live stage progress. Course coverage currently uses one bounded whole-batch review; exceeding its context budget leaves it needing review. This upgrade does not add an independent semantic verifier to every real-time patient utterance, redesign complex query understanding, or automate acceptance of Skill behavior evaluations.

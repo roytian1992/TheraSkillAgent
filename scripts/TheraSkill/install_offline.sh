@@ -94,7 +94,7 @@ Start: "$TARGET/start_offline.sh" --host 0.0.0.0 --port 5176
 Open http://SERVER:5176/ and use Models & connections to configure and test
 the existing LLM and embedding services. The workbench can start before model
 configuration; model-backed tasks need the relevant connection to pass its test.
-Knowledge and simulation are separate optional ZIPs. To install and index
-them, follow $TARGET/OFFLINE_DEPLOYMENT.en.md or .zh.md.
+For support chat, transfer the V8 archive and checksum from Git. See
+$TARGET/docs/deployment_offline.en.md or .zh.md for resource setup.
 Illustrated guides: $TARGET/docs/user_guide.en.md and user_guide.zh.md.
 EOF

@@ -17,6 +17,12 @@ selects permitted context using the current state and therapist move. This limit
 context exposure; it does not guarantee that a model never invents or paraphrases
 facts. Inspect actual trajectories before educational use.
 
+## Design a case and control disclosure
+
+Start from an installed scenario, a handwritten dossier or a generated draft. Identity fields include name, age or age band, gender, occupation and relationship status. For each background fact, recent event or withheld concern, specify a disclosure level and conditions that help or hinder disclosure. For example, “Acknowledge the feeling before asking about its impact.” These conditions enter the private disclosure graph. Learners see only released information.
+
+For one scenario, set a training family, difficulty, risk band, training tags, a suggested budget of 2–12 turns and whether to retrieve construction knowledge. Use up to 2,000 characters of scenario constraints to specify a setting or exclude unwanted details. The job stores these as `generation_constraints` for design. Runtime safety routing and the disclosure controller operate independently.
+
 ## Edit and reuse
 
 **Inspect and edit patient dossier** saves a new immutable bundle version and
@@ -70,7 +76,7 @@ The browser creates a background job and shows each stage. Refresh the page to r
 
 Course batches first plan distinct objectives and recent experiences. Each patient uses the same generation workflow. A final course review reads the actual saved dossiers and checks coverage and duplication. Edit deficient cases, then recheck the course. The requested risk, difficulty and scenario family are preserved.
 
-See [workflow reliability](workflow_reliability.en.md) for evidence checking, transcript reviews and the other staged workflows.
+See [workflow reliability](workflows.en.md) for evidence checking, transcript reviews and the other staged workflows.
 
 ## Runtime and limits
 

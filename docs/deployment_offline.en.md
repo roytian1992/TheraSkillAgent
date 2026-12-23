@@ -1,7 +1,5 @@
 # Install TheraSkillAgent offline
 
-**Already installed the 20261029 bundle?** Do not reinstall just to start using it. Follow the [post-install steps for that bundle](offline_after_install_20261029.en.md); the installation commands below are for a new server.
-
 This application ZIP targets another **Ubuntu 22.04 x86_64** server like the
 build machine. Installation requires no internet access, preinstalled Python,
 Conda, Node, or pip packages. It does not require root. The host needs `bash`,
@@ -10,13 +8,12 @@ Conda, Node, or pip packages. It does not require root. The host needs `bash`,
 The application ZIP contains the project wheel, built browser assets, a
 relocatable Python 3.12 runtime, its Linux shared libraries (including
 OpenMP/libgomp), and all Python dependency wheels. It excludes knowledge,
-simulation scenarios, model weights, and vLLM servers. Knowledge and simulation
-are two separately installable ZIPs.
+simulation scenarios, model weights, and vLLM servers. For support conversations, transfer the V8 resource from Git separately.
 
 ## Install the application
 
 ```bash
-unzip TheraSkillAgent-app-offline-ubuntu22.04-x86_64-20261102.zip -d ~/theraskill-app
+unzip TheraSkillAgent-app-offline-ubuntu22.04-x86_64-*.zip -d ~/theraskill-app
 cd ~/theraskill-app
 sha256sum -c SHA256SUMS
 ./install_offline.sh
@@ -26,8 +23,7 @@ The installer unpacks Python into `~/TheraSkillAgent/.runtime`, runs
 `conda-unpack`, and installs the app and retrieval dependencies from the
 wheelhouse using isolated `pip --no-index`. It ignores user Python packages,
 never accesses the network or changes system Python, and does not install
-knowledge or simulation data. Add `--no-retrieval` to omit NumPy/FAISS when
-only lexical retrieval is needed.
+knowledge or simulation data.
 
 ```bash
 ~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent status --json
@@ -90,65 +86,18 @@ The illustrated guides are installed at
 `~/TheraSkillAgent/docs/user_guide.en.md` and `user_guide.zh.md`, with their
 images under the same `docs/images/user-guide/` tree.
 
-## Install knowledge or simulation later
+## Support conversations and additional resources
 
-This step is optional for starting the workbench. Without full knowledge and
-simulation resources, the corresponding search and training workflows are not
-ready. Obtain either resource ZIP separately. They need not share a directory, and no
-external `catalog.json`, `provenance.json`, or enclosing resource archive is
-required. The installer validates each ZIP's internal `package.json`.
+Copy the repository's `resources/` directory to `~/TheraSkillAgent/resources/`. Stop the foreground app and run the following for a first installation.
 
 ```bash
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  knowledge install --archive /path/to/knowledge-phase7-20261028.zip
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  simulation install --archive /path/to/simulation-phase7-20261028.zip
+cd ~/TheraSkillAgent
+(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
+mkdir -p data/theraskill
+tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
+export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
+.runtime/bin/python -c 'from domains.theraskill.support_v8 import Library, resource_dir; print(Library(resource_dir()).identity)'
+./start_offline.sh
 ```
 
-Knowledge installation does not automatically build or activate an index.
-Inspect the build size with `index plan`, then build from the workbench or CLI.
-Production indexes use BGE-M3 hybrid retrieval. The current full release's
-active index occupies about 22.2 GiB, in addition to about 6.3 GiB for unpacked
-knowledge. Pass the BGE-M3 embedding live check and check both the user's quota
-and filesystem-wide free space before building:
-
-```bash
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index plan --knowledge knowledge-phase7-20261028
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index build --knowledge knowledge-phase7-20261028 --id knowledge-v1 --mode hybrid
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index verify --index knowledge-v1
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  knowledge activate --index knowledge-v1 --knowledge knowledge-phase7-20261028
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent \
-  index search --index knowledge-v1 --query 'anxiety low mood' --skill emotional-support --limit 3
-```
-
-Restart the workbench after installing resources or activating an index.
-Check models, active index, simulation scenarios and skills under **Getting
-started** on the home page. `knowledge list` (including indexes) and
-`simulation list` also show installed resources. Run a real task for each workflow you
-intend to use before treating that workflow as deployed.
-
-The two resource ZIPs expand to about 7.4 GiB; reserve additional space for
-indexes, temporary files, and working data. See the [resource installation guide](resource_installation.en.md)
-for package formats.
-
-## Rebuild the application ZIP
-
-Run these commands on a networked Ubuntu 22.04 x86_64 build machine, not on the
-offline target. Prepare a relocatable Python runtime, then build the application
-ZIP:
-
-```bash
-conda create -y -p artifacts/_build/python-env python=3.12.7 pip=24.2 libgomp
-conda-pack -p artifacts/_build/python-env \
-  -o artifacts/_build/theraskill-python-3.12.7-linux-x86_64.tar.gz
-python scripts/TheraSkill/build_offline_bundle.py \
-  --output artifacts/TheraSkillAgent-app-offline-ubuntu22.04-x86_64-NEW.zip
-```
-
-The build machine also needs `python -m build` and `conda-pack`. Dependency
-wheels are downloaded only there; the target installer always uses bundled
-files with `pip --no-index`.
+Expect `v8-b9931b6e1360388e`. To use your own files in the workbench, build and activate a general knowledge index. You can author a case directly in the simulation console. See [resource setup](resource_installation.en.md) and [simulated patients](simulated_patients.en.md).
