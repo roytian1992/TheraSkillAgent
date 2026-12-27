@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev2** · [使用文档](docs/README.md) · [支持对话示例与 Skill 卡](resources/README.md)
+> **0.6.0rc4.dev4** · [使用文档](docs/README.md) · [双语督导原则与 Skill 卡](resources/README.md)
 
 TheraSkillAgent 是一个面向**心理咨询与心理治疗训练、研究和知识工程**的本地 Agent 工作台。
 
@@ -115,48 +115,47 @@ Skill 描述任务目标、输入输出、工具、知识范围和检查要求�
 
 ### 支持助手与证据
 
-普通支持对话先检查风险和当前意愿。适合提供示例时，系统从 V8 检索相关回应，并可向模型提供一张候选 Skill 卡的当前步骤。用户要求暂停、只想倾诉或需要优先处理风险时，系统会限制或跳过普通示例检索。
+工作台、教学反馈与支持对话可以共用一份已校验的双语督导索引。检索返回中文原则及其英文描述和双语标签。联合模式还可根据原则和当前步骤建议合适的 Skill。
 
-支持对话引用的示例用于参考表达和情境。编辑工作台的通用知识会留下草稿，重新构建与启用通用索引不会改变 V8 快照。
+支持对话先检查风险和当事人的意愿。要求倾听、拒绝练习或结束交谈时，暂停普通检索。编辑保存为草稿，只有重新构建、核验并选用后，检索才会读到修订内容。
 
 ## 快速开始
 
-Python 需要 3.11+。从源码构建浏览器界面需要 Node 22.12+；使用 wheel 时不需要 Node。
-如果已有 `.venv` 使用旧版 Python，应另建虚拟环境目录；见[macOS 修复步骤](docs/deployment.zh.md#macos-上已有-python-39-虚拟环境)。
+以下命令面向首次安装。使用 Python 3.11 或 3.12 和 Node.js 22.12+，从仓库根目录构建四个网页。macOS 可用 `shasum -a 256` 替代 `sha256sum`。已有 Python 3.9 环境时，参见[macOS 环境设置](docs/deployment.zh.md#macos-上已有-python-39-虚拟环境)。
 
-同版 Ubuntu 22.04 x86_64 的无网服务器可使用[程序离线 ZIP](docs/deployment_offline.zh.md)：包内已带 Python 3.12、Linux 共享库和全部应用依赖。运行 `./install_offline.sh` 后，直接用安装目录中的 `~/TheraSkillAgent/start_offline.sh` 启动网页，在「模型与连接」配置已有 LLM 和 Embedding。离线应用包另需按[资源指南](docs/resource_installation.zh.md)配置支持对话，通用知识与场景按需安装。
+[源码与 wheel 部署](docs/deployment.zh.md) · [Ubuntu 22.04 离线包](docs/deployment_offline.zh.md) · [资源安装与重建](docs/resource_installation.zh.md)
 
 ```bash
-git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
-cd TheraSkillAgent
-
-python3.12 -m venv .venv # 也可使用已安装的其他 Python 3.11+
+git clone --single-branch --branch feature/skill-grounding \
+  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
+cd TheraSkillAgent-bilingual
+git rev-parse HEAD
+python3.12 -m venv .venv
 source .venv/bin/activate
-python --version # 安装依赖前确认是 3.11+
 python -m pip install -e .
-
-# 源码安装需要构建界面
 npm ci
 npm run build
 
-theraskill-agent project init .
-cp configs/theraskill/providers.local.example.yaml \
-  configs/theraskill/providers.local.yaml
-chmod 600 configs/theraskill/providers.local.yaml
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+theraskill-agent project init "$THERASKILL_AGENT_ROOT"
+theraskill-agent status --json
 
-# 首次配置支持对话，校验并解压内置的 RC3 资源
-(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
-mkdir -p data/theraskill
-tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
-export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
-theraskill-agent ui
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+
+theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-打开 `http://127.0.0.1:5176/`，在“模型与连接”页面配置模型并测试连接。完整的安装、升级和故障排查见[中文部署说明](docs/deployment.zh.md)。
+打开 [工作台](http://127.0.0.1:5176/)。以上命令可在没有模型的情况下安装并启用资源。实际查询需要在另一终端[启动匹配的 BGE-M3 服务](docs/deployment.zh.md#4-连接模型)，再在工作台检索 `peer pressure`。使用对话功能前，在「模型与连接」配置对话模型。
+
+每次重新打开终端时，请激活虚拟环境并导出相同的 `THERASKILL_AGENT_ROOT`。已有活动索引的工作区请按[版本管理说明](docs/knowledge_and_indexes.zh.md)切换。
 
 ## 模型配置
 
-LLM 和 embedding 使用两个独立的直接配置块，知识入库与语义查询统一使用本地 BGE-M3。
+对话和向量检索分别配置。配套索引使用下方的本地 BGE-M3 参数。其他端点可按[资源安装说明](docs/resource_installation.zh.md)从同一知识源重建索引。
 
 ```yaml
 active:
@@ -166,16 +165,19 @@ active:
 llm:
   model: 你的LLM模型名
   base_url: https://你的LLM服务/v1
-  api_key: "LLM_API_KEY"
+  api_key: ""
 
 embedding:
   model: bge-m3
-  base_url: http://127.0.0.1:8081/v1
-  endpoint: http://127.0.0.1:8081/v1/embeddings
-  api_key: ""
+  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
+  base_url: http://127.0.0.1:18193/v1
+  endpoint: http://127.0.0.1:18193/v1/embeddings
+  encoding_format: base64
+  workers: 1
+  batch_size: 32
 ```
 
-本机配置放在被 Git 忽略的 `configs/theraskill/providers.local.yaml`。对话模型使用 OpenAI 兼容接口，本地 BGE-M3 服务返回 1024 维向量。
+本机配置放在工作区的 `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.local.yaml`。对话模型使用 OpenAI 兼容接口，本地 BGE-M3 服务返回 1024 维向量。
 
 也可以使用 CLI 检查配置：
 
@@ -196,21 +198,20 @@ theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 ```
 
-[支持对话资源包](resources/support-v8-rc3.tar.gz)含 3,199 条中文回应示例、62 张候选 Skill 卡和预计算的 BGE-M3 向量。2,508 条沿用审阅时的回应，691 条有改写。示例数量不能作为独立心理学知识条数。详见[内容与来源](resources/README.md)。
+[双语督导知识包与索引](resources/README.md)含 362 条候选原则、1,842 个场景入口、647 对中英文标签和预计算的 BGE-M3 向量。应用提供 62 张候选 Skill 卡。训练材料仍待专家复核。
 
-[通用知识索引](docs/knowledge_and_indexes.zh.md)供工作台搜索、教学等功能使用。它与支持对话使用的 V8 资源分别管理。创建模拟患者可直接使用[情景控制台](docs/simulated_patients.zh.md)。
+在[知识与索引](docs/knowledge_and_indexes.zh.md)页面可查看标签命中原因和关联步骤。也可在[情景控制台](docs/simulated_patients.zh.md)直接编写模拟病例。
 
 ## 开发和验证
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'
+npm ci
+npm run build
+python scripts/release_source.py --check-git
 python -m pytest -q -o addopts='' \
   tests/test_standalone_kernel.py tests/test_theraskill*.py \
   --ignore=tests/test_theraskill_agent_regression.py
-
-cd views/theraskill/workbench
-npm ci
-npm run build
 ```
 
 代码、提示词、Skill、索引构建器和界面源码都在本仓库中。模型权重、原始患者资料、机构数据和自有知识集按项目部署单独提供。

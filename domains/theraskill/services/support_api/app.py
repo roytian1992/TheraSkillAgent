@@ -30,7 +30,7 @@ from domains.theraskill.theraskill_contribution.client import (
     HTTPContributionClient,
 )
 from domains.theraskill.runtime import runtime_root
-from domains.theraskill.support_v8 import configured_release
+from domains.theraskill.supervision_support import configured_release
 from domains.theraskill.observability import RequestMetrics
 from domains.theraskill.metrics_middleware import MetricsMiddleware
 from domains.theraskill.knowledge_editor import KnowledgeEditor, KnowledgeRevisionConflict, KnowledgeUnitNotFound

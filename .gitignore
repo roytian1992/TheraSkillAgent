@@ -80,10 +80,15 @@ config.yaml
 /trajectory_compressor.py
 /utils.py
 
-# One versioned, checksummed Support V8 archive belongs to the source release.
-!/resources/support-v8-rc3.tar.gz
-
 # Keep internal notes and dated working documents local.
 /docs/internal/
 /docs/archive/
 /docs/*_20??????*.md
+
+# Pinned bilingual supervision candidate packages only.
+/resources/*.zip
+/resources/*.zip.sha256
+!/resources/tsa-supervision-zh-en.zip.sha256
+!/resources/tsa-supervision-bge-m3.zip.sha256
+!/resources/tsa-supervision-zh-en.zip
+!/resources/tsa-supervision-bge-m3.zip

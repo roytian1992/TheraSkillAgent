@@ -4,25 +4,55 @@
 
 | 目标 | 使用的资源 | 操作 |
 |---|---|---|
-| 支持对话 | 仓库 `resources/` 下的 V8 压缩包 | 校验、解压、指定资源路径 |
+| 工作台、教学取证和支持对话 | 两个配套的双语督导 ZIP | 核对、安装、验证并选用 |
 | 在工作台检索、编辑知识，或为课程检索材料 | 自备通用 JSONL、知识 ZIP 或已验证的通用索引 | 在「知识与索引」中安装或构建，校验后启用 |
 | 练习模拟会谈 | 手写档案、在线生成的草稿或独立场景 ZIP | 在[情景控制台](simulated_patients.zh.md)创建并审核，或安装场景包 |
 
-## 首次配置支持对话
 
-Git 版本包含 `resources/support-v8-rc3.tar.gz` 和同名 `.sha256` 文件。单独安装 wheel 或离线程序时，将这两个文件复制到应用项目的 `resources/`，从可写项目根目录执行以下命令。macOS 可将校验命令换成 `shasum -a 256 -c`。如已安装其他快照，请解压到新目录，保留原目录用于回退。
+## 首次配置双语督导检索
 
-```bash
-(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
-mkdir -p data/theraskill
-tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
-export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
-python -c 'from domains.theraskill.support_v8 import Library, resource_dir; lib = Library(resource_dir()); print(lib.identity, len(lib.docs), len(lib.cards), lib.matrix.shape)'
+在新工作区使用 `resources/` 下的两个 ZIP 和同名校验文件。安装知识源可以查看并修订正文。索引包已预计算好向量。新工作区的默认配置已匹配下列参数。已有工作区需核对 `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.yaml` 和同目录的 `providers.local.yaml`，本机设置优先。应用查询时核对模型、版本与端点。
+
+```yaml
+embedding:
+  model: bge-m3
+  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
+  base_url: http://127.0.0.1:18193/v1
+  endpoint: http://127.0.0.1:18193/v1/embeddings
+  encoding_format: base64
+  workers: 1
+  batch_size: 32
 ```
 
-正确输出为 `v8-b9931b6e1360388e 3199 62 (3261, 1024)`。此检查只读取本地文件。支持对话的 3,199 条是经筛选和部分改写的中文回应示例。62 张候选 Skill 卡单独提供适用条件与操作步骤。资源包含预计算向量，实际查询需要 `http://127.0.0.1:8081/v1/embeddings` 上的 BGE-M3，生成回应另需 LLM。
+这个版本使用本地 BGE‑M3 的 1,024 维归一化向量和 CLS 池化。模型文件 `pytorch_model.bin` 的 SHA‑256 即上面 `revision` 去掉 `cls-sha256-` 前缀后的值。可在安装了 torch 和 sentence-transformers 的独立 Python 环境中启动随源码提供的 CPU 服务。权重需事先保存在本地。
 
-在同一环境运行 `theraskill-agent ui`。默认读取项目 `data/theraskill/support-v8/`，显式设置的 `THERASKILL_V8_DIR` 优先。更换资源后重启服务。首页的“Index”指通用知识索引，和支持对话资源各自检查。V8 无需执行“构建可搜索版本”，也不应上传到通用 ZIP 安装入口。
+```bash
+python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+```
+
+在应用环境的另一终端运行以下命令。macOS 可把 `sha256sum` 换为 `shasum -a 256`。
+
+```bash
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+theraskill-agent index search --index tsa-supervision-bge-m3 --runtime \
+  --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
+```
+
+返回 `T33` 时，标签别名已解析为“同伴压力 · peer pressure”。本版的索引标识为 `idx_77cd0068762c4be64bc5ee22`。在已有工作区先安装并核验，随后按项目已有的对比和复核流程切换。安装和验证本身不会替换当前选择。
+
+使用其他端点时，按本机真实配置指定模型版本和地址，只安装知识源。启动编码服务后用下列命令重建，也可以在工作台点击“构建可搜索版本”。
+
+```bash
+theraskill-agent index plan --knowledge tsa-supervision-zh-en --mode hybrid
+theraskill-agent index build --knowledge tsa-supervision-zh-en --id supervision-local --mode hybrid --resume
+theraskill-agent index verify --index supervision-local
+```
+
+训练检索无需调用对话模型。使用对话或生成教学反馈前，仍需配置 LLM。可选重排、严格模式和标签用法见[知识与索引](knowledge_and_indexes.zh.md)。
 
 ## 通用知识和模拟场景
 

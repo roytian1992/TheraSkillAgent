@@ -388,14 +388,16 @@ def test_explicit_missing_selection_does_not_resolve_active_index_again(monkeypa
     assert paths.sqlite_fts.name == "phase6_retrieval_fts.sqlite"
 
 
-def test_v8_no_fallback_and_safety_bypass(monkeypatch, tmp_path):
+def test_supervision_no_fallback_and_safety_bypass(monkeypatch, tmp_path):
     engine = LLMSupportEngine.__new__(LLMSupportEngine)
     engine.work_root, engine.retriever, engine.top_k = tmp_path, None, 5
+    monkeypatch.setenv("THERASKILL_AGENT_ROOT", str(tmp_path))
     monkeypatch.setenv("THERASKILL_V8_DIR", str(tmp_path))
+    (tmp_path / "manifest.json").write_text('{"format":"support-v8-joint"}')
     route = SimpleNamespace(retrieval_query="support", primary_skill="emotional-support",
                             risk_level="high", requires_immediate_safety_attention=False)
     assert engine._retrieve("s","j",route)[0]["items"] == []
     route.risk_level = "none_observed"
     import pytest
-    with pytest.raises(FileNotFoundError, match="THERASKILL_V8_DIR"):
+    with pytest.raises(FileNotFoundError, match="bilingual supervision index"):
         engine._retrieve("s","j",route)

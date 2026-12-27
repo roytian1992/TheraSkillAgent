@@ -1,66 +1,78 @@
 """Offline regression checks for the Git resources and the public guide set."""
-from collections import Counter
 import hashlib
 import json
 from pathlib import Path
 import re
-import tarfile
+import tomllib
+import zipfile
 from urllib.parse import unquote, urlsplit
 
 import pytest
 
-from domains.theraskill.support_v8 import FILES, Library, resource_dir
-from scripts.release_source import SECRET, SUPPORT_ARCHIVE, SUPPORT_ARCHIVE_SHA256, inventory
-from scripts.TheraSkill.build_offline_bundle import copy_public_guides
+from scripts.release_source import SECRET, SUPERVISION_PACKAGES, inventory
+from scripts.TheraSkill.build_offline_bundle import copy_public_guides, copy_retrieval_files
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_git_archive_is_the_complete_rc3_snapshot(tmp_path, monkeypatch):
-    archive = ROOT / SUPPORT_ARCHIVE
-    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-    assert checksum == SUPPORT_ARCHIVE_SHA256
-    assert Path(str(archive) + ".sha256").read_text() == f"{checksum}  {archive.name}\n"
+def test_git_resources_are_paired_and_self_contained(tmp_path, monkeypatch):
+    from theraskill_agent import resources
+    from theraskill_agent.indexing.supervision.search import open_corpus
+    from domains.theraskill.supervision_support import configured_release
 
-    target = tmp_path / "data" / "theraskill" / "support-v8"
-    target.mkdir(parents=True)
-    expected = {*FILES, "manifest.json", "README.md"}
-    with tarfile.open(archive, "r:gz") as source:
-        members = source.getmembers()
-        assert len(members) == len(expected)
-        assert {entry.name for entry in members} == {"support-v8/" + name for name in expected}
-        for entry in members:
-            assert entry.isfile() and entry.size < 16 * 1024 * 1024
-            data = source.extractfile(entry).read()
-            if not entry.name.endswith(".npy"):
-                if SECRET.search(data.decode("utf-8")):
-                    pytest.fail(f"unexpected credential in {entry.name}")
-            (target / Path(entry.name).name).write_bytes(data)
-    assert (target / "README.md").read_bytes() == (archive.parent / "README.md").read_bytes()
-    monkeypatch.delenv("THERASKILL_V8_DIR", raising=False)
     monkeypatch.setenv("THERASKILL_AGENT_ROOT", str(tmp_path))
-    assert resource_dir() == target
-    library = Library(resource_dir())
-    assert library.identity == "v8-b9931b6e1360388e"
-    assert library.matrix.shape == (3261, 1024)
-    assert len(library.docs) == 3199 and len(library.cards) == 62
-    assert Counter(r["dataset"] for r in library.docs) == {
-        "PsyQA": 543, "SoulChatCorpus": 611, "CPsyCounD": 2045,
-    }
-    assert Counter(r["review"] for r in library.docs) == {
-        "deepseek-v4.1-flash": 2508, "Codex_manual_revision": 56, "Codex_rewrite": 635,
-    }
-    assert sum(bool(r["scene"]) for r in library.docs) == 2366
-    assert sum(bool(r["move"]) for r in library.docs) == 2966
-    links = [ids for card in library.cards for ids in card["links"]]
-    assert len(links) == 166 and sum(map(bool, links)) == 155
-    assert len({key for ids in links for key in ids}) == 169
+    for path, checksum in SUPERVISION_PACKAGES.items():
+        archive = ROOT / path
+        assert hashlib.sha256(archive.read_bytes()).hexdigest() == checksum
+        assert Path(str(archive) + ".sha256").read_text() == f"{checksum}  {archive.name}\n"
+        with zipfile.ZipFile(archive) as z:
+            assert z.namelist()[0] == 'package.json'
+            for name in z.namelist():
+                assert not any(s in name for s in ('examples.jsonl', 'restricted', 'providers', 'api_key'))
+                if name.endswith(('.json', '.jsonl')):
+                    assert not SECRET.search(z.read(name).decode('utf-8'))
+        resources.install_package(archive, expected_sha256=checksum, expected_id=archive.stem)
+
+    selected = resources.activate_index('tsa-supervision-bge-m3', knowledge='tsa-supervision-zh-en')
+    assert selected['index_id'] == configured_release() == 'idx_77cd0068762c4be64bc5ee22'
+    path, manifest = resources.active_index()
+    assert selected['knowledge_sha256'] == manifest['input']['knowledge_sha256']
+    corpus = open_corpus(path, manifest)
+    assert corpus.matrix.shape == (2690, 1024)
+    assert len(corpus.units) == 362 and len(corpus.cards) == 62
+    assert sum(len(m['situations']) for _, m in corpus.units) == 1842
+    assert len(corpus.lexicon.names) == 647
+    assert len(corpus.links) == 82
+    assert sum(bool(m['skill_links']) for _, m in corpus.units) == 208
+    assert not {'O3', 'Q17'} & {m['code'] for _, m in corpus.units}
+    assert all(m['tags_zh'] and len(m['tags_zh']) == len(m['tags_en']) for _, m in corpus.units)
+    assert all(not scene['evidence'] for _, m in corpus.units for scene in m['situations'])
+    assert all('links' not in c and c['lane'] == 'candidate' for c in corpus.cards)
+    assert all(not l['automatic_activation'] for _, m in corpus.units for l in m['skill_links'])
+    assert not (ROOT / 'resources' / 'support-v8-rc3.tar.gz').exists()
+    from benchmarks.retrieval.run import fingerprint, data_audit
+    lock = json.loads((ROOT / 'benchmarks/frozen/frozen-v1.json').read_text())
+    assert fingerprint(corpus) == lock['fingerprint']
+    assert data_audit(corpus) == lock['audit']
+    from benchmarks.intent_contrast.run import lock as contrast_lock
+    assert contrast_lock(corpus) == json.loads((ROOT / 'benchmarks/frozen/intent-v1.lock.json').read_text())
+
+
+def test_offline_bundle_supplies_both_packages_and_local_launchers(tmp_path):
+    copy_retrieval_files(tmp_path)
+    for filename, checksum in SUPERVISION_PACKAGES.items():
+        archive = tmp_path / filename
+        assert hashlib.sha256(archive.read_bytes()).hexdigest() == checksum
+        assert archive.with_suffix(".zip.sha256").read_text() == f"{checksum}  {archive.name}\n"
+    for script in ("serve_local_bge.py", "serve_m3_reranker.py"):
+        path = Path("scripts/TheraSkill") / script
+        assert (tmp_path / path).read_bytes() == (ROOT / path).read_bytes()
 
 
 def test_public_docs_and_offline_guides_resolve_local_links(tmp_path):
     config = json.loads((ROOT / "releases/source-allowlist.json").read_text())
     public = [Path(name) for name in config["include"] if name.startswith("docs/") and name.endswith(".md")]
-    assert len(public) == 17
+    assert len(public) == 19
     assert all("*" not in str(path) for path in public)
     copy_public_guides(tmp_path)
     for root in (ROOT, tmp_path):
@@ -78,16 +90,114 @@ def test_public_docs_and_offline_guides_resolve_local_links(tmp_path):
                 assert (doc.parent / unquote(target.path)).is_file(), (doc, href)
 
 
+def test_deployment_examples_match_release():
+    import yaml
+    from theraskill_agent import __version__
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert project["version"] == __version__
+    config = yaml.safe_load((ROOT / "configs/theraskill/providers.yaml").read_text())
+    local = yaml.safe_load((ROOT / "configs/theraskill/providers.local.example.yaml").read_text())
+    embedding = config["embedding"]
+    for key in ("base_url", "endpoint", "revision", "model"):
+        assert local["embedding"][key] == embedding[key]
+    port = urlsplit(embedding["endpoint"]).port
+    for lang in ("zh", "en"):
+        source = (ROOT / f"docs/deployment.{lang}.md").read_text()
+        offline = (ROOT / f"docs/deployment_offline.{lang}.md").read_text()
+        resource = (ROOT / f"docs/resource_installation.{lang}.md").read_text()
+        assert f"theraskill_agent-{__version__}-py3-none-any.whl" in source
+        assert f"TheraSkillAgent-{__version__}-ubuntu22.04-x86_64.zip" in offline
+        assert embedding["revision"] in resource and embedding["endpoint"] in source
+        branch = re.search(r"git clone .*?--branch (\S+)", source).group(1)
+        assert f"git pull --ff-only origin {branch}" in source
+        for guide in (source, offline, resource):
+            assert f"--port {port}" in guide
+            for archive in SUPERVISION_PACKAGES:
+                assert f"knowledge install --archive {archive}" in guide
+            assert "knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en" in guide
+
+
 def test_inventory_rejects_changed_archive_and_unrelated_large_files(tmp_path):
     (tmp_path / "releases").mkdir()
     config = tmp_path / "releases/source-allowlist.json"
     config.write_text(json.dumps({"include": ["resources/*"], "exclude": []}))
-    archive = tmp_path / SUPPORT_ARCHIVE
+    archive = tmp_path / next(iter(SUPERVISION_PACKAGES))
     archive.parent.mkdir()
     archive.write_bytes(b"unexpected revision")
-    with pytest.raises(ValueError, match="unexpected Support V8 archive"):
+    with pytest.raises(ValueError, match="unexpected supervision archive"):
         inventory(tmp_path)
     archive.unlink()
     (archive.parent / "other.bin").write_bytes(b"x" * (5 * 1024 * 1024 + 1))
     with pytest.raises(ValueError, match="large file"):
         inventory(tmp_path)
+
+
+def test_upload_index_is_typed_and_never_activates(tmp_path, monkeypatch):
+    from time import monotonic, sleep
+
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from theraskill_agent.resource_api import router
+
+    monkeypatch.setenv('THERASKILL_AGENT_ROOT', str(tmp_path))
+    app = FastAPI()
+    app.include_router(router)
+
+    def install(client, kind, slug):
+        raw = (ROOT / 'resources' / (slug + '.zip')).read_bytes()
+        res = client.post(f'/api/resources/upload-{kind}-package', content=raw)
+        assert res.status_code == 202
+        identifier = res.json()['id']
+        deadline = monotonic() + 30
+        while monotonic() < deadline:
+            job = client.get(f'/api/resources/jobs/{identifier}').json()
+            if job['status'] not in ('queued', 'running'):
+                assert job['parameters']['expected_kind'] == kind
+                return job
+            sleep(.02)
+        pytest.fail('Local resource installation did not terminate')
+
+    with TestClient(app) as http:
+        wrong = install(http, 'index', 'tsa-supervision-zh-en')
+        assert wrong['status'] == 'failed' and 'received knowledge' in wrong['error']
+        catalog = http.get('/api/resources').json()
+        assert not any(catalog[key] for key in ('knowledge', 'indexes', 'active'))
+        good = install(http, 'index', 'tsa-supervision-bge-m3')
+        assert good['status'] == 'succeeded' and good['result']['kind'] == 'index'
+        facets = http.get('/api/resources/indexes/tsa-supervision-bge-m3/facets').json()
+        assert len(facets['tags']) == 647 and len(facets['areas']) == 19
+        assert sum(len(s['steps']) for s in facets['skills']) == 82
+        pressure, = [item for item in facets['tags'] if item['en'] == 'peer pressure']
+        assert pressure['zh'] == '同伴压力' and 'pressure to fit in' in pressure['aliases']
+        wrong = install(http, 'knowledge', 'tsa-supervision-bge-m3')
+        assert wrong['status'] == 'failed' and 'received index' in wrong['error']
+        state = http.get('/api/resources').json()
+        assert len(state['indexes']) == 1 and not state['knowledge'] and not state['active']
+
+
+def test_task_context_is_opt_in_versioned_and_skips_exact_lookups(monkeypatch):
+    from types import SimpleNamespace
+    import numpy as np
+    from theraskill_agent.indexing import supervision_context as context
+    from theraskill_agent.indexing import supervision_intent as policy
+
+    spec = json.loads((ROOT / 'configs/theraskill/supervision_core_context.json').read_text())
+    vector = context.axis(spec['revision'])
+    assert not vector.flags.writeable and vector.shape == (1024,)
+    with pytest.raises(ValueError, match='matching BGE-M3 revision'):
+        context.axis('different-weights')
+    group = SimpleNamespace(manifest={'embedding': {'revision': spec['revision']}})
+    signals = SimpleNamespace(exact=False, matched=[])
+    monkeypatch.delenv('THERASKILL_SUPERVISION_CONTEXT', raising=False)
+    assert context.inspect(group, -vector, signals) == {'enabled': False}
+    monkeypatch.setenv('THERASKILL_SUPERVISION_CONTEXT', '1')
+    assert context.inspect(group, -vector, signals)['keep'] is False
+    assert context.inspect(group, vector, signals)['keep'] is True
+    with pytest.raises(ValueError, match='Non-finite'):
+        policy.decision(vector, np.full(1024, float('nan')), signals)
+    signals.matched = [{'exact': True}]
+    assert policy.decision(vector, -vector, signals) == (True, None)
+    monkeypatch.setenv('THERASKILL_SUPERVISION_CONTEXT', 'unrecognized')
+    with pytest.raises(ValueError, match='0 or 1'):
+        context.enabled()

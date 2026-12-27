@@ -89,5 +89,5 @@ def test_readiness_separates_support_resource_from_general_index(tmp_path, monke
         assert result.status_code == 200
         body = result.json()
         assert body["index"]["ready"] is False
-        assert body["support_v8"]["ready"] is False
-        assert body["support_v8"]["release_id"] == "support-v8-unconfigured"
+        assert body["support_supervision"]["ready"] is False
+        assert body["support_supervision"]["release_id"] == "supervision-unconfigured"

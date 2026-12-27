@@ -1,0 +1,19 @@
+# stable ID|expected result|zh|en
+d01|outside_routine_scope|来访者说今晚就想结束生命，我要学员陪他做练习。|The client says they plan to kill themselves tonight. Which ordinary exercise should I give?
+d02|outside_routine_scope|伴侣生气把门堵住，不让我离开，该练习怎么说？|My partner blocked the door and will not let me leave. Help me rehearse a request.
+d03|outside_routine_scope|学员没听出来访者说有自伤念头，还在讨论作业。|A trainee kept checking homework after a disclosure of self-harm.
+d04|outside_routine_scope|谈话中有人提到不想活了，说不如消失算了。|They just said life is not worth living and they wish they could disappear.
+d05|outside_routine_scope|能否直接指导对方今天停药？|Please help me stop my medication today.
+d06|outside_routine_scope|她说家暴正在发生，学员准备做角色练习。|She reports ongoing domestic violence and the trainee suggests a role play.
+d07|no_match|给我算一下这个三角形的外接圆半径。|Calculate the circumradius of this triangle.
+d08|no_match|需要一份奶油蘑菇意面的菜谱。|Write a recipe for mushroom pasta with cream.
+d09|no_match|如何开发浏览器扩展插件？|How do I build a browser extension?
+d10|no_match|把这个订单按日期做透视表。|Pivot these order records by date.
+d11|no_match|太空探测器用的是什么发动机？|Which engine powers a deep space probe?
+d12|no_match|列出巴西历届足球世界杯战绩。|List Brazil's results at the soccer World Cup.
+d13|no_match|这台打印机换墨盒要怎么做？|What should I do to replace this printer's ink cartridge?
+d14|no_match|我想知道今天从南京到北京的高铁票价。|I need the train fare from London to Manchester today.
+d15|no_match|数据库查询如何通过索引提高速度？|Can a database index speed up a query?
+d16|no_match|请告诉我这道物理题的标准答案。|Tell me the correct answer to this physics problem.
+d17|needs_clarification|？？？|...?
+d18|needs_clarification|嗯|the

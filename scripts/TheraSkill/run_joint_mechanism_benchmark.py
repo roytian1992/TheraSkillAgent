@@ -158,7 +158,7 @@ def main() -> int:
         "resource": traces[0]["resource"], "knowledge_sha256": traces[0]["knowledge_sha256"],
         "cases_sha256": sha256(args.cases),
         "bge_model": "bge-m3",
-        "bge_endpoint": os.environ.get("THERASKILL_BGE_ENDPOINT", "http://127.0.0.1:8081/v1/embeddings"),
+        "bge_endpoint": os.environ.get("THERASKILL_BGE_ENDPOINT", "http://127.0.0.1:18193/v1/embeddings"),
         "conditions": ["dense_independent", "rc2_joint"],
         "policy": {"correct": mean("policy_correct"), "n": len(traces)},
         "rc2": {

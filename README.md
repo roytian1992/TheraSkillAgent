@@ -1,5 +1,5 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev2** · [Documentation](docs/README.md) · [Support examples and Skill cards](resources/README.md)
+> **0.6.0rc4.dev4** · [Documentation](docs/README.md) · [Bilingual principles and Skill cards](resources/README.md)
 
 TheraSkillAgent is a local agent workbench for **psychotherapy and counseling training, research, and therapeutic knowledge engineering**.
 
@@ -115,48 +115,47 @@ All modules are managed by one local application process. Open `http://127.0.0.1
 
 ### Support responses and evidence
 
-Ordinary support turns check for safety concerns and current preferences. When appropriate, the assistant retrieves V8 response examples and may include a step from a candidate Skill card. Requests to pause or listen and messages requiring safety routing can limit or bypass ordinary examples.
+The workbench, training feedback and support conversations can share one verified bilingual supervision index. A search returns Chinese principles with English search descriptions and paired tags. In joint mode a relevant principle may also suggest a Skill step.
 
-Support examples provide context and phrasing for the response. Editing general knowledge in the workbench creates a draft. Rebuilding and activating the general index leaves the V8 snapshot unchanged.
+Support respects explicit choices such as listening, declining an exercise or ending the conversation. The system checks safety before ordinary retrieval. An edit remains a draft until the updated index is built, verified and selected.
 
 ## Quick start
 
-Python 3.11 or newer is required. Node 22.12 or newer is required only when building the browser interface from a source checkout; a wheel installation already contains built assets.
-If an existing `.venv` uses an older Python, create a new virtual environment directory; see the [macOS recovery steps](docs/deployment.en.md#existing-python-39-virtual-environment-on-macos).
+For a new installation, use Python 3.11 or 3.12 and Node.js 22.12+. Build all four web apps from the repository root. On macOS use `shasum -a 256` in place of `sha256sum`. See the [macOS setup notes](docs/deployment.en.md#existing-python-39-virtual-environment-on-macos) if your environment uses Python 3.9.
 
-For an Ubuntu 22.04 x86_64 server without internet access, use the [offline application ZIP](docs/deployment_offline.en.md). It includes Python 3.12, Linux shared libraries, and all application wheels. After `./install_offline.sh`, start the web app with `~/TheraSkillAgent/start_offline.sh` and configure the existing LLM and embedding services under **Models & connections**. For offline support chat, install V8 using the [resource guide](docs/resource_installation.en.md). General knowledge and simulations are optional.
+[Source and wheel deployment](docs/deployment.en.md) · [Ubuntu 22.04 offline bundle](docs/deployment_offline.en.md) · [Resource installation and rebuild](docs/resource_installation.en.md)
 
 ```bash
-git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
-cd TheraSkillAgent
-
-python3.12 -m venv .venv # or another installed Python 3.11+
+git clone --single-branch --branch feature/skill-grounding \
+  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
+cd TheraSkillAgent-bilingual
+git rev-parse HEAD
+python3.12 -m venv .venv
 source .venv/bin/activate
-python --version # verify 3.11+ before installing packages
 python -m pip install -e .
-
-# Required for a source checkout
 npm ci
 npm run build
 
-theraskill-agent project init .
-cp configs/theraskill/providers.local.example.yaml \
-  configs/theraskill/providers.local.yaml
-chmod 600 configs/theraskill/providers.local.yaml
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+theraskill-agent project init "$THERASKILL_AGENT_ROOT"
+theraskill-agent status --json
 
-# First-time support chat setup. Verify and unpack the RC3 resource.
-(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
-mkdir -p data/theraskill
-tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
-export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
-theraskill-agent ui
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+
+theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-Open `http://127.0.0.1:5176/`, then use **Models & connections** to configure and test the providers. See the [deployment guide](docs/deployment.en.md) for installation, upgrades, and troubleshooting.
+Open the [workbench](http://127.0.0.1:5176/). Installation and resource activation work without model services. To search, [start a matching BGE-M3 server](docs/deployment.en.md#4-connect-the-models) in another terminal, then try `peer pressure` in the knowledge workspace. Set up your chat model in **Models & connections** before starting a conversation.
+
+In each new terminal, activate the virtual environment and export the same `THERASKILL_AGENT_ROOT`. Follow the [versioning guide](docs/knowledge_and_indexes.en.md) when replacing an active index.
 
 ## Model configuration
 
-LLM and embedding use separate direct configuration blocks. Knowledge indexing and semantic queries use the same local BGE-M3 service.
+Chat and embedding have separate provider blocks. For these precomputed resources use the exact local BGE-M3 settings below. See [resource setup](docs/resource_installation.en.md) to rebuild for another endpoint.
 
 ```yaml
 active:
@@ -166,16 +165,19 @@ active:
 llm:
   model: your-llm-model
   base_url: https://your-llm-service/v1
-  api_key: "LLM_API_KEY"
+  api_key: ""
 
 embedding:
   model: bge-m3
-  base_url: http://127.0.0.1:8081/v1
-  endpoint: http://127.0.0.1:8081/v1/embeddings
-  api_key: ""
+  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
+  base_url: http://127.0.0.1:18193/v1
+  endpoint: http://127.0.0.1:18193/v1/embeddings
+  encoding_format: base64
+  workers: 1
+  batch_size: 32
 ```
 
-Keep machine-specific settings in the Git-ignored `configs/theraskill/providers.local.yaml`. The chat provider uses an OpenAI-compatible API. The default local BGE-M3 service returns 1024-dimensional vectors.
+Keep machine-specific settings in `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.local.yaml`. The chat provider uses an OpenAI-compatible API. The default local BGE-M3 service returns 1024-dimensional vectors.
 
 You can inspect or test providers from the CLI:
 
@@ -196,21 +198,20 @@ theraskill-agent index verify --index demo-v1
 theraskill-agent index search --index demo-v1 --query uncertainty
 ```
 
-The [support chat archive](resources/support-v8-rc3.tar.gz) contains 3,199 Chinese response examples, 62 candidate Skill cards and precomputed BGE-M3 vectors. Of the replies, 2,508 match the review inputs and 691 were edited. These are counts of examples. See the [content and source notes](resources/README.md).
+The [bilingual supervision resources](resources/README.md) contain 362 candidate principles, 1,842 scenario keys, 647 bilingual tag pairs and a matching BGE-M3 index. The app includes 62 candidate Skill cards. Training materials await expert review.
 
-The [general index](docs/knowledge_and_indexes.en.md) serves workbench search and teaching. It is configured independently of support chat. The [simulation console](docs/simulated_patients.en.md) also lets you author a patient directly.
+Use the [knowledge workspace](docs/knowledge_and_indexes.en.md) to inspect matched tags and linked steps. The [simulation console](docs/simulated_patients.en.md) also supports direct authoring.
 
 ## Development and validation
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'
+npm ci
+npm run build
+python scripts/release_source.py --check-git
 python -m pytest -q -o addopts='' \
   tests/test_standalone_kernel.py tests/test_theraskill*.py \
   --ignore=tests/test_theraskill_agent_regression.py
-
-cd views/theraskill/workbench
-npm ci
-npm run build
 ```
 
 The repository contains the agent kernel, domain services, prompts, skills, index builders, and browser source. Model weights, original patient material, institutional data, and custom knowledge resources are supplied separately for each deployment.

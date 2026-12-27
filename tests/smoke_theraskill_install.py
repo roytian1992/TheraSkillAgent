@@ -40,7 +40,7 @@ def main():
         from theraskill_agent.indexing import build_index, verify_index, search_index
         demo = resource_root() / "examples/knowledge/demo.jsonl"
         demo_index = root / "data/theraskill/indexes/demo"
-        built = build_index(demo, demo_index)
+        built = build_index(demo, demo_index, mode='lexical')
         assert built["counts"]["indexed"] == 6
         assert verify_index(demo_index)["status"] == "complete"
         assert search_index(demo_index, "uncertainty")

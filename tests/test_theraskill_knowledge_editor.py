@@ -29,7 +29,7 @@ def _row(identifier='unit_a', summary='obsoletephrase old semantic description')
 
 
 @pytest.fixture
-def workspace(tmp_path, monkeypatch, request):
+def workspace(tmp_path, monkeypatch, request, synthetic_embeddings):
     monkeypatch.setenv('THERASKILL_AGENT_ROOT', str(tmp_path))
     from theraskill_agent.paths import data_root
     root = data_root(); package = root / 'knowledge' / 'fixture'; package.mkdir(parents=True)

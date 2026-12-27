@@ -15,6 +15,7 @@ from theraskill_agent.indexing import inventory
 from theraskill_agent.query_understanding import SUPPORTED_RETRIEVAL_SKILLS, understand_query
 
 ROOT = Path(__file__).parents[1]
+pytestmark = pytest.mark.usefixtures('synthetic_embeddings')
 DEMO = ROOT / 'examples/knowledge/demo.jsonl'
 
 

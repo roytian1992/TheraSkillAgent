@@ -114,7 +114,11 @@ def search_managed_knowledge(query: str, *, skill: str, limit: int, filters: dic
     selected = active_index()
     if not selected:
         return None
-    _, manifest = selected
+    directory, manifest = selected
+    from theraskill_agent.indexing.supervision import is_profile
+    if is_profile(manifest):
+        from theraskill_agent.indexing.supervision_lookup import retrieve
+        return retrieve(directory, manifest, query, skill=skill, limit=limit, filters=filters)
     understanding = understand_query(query, skill=skill, filters=filters)
     effective_query = understanding['normalized_query']
     paths = selected_retrieval_paths(resource_path("configs/theraskill/retrieval.yaml"), data_root() / "cache/retrieval", selection=selected)

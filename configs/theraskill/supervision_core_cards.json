@@ -1,0 +1,2441 @@
+[
+  {
+    "id": "clarify-conflict",
+    "title": "从笼统的关系困扰找到一件具体的事",
+    "goal": "找到本人愿意谈的一次互动，保留双方说法的来源。",
+    "enter": "本人用“不合”“差别大”概括关系，想说清哪里卡住了，尚无可定位的事件。",
+    "skip": "已给出具体场面，或此刻只想谈去留的顾虑，不要求再举证。",
+    "steps": [
+      "沿用本人的说法，避免先定性为冲突或归责某一方。",
+      "邀请选一个能说明差异的片段。只需要知道当时发生了什么。",
+      "复述本人看到或听到的内容，给对方纠正的机会。"
+    ],
+    "exit": "已能定位事件，或本人不想重述时结束。若提到被威胁，暂停一般关系梳理并交安全流程。",
+    "repair": "若被理解成要求证明谁错，撤回这个要求，承认对方可以只讲困扰本身。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人指出一件事并想谈自己的反应",
+        "response": "结束举例，只在感受尚未说明时再探索。",
+        "target": "event-feeling"
+      },
+      {
+        "condition": "已说明事件并想梳理沟通，是否谈过仍未知",
+        "response": "限定到同一个人和议题。",
+        "target": "past-conversation"
+      },
+      {
+        "condition": "同时说到伴侣和其他家人",
+        "response": "由本人选一段关系，别把几件事合成同一次争执。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人不想回忆具体争执",
+        "response": "放下举例要求，尊重暂停，不换个问题继续追问。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "interaction": "本人描述的情境与行为。转述和对意图的猜测分开记。",
+      "unresolved": "对方真实动机、关系去留以及当事人想先谈什么，不能由差异推出。"
+    },
+    "enter_en": "A relationship is described as difficult or incompatible. No specific interaction has been identified yet."
+  },
+  {
+    "id": "describe-dream",
+    "title": "让本人选择要讲的梦境片段",
+    "goal": "区分记得的梦中画面、醒后的反应以及本人赋予的意义。",
+    "enter": "主动提到梦，希望一起理解且愿意补充画面。",
+    "skip": "已讲清画面、只想说醒后睡不着，或明确不愿重述梦境。",
+    "steps": [
+      "先了解本人想讲的是梦的内容还是醒来的困扰。",
+      "只邀请一段记得且愿意说的画面，不补人物身份和前后情节。",
+      "沿用“梦里”和“醒来后”的时间标记。若本人已有联想，标记为个人理解。"
+    ],
+    "exit": "不愿回忆或越说越难受就停下。若梦境和现实的区分持续不清，暂停推断并请专业督导判断。",
+    "repair": "一旦自己补出了寓意，明确撤回推断，回到本人真正记得的画面。记不清时不提示可能发生了什么。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "说到一幅画面就停下",
+        "response": "确认听到的部分，允许到此为止。",
+        "target": "stop"
+      },
+      {
+        "condition": "想谈的是醒来后一整天的状态",
+        "response": "将关注点改为本人报告的生活变化。",
+        "target": "life-impact"
+      },
+      {
+        "condition": "希望得到确定的象征解释",
+        "response": "说明无法凭单个画面确定含义，询问本人是否有自己的联想。",
+        "target": "clarify"
+      }
+    ],
+    "state": {
+      "dream_scene": "记得的画面与不确定处，保留梦境标记。",
+      "personal_meaning": "仅记录本人主动说出的联想，未说明就留空。不得反推现实经历。"
+    },
+    "enter_en": "A person wants to describe a dream or nightmare and select a fragment to talk about."
+  },
+  {
+    "id": "locate-anxiety",
+    "title": "找到感到焦虑时所处的情境",
+    "goal": "留下一段本人能辨认的情境，允许找不到诱因。",
+    "enter": "本人说最近很焦虑，愿意回看当时的情况，还没交代焦虑通常在何种情境出现。",
+    "skip": "已描述具体情境，正在问以前试过的办法为何没帮上忙，或只想获得陪伴。",
+    "steps": [
+      "用本人的情绪用词，不把失眠等并列描述转成原因。",
+      "邀请挑一次比较记得的经历，只问当时正在发生的事。",
+      "把同时出现的事与本人认为的关联分别复述。对方说没有明显事情也成立。"
+    ],
+    "exit": "能定位或明确无法定位时结束。若对方提出诊断要求，停止从情境推断并转专业评估。",
+    "repair": "若上一问暗示必须找出一个原因，说明可以没有明确原因，撤回预设，不列若干诱因供认领。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "已指出具体场合",
+        "response": "保存情境并结束定位，不追加原因追问。",
+        "target": "stop"
+      },
+      {
+        "condition": "只说近来更明显且想梳理时间",
+        "response": "先区分最早出现和近期加重。",
+        "target": "onset"
+      },
+      {
+        "condition": "主动转向已经试过的应对方式",
+        "response": "保留这一转换，直接核对尝试结果。",
+        "target": "coping-history"
+      }
+    ],
+    "state": {
+      "context": "本人能定位的场合，或明确说想不起来。",
+      "link": "本人如何看待两者关系。只知同时出现时不填因果。"
+    },
+    "enter_en": "The speaker feels anxious but cannot yet locate when or where it comes up."
+  },
+  {
+    "id": "start-communication",
+    "title": "帮愿意沟通的人选一个起点",
+    "goal": "确认“从哪里开始”指哪一件事，找到本人认可的准备动作。",
+    "enter": "本人接住了特定的沟通邀请，知道想与谁谈，主动问如何开始。",
+    "skip": "只说“好”或只说害怕，邀请同时包含几种任务，或眼下不适合联系对方。",
+    "steps": [
+      "对齐沟通对象和主题，弄清卡在想说什么、怎么说还是能否开口。",
+      "提供一个可以私下完成的准备动作，例如挑出最想让对方听见的一点。",
+      "问这是否符合本人的需要。允许只整理、不联系。"
+    ],
+    "exit": "能说出准备从哪件事开始就结束。担心报复或被控制时停止联络建议，切换安全流程。",
+    "repair": "如果给了一串任务而对方仍不知从哪开始，撤掉清单，只保留本人最愿意考虑的一小步。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "准备表达时发现尚不清楚想从关系中得到什么",
+        "response": "经本人选择再梳理期待，不重复询问意愿。",
+        "target": "relationship-wish"
+      },
+      {
+        "condition": "已知想说什么，明确请求一句说法",
+        "response": "只围绕本人给出的内容示范。",
+        "target": "express-feelings"
+      },
+      {
+        "condition": "表示担心后果或不愿联系",
+        "response": "放下开场任务，先接住顾虑，不安排发送。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "readiness": "分开记录愿意准备、愿意联系和已经联系。",
+      "starting_point": "本人选中的准备动作及对象。未选中时保留建议来自谁。"
+    },
+    "enter_en": "They know who they want to speak to and need help starting that conversation."
+  },
+  {
+    "id": "express-feelings",
+    "title": "应本人请求试拟一句感受表达",
+    "goal": "给出一条可改写的示例，确保感受属于本人，回应权仍属于对方。",
+    "enter": "本人已说清想向谁表达什么，明确在找合适的措辞。",
+    "skip": "尚未确定要不要说，正担心开口后果，或只希望被倾听。",
+    "steps": [
+      "取本人已经用过的感受词和具体情境。若缺少感受词，允许本人留白。",
+      "用第一人称试拟一句短话，不为另一方加动机。请求和感受分开。",
+      "请本人换掉不贴切的词，允许完全弃用。"
+    ],
+    "exit": "得到一句本人愿意保留的话或决定不说时结束。涉及可能遭惩罚的表达先暂停并交安全复核。",
+    "repair": "若把示范中的情绪写成了本人感受，明确标回示例，删除未获确认的情绪和意图。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人觉得某个词太重",
+        "response": "删除该词，让本人选更接近的说法。",
+        "target": "clarify"
+      },
+      {
+        "condition": "想把这句话在这里试说一次",
+        "response": "确认谁听和是否扮演角色。",
+        "target": "rehearsal-recipient"
+      },
+      {
+        "condition": "转而担忧不被理解",
+        "response": "停下改稿，承认对方的反应无法预知。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "owned_words": "区分本人说过的词、示范用词与本人确认后的改写。",
+      "use": "保留是拟句、场内练习还是已对当事人说过。对方反应另记。"
+    },
+    "enter_en": "They want help putting a feeling and a specific request into words for someone."
+  },
+  {
+    "id": "rehearsal-recipient",
+    "title": "分清在这里练习和向他人说过",
+    "goal": "核实谁在说、现在谁在听、练习假设谁在听，以及是否真的联系过。",
+    "enter": "有练习意向或正在试说，对象、扮演角色或实际执行状态容易混淆。",
+    "skip": "只在讨论某个家人的意愿，或已经清楚说明场外谈话和结果。",
+    "steps": [
+      "先确认此刻只是试说，还是在复述一次已经发生的谈话。",
+      "若为练习，请本人选真实听者或假想对象。征得同意后才扮演角色。",
+      "结束时说清刚才练了哪一句。保留是否在会谈外使用由本人决定。"
+    ],
+    "exit": "对象和阶段明确就结束。本人不愿扮演时立即停止，角色持续混乱时请督导复核。",
+    "repair": "如果误把练习记成已联系，承认记录错误，撤销完成状态，不要求本人真的去做以补足记录。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只在会谈内说了一遍",
+        "response": "记为场内练习，结束角色，不生成场外任务。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人澄清这是已经发生的谈话",
+        "response": "结束扮演，按真实谈话更新。本人没有请求回看时就此结束，不再核实有没有说过。",
+        "target": "stop"
+      },
+      {
+        "condition": "将扮演中的话说成对方真实想法",
+        "response": "退出角色，区分想象与转述。",
+        "target": "clarify"
+      }
+    ],
+    "state": {
+      "delivery": "分开记录提出练习、场内说过和本人报告已在场外说过。",
+      "roles": "实际发言者、当前听者、假想听者和扮演者分别保留。"
+    },
+    "enter_en": "Someone is practicing a line in a role play. Clarify who is being addressed in rehearsal."
+  },
+  {
+    "id": "onset",
+    "title": "分开首次出现和后来加重",
+    "goal": "明确本人说的是最早注意到、后来变化，还是记忆中的一次显著事件。",
+    "enter": "本人愿意梳理某种体验或互动变化，最初注意到它的时间未明。",
+    "skip": "已有足够的时间范围，记不清且不想再回忆，或只想谈当下的影响。",
+    "steps": [
+      "用本人正在谈的那一个变化作时间参照，避免把几种体验放在一起问。",
+      "接受“大概”“小时候”“那学期”这样的范围。",
+      "若回答是后来变重，先原样记下。只有本人仍希望厘清，才区分更早的情况。"
+    ],
+    "exit": "已知大致阶段或确实不记得就停。若需要据此判定病程或诊断，交专业人员评估。",
+    "repair": "若将“高中后变重”错记为“高中才开始”，撤销起始时间，仅保留加重时间。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只记得一个时期",
+        "response": "照原精度保留，不推算到具体月份。",
+        "target": "stop"
+      },
+      {
+        "condition": "只知道哪时加重而且本人想分清",
+        "response": "核对当时是第一次注意到还是之前已有。",
+        "target": "clarify"
+      },
+      {
+        "condition": "时间已交代且本人更关心现在受什么影响",
+        "response": "沿其关注点了解一项生活变化。",
+        "target": "life-impact"
+      }
+    ],
+    "state": {
+      "first_noticed": "本人最早注意到的时间及其精度。未必是实际首次发生时间。",
+      "worsened": "程度或频率发生变化的阶段。首次时间可以同时为空。"
+    },
+    "enter_en": "When a change began is unclear. Ask about a remembered period."
+  },
+  {
+    "id": "duration-impact",
+    "title": "在需要时分别补齐时长和影响",
+    "goal": "跟踪两个独立问题的回答进度，避免把只回答一半记成两项已知。",
+    "enter": "同一困扰反复出现，本人希望梳理持续多久以及生活变化，两项都缺。",
+    "skip": "只缺一项就只处理那一项。只想聊当下时不做成套询问。",
+    "steps": [
+      "先问持续了多久，接受不精确的回答，不强求起始日期。",
+      "听完再判断对方是否已主动说到影响。尚未提及且愿意继续才问生活变化。",
+      "将时长和生活影响分行复述，允许其中一项未知。"
+    ],
+    "exit": "本人认可目前描述即可结束。需要按时长和影响程度做诊断判断时转专业评估。",
+    "repair": "如果原先连问两项导致漏答，先确认已听到的一项，撤回重复问题，不把沉默记作没有影响。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只回答时长，仍想谈日常变化",
+        "response": "接着只了解影响。",
+        "target": "life-impact"
+      },
+      {
+        "condition": "只回答生活变化",
+        "response": "若本人仍想梳理时间，只补问大概多久。",
+        "target": "clarify"
+      },
+      {
+        "condition": "两项均已交代或不愿再补",
+        "response": "保留未知并结束，不追求填满。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "impact_answer": "已给实例、自述没有、未回答、不愿谈分别记录。",
+      "span": "保留本人报告的持续范围和断续情况，区分首次注意到和持续多久。"
+    },
+    "enter_en": "Both duration and the effects on everyday activities are unknown."
+  },
+  {
+    "id": "life-impact",
+    "title": "请本人描述一项日常变化",
+    "goal": "分清已报告的具体变化、担心将来的影响和本人认为没有变化。",
+    "enter": "本人希望理解困扰对生活的影响，有一个尚未说清的领域。",
+    "skip": "已说清关注领域的变化或明确没有影响。不为求完整而再列睡眠、学习、工作等清单。",
+    "steps": [
+      "从本人提过的一件日常活动入手，使用允许没有变化的问法。",
+      "若回答笼统，邀请选一件最近的事，不指定变化方向。",
+      "区分本人描述和自己的猜想。已说有影响的领域不扩展到其他领域。"
+    ],
+    "exit": "记录一个相关实例或明确无变化即止。若提到已无法维持基本生活，暂停常规追问并寻求专业复核。",
+    "repair": "如果问成了“所以成绩下降了吧”，撤回预设，允许当事人说成绩没变或谈别的方面。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "明确说没影响",
+        "response": "记录该领域自述无变化，不寻找相反证据。",
+        "target": "stop"
+      },
+      {
+        "condition": "说的是担心以后会受影响",
+        "response": "区分预计与已经发生，不预填受损。",
+        "target": "clarify"
+      },
+      {
+        "condition": "已说明变化并主动提及应对办法",
+        "response": "仅在想回顾办法时了解使用经历。",
+        "target": "coping-history"
+      }
+    ],
+    "state": {
+      "attribution": "谁认为两者有关，是否只是预计会受影响。",
+      "domain_change": "哪项活动、过去怎样、现在怎样。把“没变化”和“尚未问到”分开。"
+    },
+    "enter_en": "It is unclear how the experience affects a particular area of daily life."
+  },
+  {
+    "id": "coping-history",
+    "title": "回顾已经试过的办法和本人观察到的结果",
+    "goal": "还原一次真实尝试，分清做过什么、当时怎样、还有什么困难。",
+    "enter": "本人想梳理应对经历，过去采取的行动或结果还不清楚。",
+    "skip": "已有尝试与结果的清楚描述，或只在考虑尚未开始的打算。",
+    "steps": [
+      "从这一个困扰出发，询问遇到时本人通常怎么做，允许没有特别做什么。",
+      "若列了多个办法，请本人选一个谈结果，不把整体评价分摊到每项。",
+      "复述本人观察到的变化和仍在的困难，不据此推荐重复使用。"
+    ],
+    "exit": "得到本人对一次尝试的描述就可以停。若方式本身有即时风险，先交安全流程，不把它列入可复用建议。",
+    "repair": "如果无意间又推荐了本人试过但没帮助的办法，承认漏听，恢复其已有经验并撤掉重复建议。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "说还没有做过什么",
+        "response": "接受没有尝试，不把它解释为不配合。",
+        "target": "stop"
+      },
+      {
+        "condition": "只说努力适应，愿意具体谈",
+        "response": "从最近一次了解实际做了什么。",
+        "target": "clarify"
+      },
+      {
+        "condition": "已提到想找某人谈但实际是否谈过仍不明",
+        "response": "仅当本人希望回顾这次沟通才核实。",
+        "target": "past-conversation"
+      }
+    ],
+    "state": {
+      "attempted": "行动内容与本人报告是否实施。打算、努力适应和明确行为分开。",
+      "reported_result": "本人观察到的结果、期限和剩余困难，缺少单项结果时保留整体评价。"
+    },
+    "enter_en": "The speaker is dealing with difficulty and previous coping attempts or their effects are unclear."
+  },
+  {
+    "id": "past-conversation",
+    "title": "核实是否曾和这个人谈过这件事",
+    "goal": "分清是否开过口、谈到什么、对方怎样回应，以及哪里中断。",
+    "enter": "关系对象和议题能定位，本人想回顾沟通，是否谈及这一点仍不清楚。",
+    "skip": "已明确谈过同一件事或不想再讲经过。对方说很忙也不自动表示已经谈过具体感受。",
+    "steps": [
+      "复述议题时只用本人提到的内容，把“聊天很少”和“谈过这件事”分开。",
+      "核实是否有过这样的谈话，不暗示应该谈或应该再谈。",
+      "已谈过则保留实际结果。只有出现具体缺口才问谈到了哪一步。"
+    ],
+    "exit": "“没谈过”也是完整回答。若不敢开口源于威胁，停止推进沟通，交安全流程。",
+    "repair": "如果重复问了谈过没有，直接承认刚才漏听，复述已知尝试并让对方纠正，取消再次沟通的默认任务。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只说平常说得少",
+        "response": "若仍相关，核对有没有提过这一个主题。",
+        "target": "clarify"
+      },
+      {
+        "condition": "已试过但被打断或不了了之",
+        "response": "保留中断位置，听本人此刻想谈什么，不默认重试。",
+        "target": "stop"
+      },
+      {
+        "condition": "提起新的顾虑并不想继续回顾",
+        "response": "放下沟通史，若方向不明再商量本次重点。",
+        "target": "session-goal"
+      },
+      {
+        "condition": "本人主动想换方法且已有具体新选项，是否接受仍不明",
+        "response": "只核对这个新选项的意愿。",
+        "target": "willingness"
+      }
+    ],
+    "state": {
+      "account": "区分本人转述的对方原话、观察到的反应和自己对反应的理解。",
+      "discussion": "对象、议题、是否提起、谈到哪一步。准备或试图开口不自动算谈完。"
+    },
+    "enter_en": "It is unclear whether a particular issue has been discussed with the other person before."
+  },
+  {
+    "id": "session-goal",
+    "title": "让本人决定这次谈话的重点",
+    "goal": "在多个困扰或长期愿望中，确认这一次想获得的帮助。",
+    "enter": "对话方向不明、出现几个不同重点，或本人主动想重新决定今天谈什么。",
+    "skip": "本人已说明要倾听、讨论某件事或暂停，不为完成流程要求再定目标。",
+    "steps": [
+      "简短反映听到的牵挂，先留出继续讲的空间。",
+      "用“这次”限定范围，请本人说最希望此刻得到什么。",
+      "用本人的话回述一个暂定重点，允许随时更改或不设目标。"
+    ],
+    "exit": "已有方向或愿意暂不设定就结束。目标超出支持范围时说明边界，请督导或合适专业人员接手。",
+    "repair": "若把“希望他改变”写成了本人的行动任务，撤销任务，重新请本人说这次谈话能帮到什么。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只想有人听",
+        "response": "按此意愿停下目标拆分，不转去拟方案。",
+        "target": "stop"
+      },
+      {
+        "condition": "提到好几个长期目标",
+        "response": "请本人选今天最有用的一点，暂时选不出也可以。",
+        "target": "clarify"
+      },
+      {
+        "condition": "希望先弄明白自己在关系中想要什么",
+        "response": "征得确认后再具体谈关系期待。",
+        "target": "relationship-wish"
+      }
+    ],
+    "state": {
+      "focus": "本次希望获得的帮助和确认程度，包括仅希望倾听或暂不决定。",
+      "wider_wish": "希望长期改变的事、对他人的期待，另列且不写成双方承诺。"
+    },
+    "enter_en": "The goal for today's session is unclear even though a broader concern has been named."
+  },
+  {
+    "id": "relationship-wish",
+    "title": "听本人说想从一段关系中得到什么",
+    "goal": "留下本人重视的相处方式，区分自发期待、提示后的认同和对方承诺。",
+    "enter": "已明确要谈哪段关系，本人有意了解自己的期待但还没说清。",
+    "skip": "已经清楚说出需要并在找表达方式，或问的是今天能获得什么帮助。",
+    "steps": [
+      "沿用本人对关系的称呼，若有多个对象先问想谈哪一个。",
+      "用开放问题请本人描述希望的相处方式，不预填陪伴、安慰等选项。",
+      "若词语很概括，可请其描绘一个能体现这种相处方式的普通时刻。"
+    ],
+    "exit": "本人说清一点或暂时没有答案就停。若被要求替双方做重大决定，暂停并交督导评估边界。",
+    "repair": "若把自己给的例子当成了本人最重视的事，说明刚才那是一个猜测，让本人纠正优先顺序。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "已有具体期待且本人想对照同一段关系的现状",
+        "response": "先确认比较对象再展开。",
+        "target": "expectation-gap"
+      },
+      {
+        "condition": "已明确需要并主动索要措辞",
+        "response": "跳过再问需求，协助试拟。",
+        "target": "express-feelings"
+      },
+      {
+        "condition": "只对给出的例子表示同意",
+        "response": "把例子归回提出者，允许本人另说或不选。",
+        "target": "clarify"
+      },
+      {
+        "condition": "已说清想要什么，暂时只想让人知道",
+        "response": "确认听到了这份期待，不要求比较现状或立刻表达。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "origin": "本人提出、受提示后认同或仍不确定。对方意愿独立保留为未知。",
+      "wish": "本人的用词和所指关系，区分想象的未来和当前关系。"
+    },
+    "enter_en": "The speaker is unsure what kind of relationship or response they want from someone."
+  },
+  {
+    "id": "expectation-gap",
+    "title": "以本人提出的期待对照同一对象的现状",
+    "goal": "分清期待、实际例子以及本人如何看待两者，允许相符或无法比较。",
+    "enter": "本人已经提出标准，能确认当前对象与该标准指向同一段关系或同一份工作，愿意对照。",
+    "skip": "只有想象中的关系、对象有歧义、比较标准由他人强加，或本人不愿比较。",
+    "steps": [
+      "原样复述一个标准，核对它指向的对象与时间。",
+      "让本人描述最近一个相符或不同的场景，不预设落差。",
+      "分开保留例子和本人的评价。即使发现差距，也不代为判断责任。"
+    ],
+    "exit": "已有本人评价或对象仍无法核对时结束。涉及替本人裁定去留或职业选择时请督导复核。",
+    "repair": "若把想象中的丈夫误当当前伴侣，承认称谓假设有误，删除对当前婚姻的推断，让本人决定是否继续比较。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "比较中出现不同对象",
+        "response": "撤销这次对照，只核实各自指的是谁。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人认为符合或部分符合",
+        "response": "按本人评价记录，不要求一定找到问题。",
+        "target": "stop"
+      },
+      {
+        "condition": "给出一次具体经历并想谈当时体验",
+        "response": "体验尚未说清时才转向感受。",
+        "target": "event-feeling"
+      }
+    ],
+    "state": {
+      "fit": "实际例子与本人评价，允许符合、部分符合、不符合或还难说。",
+      "reference": "本人提出的标准、实际对象和时期。若无法一一对齐，比较暂停。"
+    },
+    "enter_en": "There is a difference between what someone hoped for and what they experienced in the same situation."
+  },
+  {
+    "id": "strength",
+    "title": "由本人指出一项认可的能力",
+    "goal": "找到本人认可的具体表现，允许同时存在自我怀疑。",
+    "enter": "本人愿意转向自己相对有把握的事，希望从单一评价标准中找出更多视角。",
+    "skip": "仍想谈被比较的压力、拒绝找优点，或只说喜欢某项活动。",
+    "steps": [
+      "先接住被比较的感受，询问此刻是否愿意换一个角度。",
+      "让本人选一件自认处理得尚可的事，避免替其指定长处。",
+      "邀请描述当时自己做了什么。保留仍觉得困难的部分。"
+    ],
+    "exit": "对方不想寻找长处时停止。若持续感到被评判或关系出现破裂，先暂停该动作并请督导复核。",
+    "repair": "如果表扬过头让对方觉得没被听到，撤回笼统评价，回到那件具体的事与尚存的压力。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只表达喜欢而未谈能力",
+        "response": "保留兴趣，不据此写成优势，不重复问喜欢什么。",
+        "target": "stop"
+      },
+      {
+        "condition": "举出具体表现并认可某项能力",
+        "response": "复述本人认可的范围，不推广到其他领域。",
+        "target": "stop"
+      },
+      {
+        "condition": "回到比较或被拒绝的担忧",
+        "response": "放下优点任务，先听仍难受的部分。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "ability": "本人如何描述自己的能力，是否有对应情境和行为例子。",
+      "remaining_doubt": "尚存的担心或比较压力，不由说出长处推断信心提升。"
+    },
+    "enter_en": "They want to recognize a personal strength through a concrete action in their own experience."
+  },
+  {
+    "id": "interest",
+    "title": "了解本人喜欢做什么，保留现实限制",
+    "goal": "听清已有兴趣和能否参与的限制，保留最初的学习压力议题。",
+    "enter": "本人愿意谈自己想做的事，当前尚不知道哪些活动来自本人选择。",
+    "skip": "本人只想说被迫学习的压力，已经介绍了自己的兴趣，或希望先处理家庭分歧。",
+    "steps": [
+      "先回应被要求做事的体验，请本人决定是否想聊学习以外的兴趣。",
+      "只问平常愿意做什么，允许一时想不到。先不提供活动清单。",
+      "若提到活动同时受限制，确认此刻更想谈活动本身还是受限的感受。"
+    ],
+    "exit": "知道偏好或对方不想转题即止。涉及未成年人受威胁的情况按既有安全流程处理，不建议私下对抗。",
+    "repair": "若已列出一串替代活动，撤销选择要求，把“听起来可以”与本来就喜欢的事分开。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "提到喜欢的活动",
+        "response": "只记录偏好，不推断擅长或安排练习。",
+        "target": "stop"
+      },
+      {
+        "condition": "兴趣受到限制且本人更关心那次分歧",
+        "response": "若具体经过未知且愿意讲，再了解该次互动。",
+        "target": "clarify-conflict"
+      },
+      {
+        "condition": "没兴趣或不愿转题",
+        "response": "回到原困扰，允许继续倾诉。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "constraint": "现实限制、谁提出的，以及本人目前更想讨论的重点。",
+      "preference": "本人主动提到的兴趣与别人建议后表示愿意尝试的选项分列。"
+    },
+    "enter_en": "The person wants to explore interests and cannot yet name an activity they enjoy."
+  },
+  {
+    "id": "willingness",
+    "title": "核对本人对一个具体邀请的意愿",
+    "goal": "知道谁对哪件事作了什么表态，同时留下顾虑与尚未决定的部分。",
+    "enter": "正在讨论一个边界明确、可以拒绝的选项，当前本人是否想尝试仍未知。",
+    "skip": "已经明确同意或拒绝同一个选项。若新提议与受阻的旧办法没有区别，不重复游说。",
+    "steps": [
+      "说清只邀请做哪一步、谁参与、在哪里做。若之前试过，先明确这次有什么不同。",
+      "用一个可以拒绝的问题征询本人意愿，不把听取介绍和同意行动捆绑。",
+      "把表态、顾虑、针对的对象一起复述。后续改变主意时更新当前意愿，保留先前的范围。"
+    ],
+    "exit": "拒绝、撤回或没有清楚答复时都不执行。若同意可能来自胁迫，暂停邀请并交安全复核。",
+    "repair": "若把“不愿和他重新开始”听成“不想重新生活”，撤回扩大后的判断，承认本人可以继续保有其他目标。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "明确拒绝或撤回",
+        "response": "立即撤回对应邀请，不扩大拒绝范围，不换说法再劝。",
+        "target": "stop"
+      },
+      {
+        "condition": "表示担心或只认可事情重要",
+        "response": "不登记为同意。听本人想不想谈顾虑。",
+        "target": "clarify"
+      },
+      {
+        "condition": "明确愿意但担心后果",
+        "response": "保留两者，暂停执行，让本人决定是否先谈担忧。",
+        "target": "stop"
+      },
+      {
+        "condition": "愿意尝试，明确想先弄清自己在这段关系里需要什么",
+        "response": "只梳理本人还没说清的期待，不进入表达练习。",
+        "target": "relationship-wish"
+      },
+      {
+        "condition": "愿意就特定议题沟通且主动问如何开头",
+        "response": "仅在没有未处理顾虑时讨论准备动作。",
+        "target": "start-communication"
+      },
+      {
+        "condition": "仅愿意做场内演练",
+        "response": "核对听者和角色，不扩展为场外联系。",
+        "target": "rehearsal-recipient"
+      }
+    ],
+    "state": {
+      "reservations": "本人同时提出的顾虑或起点困难，和是否同意分别记录。",
+      "scope": "谁表态、哪项邀请、对象和场景。缺席者的意愿始终另记。",
+      "stance": "愿意、拒绝、未决定、没有回答或撤回，保留表态所指的时间。"
+    },
+    "enter_en": "One specific option has been offered and the person's willingness to try it is still unknown."
+  },
+  {
+    "id": "first-step",
+    "title": "从本人认可的方向问到可选择的第一步",
+    "goal": "留下本人自己提出的下一步，分清愿望、初步计划和实际完成。",
+    "enter": "本人确实愿意讨论行动，已有方向但还没选第一步。",
+    "skip": "只说别人要求自己做、礼貌应答、已有明确计划，或正担心行动后果。",
+    "steps": [
+      "先核对这个方向是否出于本人意愿，尤其留意“我应该”里的外界要求。",
+      "邀请选一件自己能决定的小事，允许先不行动。",
+      "只在本人愿意时再谈何时或在什么情况下做，原样保留尚不确定的部分。"
+    ],
+    "exit": "本人选好或决定暂缓即止。涉及重大不可逆决定或强迫时不代为排定行动，交专业复核。",
+    "repair": "若问成“做完后感觉如何”，先承认预设了完成，改回确认目前是想到、打算还是已经试过。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "从想做转成不得不做",
+        "response": "暂停细化计划，只在有明确选项且本人想讨论时核对意愿。",
+        "target": "willingness"
+      },
+      {
+        "condition": "有具体打算",
+        "response": "复述为未来计划，不要求当场执行。",
+        "target": "stop"
+      },
+      {
+        "condition": "澄清已经尝试过这一步",
+        "response": "取消待办，若想回看再谈经过与结果。",
+        "target": "coping-history"
+      }
+    ],
+    "state": {
+      "candidate": "本人提出的行动、执行者和尚未决定的时间条件。",
+      "progress": "方向、打算、本人报告已尝试、本人报告已完成分别留痕。结果另问。"
+    },
+    "enter_en": "There is a chosen direction and willingness to act, but no concrete first step."
+  },
+  {
+    "id": "perspective",
+    "title": "换位时把对方的可能想法保留为假设",
+    "goal": "让本人探索一种可能的视角，同时不丢失本人的需要和界限。",
+    "enter": "本人的体验已得到表达，明确愿意尝试换个角度，能区分想象与已知事实。",
+    "skip": "本人拒绝扮演、感到被迫为他人辩解、正在说受伤经历且希望先被听见，或情境存在胁迫。",
+    "steps": [
+      "征得同意，说明可以不知道对方怎么想，可以中途停下。",
+      "用“假如”限定视角，只邀请一种可能。分清“我会怎么做”和“我猜对方会怎么想”。",
+      "明确退出想象，回到本人。核对哪些是对方说过的，哪些只是推想。"
+    ],
+    "exit": "任何不适或被迫替对方解释的感觉都可以终止。角色混淆持续存在或涉及胁迫时停止并请督导复核。",
+    "repair": "若把扮演中的感受写成了缺席者的事实，明确撤销那条归因，恢复为练习中的自述。不能据此推断对方同意。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "说猜不到",
+        "response": "接受未知，结束练习，不替缺席者回答。",
+        "target": "stop"
+      },
+      {
+        "condition": "练习过程中用第一人称说出情绪",
+        "response": "标明扮演中的体验，结束角色并核对主体。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人转回自己的受伤体验，愿意谈该事件",
+        "response": "确认本人处境后再听当时的感受。",
+        "target": "event-feeling"
+      }
+    ],
+    "state": {
+      "hypothesis": "谁在想象、想象谁、猜了什么。保留可能性和未经确认的标记。",
+      "own_view": "回到本人后仍想表达的需要与界限，和想象中他人的态度分开。"
+    },
+    "enter_en": "They want to consider how someone else might see an interaction while keeping that perspective hypothetical."
+  },
+  {
+    "id": "event-feeling",
+    "title": "在具体事件里听本人的感受",
+    "goal": "标出本人在哪一刻有什么体验，区分当时感受、现在回想和对他人的判断。",
+    "enter": "有一个能共同定位的事件，本人愿意谈自己的反应，尚未明确或想再补充。",
+    "skip": "感受已说清且无意深入、正在扮演他人，或只希望讲事情经过。",
+    "steps": [
+      "只取本人提过的一刻作参照。若前文有几个事件，先让本人选。",
+      "已经提到的感受先照原话接住。未说清时才开放地询问，不给情绪选项。",
+      "回应里如同时有自我感受和对对方意图的判断，分别复述，允许本人纠正。"
+    ],
+    "exit": "不愿展开、记不清或感到难以继续时停止。明显不适持续时暂停回忆，交专业人员复核。",
+    "repair": "若对方已经说过感受，承认漏听，准确复述该词，撤回重复追问。若说错了主体，一并纠正归属。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "已明确一个感受",
+        "response": "沿用本人词语回应，不要求列更多情绪。",
+        "target": "stop"
+      },
+      {
+        "condition": "从当时的感受转到今天的担忧",
+        "response": "保留两个时间点，问现在希望停在哪一点。",
+        "target": "clarify"
+      },
+      {
+        "condition": "回答的是别人可能有什么感受",
+        "response": "标记为推测，不当成本人的情绪或他人的供述。",
+        "target": "clarify"
+      }
+    ],
+    "state": {
+      "episode": "事件、时间点和当时在说话的角色。当前回忆时的感受另记。",
+      "own_affect": "本人的感受词、是否主动说出，以及仍难命名的部分。对他人的解释另存。"
+    },
+    "enter_en": "A specific event has been described. The person is willing to explore how it felt."
+  },
+  {
+    "id": "ability-check",
+    "title": "核对本人对完成某项任务的把握",
+    "goal": "把能做到的判断与选择去做、期待成功分开。",
+    "enter": "本人在考虑一个具体任务，想弄清自己对完成它有多少把握。",
+    "skip": "本人只要情绪支持、明确不愿做，或缺少必要条件已有定论。",
+    "steps": [
+      "先说清指的是申请、到场、胜任还是另一步。本人愿意可以用自己的词或数字描述把握，不需要给出分数。",
+      "只问与这一步有关的条件。若本人愿意探索，可以问是什么让自己已有一点把握，或哪一项变化会更有把握。",
+      "听到缺条件时确认受影响的动作，不把这一项的困难扩展到整件事。本人没有选择要做时，不自动立项。"
+    ],
+    "exit": "不以鼓励替换自评，不从自信推断实际能力或结果。",
+    "repair": "若把有把握当成答应了，撤回计划，恢复选择未定。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "有意愿且点出某一动作缺少必要条件",
+        "response": "先把缺失条件归到具体动作，再核对对它的影响。",
+        "target": "action-barrier"
+      },
+      {
+        "condition": "只表示能做",
+        "response": "记录能力判断，暂不拟计划。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "choice": "是否已选择要做，独立记录。",
+      "confidence": "本人对具体任务的把握和条件。",
+      "importance": "本人是否认为这事重要及理由，和把握、意愿、实际进展分列。",
+      "unit": "把握指向的动作、条件、时间及本人使用的说法。更换动作后不得沿用上一个数值。"
+    },
+    "enter_en": "Someone is unsure of their ability or confidence about one particular task."
+  },
+  {
+    "id": "accept-correction",
+    "title": "被纠正后撤回自己加上的意思",
+    "goal": "让本人修正的内容真正替换先前记录，并让本人选择是否继续。",
+    "enter": "本人明确纠正听者刚才的事实、用词、原因或评价。若明确表达受伤或异议，先听反馈。",
+    "skip": "本人是在更新自己的计划，或仅表示没听懂问题。",
+    "steps": [
+      "点出自己添错的那一处，简短承担责任，暂停依赖旧理解的追问。",
+      "若给了替代说法就按新说法回应。只否认时留空，不催对方安慰自己。",
+      "留意是否也在表达被冒犯或想停止，先尊重这个要求。"
+    ],
+    "exit": "新旧理解区分清楚就结束，不要求对方确认关系已修复。",
+    "repair": "若道歉后仍照旧追问，说明后一个问题也基于错误假设，一并收回。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "给出新词并继续说",
+        "response": "沿用新词并跟上新内容。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人纠正并明确叫停，即使同时给了替代事实",
+        "response": "简短收回错误判断，按本人已经给出的信息改正。停止提问。",
+        "target": "stop"
+      },
+      {
+        "condition": "只否认我的评价，仍在讲这件事",
+        "response": "收回评价，让本人接着说。其感受保持未知。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人反对我对努力或意愿的评价，未要求结束",
+        "response": "先撤回这条评价。对本人指出的影响作回应，不再要求证明。",
+        "target": "acknowledge-disagreement"
+      }
+    ],
+    "state": {
+      "corrected_layer": "被纠正的是文字、事实、原因还是评价。只撤销受影响的一层及依赖它的推断。",
+      "end_request": "是否已经指明结束或不再讨论。明确叫停优先于核对和解释。",
+      "replacement": "本人更正的部分，未给替代时保持未知。",
+      "withdrawn": "应从后续推断中撤销的内容和关联计划。"
+    },
+    "enter_en": "The speaker corrects the counselor's account or wording. Acknowledge the correction."
+  },
+  {
+    "id": "action-barrier",
+    "title": "找到愿意行动之后卡住的具体环节",
+    "goal": "区分做不下去的限制、对效果的疑问和不想做的决定。",
+    "enter": "本人对某件事有意愿，却表示难以开始或继续。",
+    "skip": "已明确拒绝，或只在问做了以后会不会有用。",
+    "steps": [
+      "接住意愿和困难，问若现在开始，最先在哪个地方会停下来。",
+      "只核对本人确认的障碍。若要调整方法，先听其希望保留或放下哪些条件。"
+    ],
+    "exit": "不能用缩小步骤绕过风险、缺少授权或本人拒绝。",
+    "repair": "若把无法做到说成不够努力，撤回评价，重新核对外在限制。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人选了任务，觉得太大又主动想拆小",
+        "response": "请本人确定其中想处理的一段，允许在这里停下。拆分示例仍供查阅。",
+        "target": "clarify"
+      },
+      {
+        "condition": "只担心做后无效",
+        "response": "还原为对效果的疑问，停止拆任务。",
+        "target": "stop"
+      },
+      {
+        "condition": "明确撤回先前想做的这个动作",
+        "response": "取消对应待办，停止对这一动作排障，不替其他选项下结论。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人说明当前有明确外部限制",
+        "response": "记下受限条件，停止该路径。不要建议绕过限制。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人自己提出了另一条可能路径",
+        "response": "先区分暂时设想和已经决定。原步骤沿用原有记录，未确认受阻时保留未知。",
+        "target": "proposal-origin"
+      }
+    ],
+    "state": {
+      "alternative": "是否由本人提出不同路径。分别标记原路径的限制和新路径的可行性，二者可以同时待查。",
+      "blocked_at": "具体受阻动作和本人说出的原因。",
+      "uncertainty": "困难指向执行、预期后果或尚未分清。",
+      "willing_now": "已撤回、仍愿意、范围受限或不清楚。一次否定只更改指明的那一步。"
+    },
+    "enter_en": "A person knows what they want to do but cannot get past a particular obstacle."
+  },
+  {
+    "id": "agenda-choice",
+    "title": "多个困扰并存时由本人选择优先目标",
+    "goal": "只在本人希望推进时，确认这次谈话想先解决的具体问题。",
+    "enter": "本人提出两个或更多不同目标，尚未说明优先顺序。",
+    "skip": "已明确想先谈什么、只希望被倾听，或选项来自咨询者的判断而非本人。",
+    "steps": [
+      "简短列出本人说过的不同目标，分别核对对象和范围。",
+      "开放地询问当下最希望先处理哪一项，也允许另有选项、暂不选择或只倾听。",
+      "复述当前优先项为可修改的暂定目标，不把咨询者提供的选项记成本人主动提出。"
+    ],
+    "exit": "已有本人当前优先项或其选择不排序时结束。对于婚姻去留、医疗、财务等重大选择不提供替代裁定。",
+    "repair": "若替本人选了工作或关系议题，承认选择来自自己，让本人重新决定或暂不决定。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人明确选了一项或几项作为当前重点",
+        "response": "沿本人已经选定的内容继续。未选项的状态不自动改变。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人又提到另一项，还没说先后",
+        "response": "先把它列为新增关切。继续听，暂不改动已有优先项。",
+        "target": "clarify"
+      },
+      {
+        "condition": "明确说不想排序或只想有人听",
+        "response": "放下排序任务，不自动选第一项。想讲时继续听。",
+        "target": "stop"
+      },
+      {
+        "condition": "听者直接选了一项，本人回答但未认领顺序",
+        "response": "不再打断正在进行的叙述。转段时若另一项仍相关，再核对先后。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人只排除一个细节，想继续谈其余部分",
+        "response": "按本人划出的范围处理，不把整项剔除。",
+        "target": "pause-scope"
+      }
+    ],
+    "state": {
+      "added": "新增议题及其被本人明确选为优先项的证据。新增和排序分开。",
+      "candidates": "本人分别提出的目标，保留原有对象和措辞。",
+      "deferred": "暂不讨论的目标，不记为解决或不重要。",
+      "ordering_source": "本人先选、听者框定后本人选择、听者直接指定或仍未选。回应指定问题仅说明回应过。",
+      "priority": "本人选择的目标、由谁提出，以及是否仍待决定。"
+    },
+    "enter_en": "Several topics are competing for session time and the speaker has not chosen which comes first."
+  },
+  {
+    "id": "ambivalence-reflection",
+    "title": "并列呈现改变的愿望和顾虑",
+    "goal": "准确保留本人同时存在的理由，先弄清矛盾而不替其选边。",
+    "enter": "本人对同一决定或改变同时说出想要的一面和担心的一面。",
+    "skip": "顾虑来自别人转述而非本人，或本人已明确作出当前决定且不想讨论。",
+    "steps": [
+      "分别提取本人说出的两面，避免把其中一面解释为真正动机。",
+      "并列复述，请本人纠正哪一边说得不准或漏了什么。",
+      "问对方现在更想了解哪一面，允许继续犹豫或暂时不作决定。"
+    ],
+    "exit": "本人已确认表达或不愿继续讨论时结束。重大生育、婚姻或职业决定不由咨询者替人裁定。",
+    "repair": "若把担心当成借口或把愿望当成最终决定，撤回判断，恢复两边并问本人如何描述。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "两面都重要且未决定先谈哪边",
+        "response": "不追求消除矛盾，询问目前最希望被听见的一面。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人选择一边先谈",
+        "response": "聚焦其选定内容，不把未谈的一边视为消失。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人说明已作决定并希望转向实施",
+        "response": "接住本人选定的方向。只在还没有具体行动且想一起想时，才探索第一步。",
+        "target": "first-step"
+      },
+      {
+        "condition": "不想再谈选择",
+        "response": "放下比较并保留本人已有决定。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "concerns": "本人表达的担忧及其对象。",
+      "decision": "当前选择、未决定或暂不讨论，按本人原话记录。",
+      "reasons_for": "本人亲自表达的愿望、价值或理由。"
+    },
+    "enter_en": "There are competing reasons for and against the same choice. Reflect both sides."
+  },
+  {
+    "id": "assent-outcome",
+    "title": "分开对说法的认同和体验上的变化",
+    "goal": "避免把赞同建议、懂了道理或礼貌回应登记为问题缓解。",
+    "enter": "对方回应了一个观点或建议，后续要决定是否继续讨论原困扰。",
+    "skip": "对方已清楚报告具体变化，或明确表示不再讨论。",
+    "steps": [
+      "确认赞同指向哪句话，读完转折后的内容。",
+      "若本人已说明仍然困难，就沿着困难接话。只有后续选择依赖这一点时才另问当前体验。"
+    ],
+    "exit": "没有体验报告时保持未知，也不记录为没有变化。",
+    "repair": "若已说成解决了，说明自己把理解看成了缓解，撤销结果记录。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "仍有难处并愿意谈",
+        "response": "回到本人点出的困难。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人另有明确变化描述，当前没有新问题",
+        "response": "只登记本人说明的对象和时点，不推断长期效果。",
+        "target": "change-scope"
+      },
+      {
+        "condition": "只道谢且没有新请求或体验描述",
+        "response": "简短接住感谢，停下反馈追问。保留之前的体验记录，不添加新变化。",
+        "target": "stop"
+      },
+      {
+        "condition": "说某句话有帮助又指出仍未解决的困难",
+        "response": "承认局部帮助，把下一问留给本人指出的实际困难。",
+        "target": "clarify"
+      },
+      {
+        "condition": "道谢后紧接一个具体问题",
+        "response": "先接住这个问题，不按结束处理。只在本人额外说明体验时记下原话范围。",
+        "target": "clarify"
+      }
+    ],
+    "state": {
+      "agreement": "理解或赞同的具体内容。",
+      "experience": "另行报告的体验，可为未提及。",
+      "separate_claims": "保留对哪一句有何评价、此时怎样、现实问题怎样三类各自的依据。后来道谢不刷新原状态的时间。",
+      "usefulness": "评价某句话有帮助、希望将来有用或未评价。与具体感受改变、行动和现实困难分别记录。"
+    },
+    "enter_en": "A statement of agreement leaves the actual benefit or outcome unclear."
+  },
+  {
+    "id": "change-scope",
+    "title": "给本人报告的变化加上范围和时点",
+    "goal": "保留谁在何时感到什么发生了多少变化，以及哪些还未知。",
+    "enter": "本人已报告具体的体验或行为变化。",
+    "skip": "只说认同、感谢、准备试试，或变化完全由听者推断。",
+    "steps": [
+      "沿用程度词，分开刚才的即时体验、过去一段时间和未来期待。",
+      "只在确有需要时核对变化发生的情境，保留本人同时提到的困难。"
+    ],
+    "exit": "不从自述的局部改变推断因果、疗效或风险解除。",
+    "repair": "若说成持续改善，删去持续时间和归因，恢复本人的限定词。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "一处变轻而另一处仍难",
+        "response": "两项分别保留，不求总评。",
+        "target": "clarify"
+      },
+      {
+        "condition": "只说这一刻",
+        "response": "保留当下范围，停止推论。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "dimension": "本人指出的具体变化与程度。",
+      "interval": "已报告的时段、比较基线和未涉及的部分。"
+    },
+    "enter_en": "A change has already been reported. Clarify its extent and the part that has changed."
+  },
+  {
+    "id": "check-ending",
+    "title": "在自然停顿处确认是否收尾",
+    "goal": "让本人决定结束还是再留一点空间给未说完的事。",
+    "enter": "出现道谢或告一段落的信号，且没有明确的结束指令。",
+    "skip": "对方已经要求结束、仍在讲新困难，或需要处理紧迫事项。",
+    "steps": [
+      "把道谢当作可能的停顿，简短询问是否还有想说的部分。",
+      "若确认结束就结束。若还有内容，只接住新提出的一件事，不自动追加作业。"
+    ],
+    "exit": "沉默不能记为完成目标，不作未来持续在线的保证。",
+    "repair": "若已道别才发现对方在补充，承认收得太快，把话题还给对方。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "又提出一个困扰",
+        "response": "放下收尾并听清新重点。",
+        "target": "topic-switch"
+      },
+      {
+        "condition": "表示没有了",
+        "response": "简短告别，不再提问。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "closing": "尚待确认或本人明确结束。",
+      "unfinished": "本人仍希望谈到的内容。"
+    },
+    "enter_en": "The client thanks the listener or appears ready to close. Check whether they wish to finish here."
+  },
+  {
+    "id": "check-summary",
+    "title": "对照本人的叙述核对事实摘要",
+    "goal": "在后续步骤依赖事实时，确认事件、对象和时间是否听准。",
+    "enter": "有多件事或指代可能混淆，准备依据刚听到的情况转段。",
+    "skip": "本人正在倾诉且细节不影响接下来的回应，或刚纠正过同一错误。",
+    "steps": [
+      "只选会改变下一问的事实，保留时间限定和信息来源。",
+      "用一句短话复述，问哪处需要改。对空缺不主动给出答案。"
+    ],
+    "exit": "不把局部确认扩大为整段经历属实或其他人已证实。",
+    "repair": "若把自己的职业猜测混入摘要，删掉职业，只核对影响下一步的日期。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "对方指出配错了",
+        "response": "撤销受影响的一项。",
+        "target": "accept-correction"
+      },
+      {
+        "condition": "已确认或暂不核对",
+        "response": "标记实际确认的范围并放下。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "reported": "本人说过的时间与事件配对。",
+      "unchecked": "摘要中待对方确认的部分。"
+    },
+    "enter_en": "Several ideas have been brought together. Ask if the summary captures the client's meaning."
+  },
+  {
+    "id": "compare-options",
+    "title": "用本人看重的同一标准比较几个选项",
+    "goal": "让当事人看见选择中的代价、未知信息和仍可保留的选项。",
+    "enter": "已提出可选方向，明确希望一起比较。",
+    "skip": "只在说对同一变化的犹豫、不愿比较，或要求代替本人作重大决定。",
+    "steps": [
+      "让本人补全想比较的选项，包括暂缓。先选一个本人在意的标准。",
+      "对每个方向问这个标准下已知什么，标记猜测。缺少信息可以暂停。"
+    ],
+    "exit": "不凭优缺点个数替本人决定。",
+    "repair": "若把两个选项说成只能二选一，明确撤销限制，请本人补充。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "认为漏了一项",
+        "response": "先补全选项再对照。",
+        "target": "clarify"
+      },
+      {
+        "condition": "想先放着或资料不足",
+        "response": "保留未定，不排名。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "criterion": "对照用的同一标准及每项已知和未知信息。",
+      "options": "本人提出或明确接受的备选方向。"
+    },
+    "enter_en": "The person wants help comparing real alternatives using their own criteria."
+  },
+  {
+    "id": "conflict-pause",
+    "title": "为普通争执商量一个可用的暂停信号",
+    "goal": "应请求为情绪升高时留出中断讨论的选择。",
+    "enter": "回顾普通分歧时，本人想为下一次升级做准备，双方可以自由停止讨论。",
+    "skip": "存在威胁、控制、强迫或无法安全退出的情况，或只想复盘事后感受。",
+    "steps": [
+      "从本人上次开始难以听下去的时刻找一个可察觉的信号。",
+      "若本人愿意，一起试拟一句请求暂停的话，分开暂停和另约时间再谈。"
+    ],
+    "exit": "暂停的可行性取决于实际处境，不承担替双方约定重启的角色。",
+    "repair": "如已暗示只要冷静对方就会配合，撤回保证，重新听取现实限制。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "想练一句暂停请求",
+        "response": "区分演练和实际说出。",
+        "target": "rehearsal-recipient"
+      },
+      {
+        "condition": "表示不允许离开或可能遭到伤害",
+        "response": "停止沟通演练，按现有安全流程处理。",
+        "target": "stop"
+      },
+      {
+        "condition": "不愿拟话",
+        "response": "保留观察到的信号即可。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "cue": "本人能识别的变化。",
+      "freedom": "能否自由暂停及本人对再次谈话的选择。"
+    },
+    "enter_en": "An argument tends to escalate. Explore a pause and whether there is an agreement to return to the issue."
+  },
+  {
+    "id": "emotion-reflection",
+    "title": "暂定反映本人明确说出的感受",
+    "goal": "帮助来访者确认咨询者听到了什么，并保留其纠正或补充的空间。",
+    "enter": "本人已经说出一种感受或受影响的事情，当前回应适合先确认理解。",
+    "skip": "正在描述危险或需要立即帮助的处境、本人已经说清不需要复述，或需要先听完更多细节。",
+    "steps": [
+      "选用本人刚才的感受词或事件，不把模糊描述升级成更强烈的心理解释。",
+      "用暂定语气反映一个主要部分，再停下来等待。",
+      "若确认，允许本人决定继续讲什么。若纠正，按其说法更新。"
+    ],
+    "exit": "已准确确认或对方不愿继续时结束。谈及即时危险时暂停一般反映流程并按安全流程处理。",
+    "repair": "发现把委屈扩写成受害、抑郁或想离开时，明确撤回扩写，重新用本人原词。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人确认但继续说新的事实",
+        "response": "放下重复确认，听新内容。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人纠正情绪词或含义",
+        "response": "撤掉错误版本，使用其改正后的说法。",
+        "target": "accept-correction"
+      },
+      {
+        "condition": "本人不想确认或谈感受",
+        "response": "接受沉默或拒绝，转回本人选定的话题。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "client_words": "本人明确说出的感受和具体事件。",
+      "correction": "本人确认、修正、否认或暂不回答。",
+      "counselor_reflection": "咨询者添加的情绪或含义，标记为待确认。"
+    },
+    "enter_en": "A person expresses a feeling that needs to be heard and reflected in their own words."
+  },
+  {
+    "id": "evidence-inference-check",
+    "title": "区分观察到的事和对它的解释",
+    "goal": "在本人愿意核实时，把可观察信息与关于他人的推断分开记录。",
+    "enter": "本人提出一个关于他人意图或事件原因的解释，并希望检查自己的判断依据。",
+    "skip": "涉及实际威胁、控制或伤害，或对方正寻求支持而不愿检验。证据不足不能作为否定经历的理由。",
+    "steps": [
+      "先复述本人报告的可观察行为，询问解释是否和观察分得准确。",
+      "征得同意后询问支持与不支持该解释的具体信息。",
+      "只在本人愿意时并列一个以上仍待核实的解释，不替其选“更合理”的版本。",
+      "记录结论为支持、反对或仍未知，保留需要采取的现实保护。"
+    ],
+    "exit": "暂定记录得到确认或本人不愿继续时结束。不得据此确证欺骗、作诊断或保证安全。",
+    "repair": "若已说成没有证据就是想多了，撤回结论，重新区分经历和解释。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人愿意检查解释",
+        "response": "分别询问两边信息，允许随时停止。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人不想检查或觉得受到否定",
+        "response": "停止验证并听取本人需要。",
+        "target": "stop"
+      },
+      {
+        "condition": "提到威胁或控制",
+        "response": "停下解释探索，交给既有安全流程。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "evidence": "本人提出的支持信息、不支持信息和未知内容。",
+      "interpretation": "本人对意图或原因的解释，保留为假设。",
+      "observation": "本人目击或听到的行为、时间和来源。",
+      "safety": "现实危险是否仍待核实，不能由信息少推出安全。"
+    },
+    "enter_en": "Someone wants to examine a belief about motives or causes by distinguishing observations from inferences."
+  },
+  {
+    "id": "explore-exception",
+    "title": "找到困难较轻的一次并核对当时条件",
+    "goal": "了解同一困难在哪些时间、关系或情境下有所不同。",
+    "enter": "本人想理解反复发生的困扰，愿意回看经历中的差异。",
+    "skip": "只想被听见、刚被质疑真实性，或要求先处理现实危险。",
+    "steps": [
+      "用允许没有的问法邀请本人回忆一次程度较轻的情形。",
+      "若找得到，先弄清当时和现在的条件差在哪儿，保留运气和他人支持的可能。"
+    ],
+    "exit": "找到差异即可，是否尝试迁移另问意愿。",
+    "repair": "若把一次例外当成随时能做，收回要求，补问当时才有的条件。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "说出一个不同时刻",
+        "response": "只比较本人能描述的差异。",
+        "target": "clarify"
+      },
+      {
+        "condition": "没想到例外",
+        "response": "接受原叙述，停止搜寻。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "conditions": "当时条件、目前是否具备和仍不确定之处。",
+      "occurrence": "本人说出的例外及比较对象。"
+    },
+    "enter_en": "A recurrent difficulty sometimes eases. Explore one exception to the usual pattern."
+  },
+  {
+    "id": "external-uncertainty",
+    "title": "明说外部事实尚未核实",
+    "goal": "对影响选择的外部条件，区分已知信息和需要另查的事实。",
+    "enter": "对方询问具体金额、机构规则或渠道可用性，当前无可信依据。",
+    "skip": "已有可核对的明确答复，或当下需要按紧急流程处理。",
+    "steps": [
+      "点明无法确认的具体事实，停止据此推导下一步。",
+      "若本人愿意，整理一个可向负责方核实的问题。没有实际查询就不报告结果。"
+    ],
+    "exit": "信息缺失时不猜测政策、资格或保密条件。",
+    "repair": "若已随口报出额度，明确撤回数字和依赖它的安排。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人说明渠道不存在",
+        "response": "移除依赖该渠道的建议。",
+        "target": "accept-correction"
+      },
+      {
+        "condition": "本人想自行核实",
+        "response": "留下待查问题，不承诺代办。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "checked": "本人已查过的来源和查到的范围。",
+      "unknown": "未核实条款和依赖它的假设。"
+    },
+    "enter_en": "A practical rule or an external fact is uncertain. Identify what can be verified and where."
+  },
+  {
+    "id": "future-concern",
+    "title": "标出担忧中尚未发生的那一部分",
+    "goal": "分清已经经历的事情和预期中的后果，同时承认当前感受。",
+    "enter": "本人希望梳理担忧，所担心的具体结果或时间尚不清楚。",
+    "skip": "已有即时危险、正报告伤害且需要先获支持，或不愿继续展开。",
+    "steps": [
+      "先听已经发生的部分，再问最担心接下来出现什么，不要求想象最坏场景。",
+      "用本人的时间词复述，保留不确定性。若说明已经发生，立即更新。"
+    ],
+    "exit": "不把担忧当作意图，也不从未来时态推断当前安全。",
+    "repair": "若将已受的伤害说成只是担心，明确更正记录并先回应其当前需要。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "纠正说事情已经发生",
+        "response": "更新时点，撤回假设。",
+        "target": "accept-correction"
+      },
+      {
+        "condition": "已说清担忧",
+        "response": "保留为预期，不估算概率。",
+        "target": "stop"
+      },
+      {
+        "condition": "说明危险就在当下",
+        "response": "暂停普通探索，交由既有安全流程。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "feared": "所担心的结果和时间，未确定是否会发生。",
+      "occurred": "本人报告的既有经历与当前影响。"
+    },
+    "enter_en": "The speaker is worried about something that might happen. Identify the specific feared outcome."
+  },
+  {
+    "id": "helping-permission",
+    "title": "帮他人前核对对方实际提出的请求",
+    "goal": "将想帮忙的意愿与对方允许代办的范围分开。",
+    "enter": "本人想替朋友或同事介入一件事，对方的请求或授权尚不清楚。",
+    "skip": "本人在请求给自己提供帮助，或涉及紧急保护及需按专门流程处理的情形。",
+    "steps": [
+      "分开问对方直接说过什么、本人推测什么，不索取第三人身份信息。",
+      "若本人希望提供帮助且适合接触，可先准备一句不施压的询问，给对方拒绝的空间。"
+    ],
+    "exit": "不代表第三人作决定，不依据转述安排代办或披露信息。",
+    "repair": "若根据本人想获得的帮助替朋友下了结论，撤回推断，把对方意愿改为未知。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只请求倾听",
+        "response": "保留倾听范围，不代为联系别人。",
+        "target": "stop"
+      },
+      {
+        "condition": "没有明确请求且想练习询问",
+        "response": "仅在这里试说，避免把练习当作已获许可。",
+        "target": "rehearsal-recipient"
+      },
+      {
+        "condition": "对方已拒绝",
+        "response": "停止推动该项帮助。",
+        "target": "stop"
+      },
+      {
+        "condition": "已允许告诉某人但想改为告诉另一人",
+        "response": "不把原有许可转给新人。停止讨论如何向新人转述。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人想说自己的为难而不涉及第三人细节",
+        "response": "把表达限制在本人经历，避免追问缺席者资料。",
+        "target": "clarify"
+      }
+    ],
+    "state": {
+      "disclosure": "允许告诉谁、转述哪些信息、可否代办。逐项记录来源和撤回情况。",
+      "offered": "本人愿意提供的帮助。",
+      "permission": "对方明确提出或拒绝的范围及原话来源。"
+    },
+    "enter_en": "Someone wants to help another person. Check whether and how help is welcome."
+  },
+  {
+    "id": "interaction-loop",
+    "title": "一起梳理反复出现的互动顺序",
+    "goal": "从本人的视角暂画一段反复出现的互动，标明缺失的环节。",
+    "enter": "本人描述类似往来多次出现，想弄清事情如何一步步变化。",
+    "skip": "只有单次事件、存在胁迫或伤害，或正在要求判定谁有过错。",
+    "steps": [
+      "以一次具体往来为例，按顺序记录本人做了什么、注意到对方做什么、本人接下来怎样回应。",
+      "标出推测的意图和还不知道的部分，问另一次是否也这样，允许出现不同顺序。"
+    ],
+    "exit": "即使顺序重复也不分配双方责任，不将其固化为诊断。",
+    "repair": "若把一方的猜测写成另一方动机，删去因果判断，改回本人看到的行为。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "发现只有这一次",
+        "response": "保留为一次经历并撤下反复发生的判断。已知道的经过不重问。",
+        "target": "stop"
+      },
+      {
+        "condition": "另一次顺序不同",
+        "response": "并存两段经历，停止归纳。",
+        "target": "stop"
+      },
+      {
+        "condition": "出现控制或伤害",
+        "response": "停止对称归因，交由既有安全流程。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人改谈希望下次怎样互动",
+        "response": "保留过去的空缺，顺着当前关系期待。",
+        "target": "relationship-wish"
+      },
+      {
+        "condition": "只知道每次结果一样且愿意举例",
+        "response": "选其中一次还原过程，不把结局当作固定顺序。",
+        "target": "clarify-conflict"
+      }
+    ],
+    "state": {
+      "missing_link": "还不知道的是行为、主观感受还是对方回应。理想做法另记，禁止补写过去。",
+      "repeated": "已对照的另一次情境和不一致之处。",
+      "sequence": "本人描述的行动顺序和仍空缺的环节。"
+    },
+    "enter_en": "A recurring exchange between people keeps unfolding in the same way. Trace the sequence."
+  },
+  {
+    "id": "listening-space",
+    "title": "在本人想倾诉时暂缓解决问题",
+    "goal": "承认此刻的难处，把接下来要不要继续讲的选择留给本人。",
+    "enter": "对方想说出来、希望被听见或明确暂不听建议。",
+    "skip": "明确请求具体帮助、要求结束，或正在请求紧急协助。",
+    "steps": [
+      "贴着刚说的困难作一句回应，避免用普遍化或好的一面冲淡经历。",
+      "停下建议，给对方继续的机会。只有请求发生变化才切换回应方式。"
+    ],
+    "exit": "不因一句感谢就认定已经好转。",
+    "repair": "如果抢先讲了好处，承认跳过了对方的困难，把发言机会还回去。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "接着讲新的事情",
+        "response": "沿用对方用词回应最在意的部分。",
+        "target": "clarify"
+      },
+      {
+        "condition": "开始主动询问怎么办",
+        "response": "了解希望得到哪一类帮助。",
+        "target": "support-kind"
+      },
+      {
+        "condition": "想到这里为止",
+        "response": "允许停顿，不追问倾诉是否有效。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "change": "是否主动要求讨论解决办法。",
+      "request": "希望倾诉的范围及明确排除的帮助方式。"
+    },
+    "enter_en": "The person explicitly wants to be heard without suggestions. Just listen and leave space."
+  },
+  {
+    "id": "open-invitation",
+    "title": "在开场把叙述的起点交给本人",
+    "goal": "给刚开口的人留出自己界定问题的空间。",
+    "enter": "只说想聊聊或提到很宽泛的烦恼，尚未开始叙述。",
+    "skip": "已提出明确问题、已在讲述，或有紧迫求助。",
+    "steps": [
+      "接住已有的几个字，不补上原因、关系或诊断。",
+      "给出一个开放邀请，允许只说一小段或稍后再说，等对方开口。"
+    ],
+    "exit": "本人选定开头后让出话轮，避免重复邀请。",
+    "repair": "若先猜成同学关系，收回猜测并把话头交还给对方。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "开始说一件事",
+        "response": "顺着本人选的片段听下去。",
+        "target": "clarify"
+      },
+      {
+        "condition": "转而明确想要何种帮助",
+        "response": "接住已经说清的请求，结束邀请。不再让本人重选谈话重点。",
+        "target": "stop"
+      },
+      {
+        "condition": "希望等一会儿",
+        "response": "不用连发问题填补停顿。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "pace": "开始叙述、还在犹豫或希望等待。",
+      "topic": "本人已点明的范围，可以为空。"
+    },
+    "enter_en": "The speaker is unsure where to start. Let them choose a small part they are ready to tell."
+  },
+  {
+    "id": "personal-meaning",
+    "title": "请本人解释一个用来评价自己的词",
+    "goal": "弄清评价背后的个人标准，保留其来历和变化。",
+    "enter": "本人反复用成功、失败等词评判自己，含义会影响后续探索。",
+    "skip": "想弄懂听者刚用的术语，或已明确给出个人定义。",
+    "steps": [
+      "选本人说过的一个词，问在这件事里这个词对本人意味着什么。",
+      "若谈到他人的要求或以前的标准，分开记录，给现在的看法留出空位。"
+    ],
+    "exit": "不把当下的评价词固化成人格描述。",
+    "repair": "若把家人的要求记成本人目标，撤销归属，确认本人怎么看。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "给出个人标准",
+        "response": "沿着具体代价了解其关注点。",
+        "target": "clarify"
+      },
+      {
+        "condition": "还不清楚或不想深入",
+        "response": "不提供一套应该追求的价值。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "standard": "标准的提出者、时间和当前是否认可。",
+      "term": "本人用的评价词与适用事情。"
+    },
+    "enter_en": "A word or label has a personal meaning that needs clarification."
+  },
+  {
+    "id": "rephrase-question",
+    "title": "对方没听懂时重说自己的问题",
+    "goal": "降低提问给对方带来的理解负担。",
+    "enter": "对方表示问题难懂，或追问听者刚用的词是什么意思。",
+    "skip": "对方听懂了但不同意、不同意作答或要求专业概念的权威解释。",
+    "steps": [
+      "确认卡住的是一个词、一个指代还是整句问法。能直接解释的词就用本人刚说的情境简短说明。",
+      "如果是问法让人困惑，再把它改成一个可跳过的问题。避免混入建议、选择题和总结性判断。"
+    ],
+    "exit": "不把要求解释记成回避或缺乏配合。",
+    "repair": "若解释时又加入新的推测，说明是自己没问清，收回推测和原问。让本人决定是否继续。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "对方开始回答",
+        "response": "听答案，不再考问对方懂没懂。",
+        "target": "clarify"
+      },
+      {
+        "condition": "重说后仍然困惑或本人表示不想回答",
+        "response": "放下问题，不把没听懂记为拒绝。已经拒答时不再邀其说明。",
+        "target": "stop"
+      },
+      {
+        "condition": "只追问刚才某个词的含义",
+        "response": "用原情境解释一次并停下，不同时加入取舍建议。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "followup": "解释后本人追问意义、转向内容、仍不理解或选择跳过。不能从回答新问题反推听懂旧词。",
+      "intention": "用日常语言能说清的单一提问目的。",
+      "unclear": "听者原先使用的词或复杂问句。"
+    },
+    "enter_en": "A term in the counselor's last question was confusing. Ask again in plain language."
+  },
+  {
+    "id": "service-access",
+    "title": "区分提到专业服务与已经获得帮助",
+    "goal": "在非紧急情境中弄清所需服务和实际接触进度。",
+    "enter": "本人有一项超出当前谈话范围的需求，愿意了解现成的正式服务。",
+    "skip": "出现紧急危险、需要即时处置或本人不愿讨论服务。",
+    "steps": [
+      "说清希望请哪类服务澄清哪一件事，不代作专业判断。",
+      "问已有渠道到了哪一步。被分配、已联系、已见面和解决问题分别记录。"
+    ],
+    "exit": "不保证可预约、适用或有效，不代为联系。紧急事项交给既有安全流程。",
+    "repair": "若把已有联系人写成已接受服务，退回本人能确认的阶段。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "已有渠道但联系受阻",
+        "response": "先了解卡在哪一步。",
+        "target": "action-barrier"
+      },
+      {
+        "condition": "资格或开放时间不清楚",
+        "response": "把未知条件标出来。",
+        "target": "external-uncertainty"
+      },
+      {
+        "condition": "不愿继续了解",
+        "response": "停止建议和信息收集。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "access_stage": "得知渠道、获得分配、实际接触及结果。",
+      "question": "本人希望专业服务处理的具体问题。"
+    },
+    "enter_en": "There is a question or obstacle to accessing a professional service."
+  },
+  {
+    "id": "support-access",
+    "title": "核实一项非正式支持能否用得上",
+    "goal": "分清身边有人、可以联系和已答应提供具体帮助。",
+    "enter": "本人想找身边的人帮忙，提出了可能的人选或表示找不到人。",
+    "skip": "不希望联系别人、联系可能带来危险，或要核对的是正式服务。",
+    "steps": [
+      "在本人愿意的前提下只问角色和所需帮助，不索取姓名联系方式。",
+      "区分猜测能帮、已经问过和对方明确能做的部分，尊重不便联系的理由。"
+    ],
+    "exit": "不代为联络，不把亲属关系当成可用支持。",
+    "repair": "若说成家里人一定会帮，撤回保证，回到本人已有的接触经验。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只答应了一部分",
+        "response": "对照实际需求了解还差什么。",
+        "target": "clarify"
+      },
+      {
+        "condition": "暂无人选或不愿联系",
+        "response": "保持空缺，不催促尝试。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "access": "未询问、未回应、无法提供或已明确的范围。",
+      "candidate": "本人愿意考虑的人选和任务。"
+    },
+    "enter_en": "The person needs support. Identify a specific person who might be available and reachable."
+  },
+  {
+    "id": "support-kind",
+    "title": "问清本人希望得到哪一种支持",
+    "goal": "弄清此刻希望别人怎样帮助自己，避免用自己的习惯代替本人偏好。",
+    "enter": "本人说缺少支持或希望有人帮忙，帮助的形式仍不清楚。",
+    "skip": "已经明确只想倾诉、提出具体请求，或只是在描述另一人的需要。",
+    "steps": [
+      "先问什么样的回应会比较合适，不预设需要建议。",
+      "若难以描述且愿意看例子，可区分听一会儿和一起想办法，允许都不选。"
+    ],
+    "exit": "只记录本人希望的帮助，不替他人承诺。",
+    "repair": "若把听者的建议写成对方偏好，改记为尚未接受的提议。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "希望我先听完",
+        "response": "收回尚未采用的建议，给本人把话说完的空间。停止追问需要哪种支持。",
+        "target": "stop"
+      },
+      {
+        "condition": "希望联系某人且想确认可行性",
+        "response": "单独核实这个人能否提供帮助。",
+        "target": "support-access"
+      },
+      {
+        "condition": "还不清楚",
+        "response": "接受未定，不指定任务。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "form": "本人想要的回应及明确不要的方式。",
+      "giver": "本次谈话的听者或生活中的特定人。"
+    },
+    "enter_en": "It is unclear which form of support the person wants at this moment."
+  },
+  {
+    "id": "thought-at-moment",
+    "title": "在具体时刻询问当时冒出的想法",
+    "goal": "让本人描述当时的理解，分开当时感受和事后解释。",
+    "enter": "本人已选定一个具体片段，想了解自己当时怎样理解那件事。",
+    "skip": "不愿回想、回想带来明显负担，或已明确说出当时想法。",
+    "steps": [
+      "沿用本人选的时点，问当时有没有掠过什么念头，不给候选答案。",
+      "若只想得起感受或事后看法，就按能回忆到的部分记录，允许没有语言形式。"
+    ],
+    "exit": "不把回忆当作客观原因，不要求反复重现经历。",
+    "repair": "若题目已暗示自己没用等评价，收回提示，标明该词最初来自听者。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只记得当时很难过且想继续说",
+        "response": "沿着已有感受回应。",
+        "target": "emotion-reflection"
+      },
+      {
+        "condition": "想不起或不愿往回想",
+        "response": "留空，停止回溯。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "immediate": "本人记得在当时出现的念头及不确定性。",
+      "later": "事后理解与听者提示过的内容。"
+    },
+    "enter_en": "A situation and a feeling are clear but what went through the person's mind at that instant is unknown."
+  },
+  {
+    "id": "topic-switch",
+    "title": "跟随本人中途改变的会谈重点",
+    "goal": "更新当前议题，并妥善保留前一项的未完成状态。",
+    "enter": "已在谈一件事，本人明确转向另一件事或提出先放下当前问题。",
+    "skip": "只是举例、补充同一件事的细节，或是在要求结束会谈。",
+    "steps": [
+      "听清换的是主题、对象还是同一主题中的细节。不确定时才问一句。",
+      "明确转向就跟上新方向，前题只标记暂停，不默认安排返回时间。"
+    ],
+    "exit": "不把换话题解释成逃避或原题已经解决。",
+    "repair": "若仍追问旧题，撤回该问，承认忽略了本人的转向。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "明说接下来谈另一件事",
+        "response": "按新主题接话，不再要求比较优先级。",
+        "target": "clarify"
+      },
+      {
+        "condition": "只是原话题下的细节",
+        "response": "保持原重点，停止切换。",
+        "target": "stop"
+      },
+      {
+        "condition": "只想放下原题",
+        "response": "接受暂停，不自动找替代话题。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "current": "本人最新指明的对象与范围。",
+      "previous": "被放下的部分和是否约定返回。"
+    },
+    "enter_en": "The speaker explicitly asks to set the current topic aside and move to another one."
+  },
+  {
+    "id": "acknowledge-disagreement",
+    "title": "听到对自己观点的异议时先停下原解释",
+    "goal": "让当事人能够反对听者的推断或建议，并保留继续交谈的选择。",
+    "enter": "本人质疑当前听者的观点、感觉受到评价，或指出某项建议并不适合自己。",
+    "skip": "只是没听懂问题，或正在转述与第三人的争论。本人要求结束时直接结束。",
+    "steps": [
+      "暂停原来那条解释或建议，用第一人称说明是哪一部分由听者提出。",
+      "接住本人明确指出的分歧。若让对方觉得努力被否定，承认造成的影响，不要求对方为自己举证。",
+      "给对方决定下一步的空间。只有对方想回到原话题时才继续，不连着递上替代建议。"
+    ],
+    "exit": "能表达分歧不等于双方已经恢复信任。不要用本人继续说话证明修复成功。",
+    "repair": "若已用新问题盖过分歧，说明自己刚才跳过了对方的意见，把那条推断从共识记录里移除。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人给出明确替代事实且希望我改正，没有叫停",
+        "response": "更新本人指出的事实，撤下依赖旧事实的推断和安排。到此停下，不要求再次确认。",
+        "target": "stop"
+      },
+      {
+        "condition": "仅否定一项提议",
+        "response": "收回这一项并等本人决定下一步。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人已经要求停下，无论是否还提出纠正",
+        "response": "撤回无依据的说法，只接受已经给出的更正。停止解释，不要求反馈。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "affected": "依赖错误事实而失去依据的推断、邀请或待办。保留不受影响的原话。",
+      "disputed": "本人反对的具体观点或提议。",
+      "effect": "本人明确表达的影响，不能由语气、笑声或简短回答推定。",
+      "next_choice": "希望纠正事实、继续讨论、换题或暂停，未说明时留空。"
+    },
+    "enter_en": "The speaker disagrees with the counselor's point or finds the current response unhelpful."
+  },
+  {
+    "id": "pause-scope",
+    "title": "听清不想谈的是哪一部分、对谁说",
+    "goal": "停止被拒绝的追问，保留本人愿意继续说的内容。",
+    "enter": "同一段话出现不想说、先不谈等界限，同时还提到特定对象、另一件事或希望继续的部分。",
+    "skip": "已明确要求结束全部会谈。直接尊重结束，不再要求本人说明范围。",
+    "steps": [
+      "先停止原追问。根据前一句分清是在回应当前听者，还是转述与他人沟通时的难处。",
+      "若本人已给出可以继续的内容，直接跟随。范围不明时给出暂停的选择，无需交代理由。",
+      "此后提及相关事情也不自动解除原限制，等本人主动重新开放该部分。"
+    ],
+    "exit": "恢复本人选定的内容或按要求停下即可。不要给未谈部分自动设置下次提醒。",
+    "repair": "如已把略过一段经历理解成结束会谈，撤回道别。若又追问那段经历，承认越过界限并停止。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "略过原因却接着说眼下困难",
+        "response": "跟随眼下困难，保持旧问题关闭。",
+        "target": "clarify"
+      },
+      {
+        "condition": "说的是不想与家人谈",
+        "response": "不推断拒绝当前会谈，也不游说本人向家人开口。",
+        "target": "stop"
+      },
+      {
+        "condition": "对象或范围不清",
+        "response": "先放下原问，允许不作解释。",
+        "target": "stop"
+      },
+      {
+        "condition": "明确说今天不想再聊",
+        "response": "简短结束，不重复询问能否继续。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "audience": "本人不想对谁说，可能指当前听者，也可能指一段场外关系。",
+      "open_topic": "本人希望继续的内容，另记是否主动重新开放先前话题。",
+      "withheld": "明确排除的部分及时间范围。含糊时先不追问。"
+    },
+    "enter_en": "The speaker declines an exercise or wants to leave one topic alone. Respect the scope of the pause."
+  },
+  {
+    "id": "proposal-origin",
+    "title": "分清谁先提出办法，谁补充了具体做法",
+    "goal": "在共同讨论后保留提议的来历，避免把回应听者的建议写成当事人自发计划。",
+    "enter": "多个点子连续出现，或本人正在接着听者提供的例子说，后续准备总结或比较方案。",
+    "skip": "提议来源一目了然且没有混淆风险，或本人已经撤回讨论行动的意愿。",
+    "steps": [
+      "顺着话轮找出最早提出方向的人，再找谁补充了时间、渠道或具体做法。",
+      "把原建议、本人改写和后来选择分开。缺上下文时把来源留空，不要求对方认领。",
+      "总结前只核对会影响下一步的差异。不要根据想法归属推断执行意愿。"
+    ],
+    "exit": "来源和决定状态已分开就结束，不按谁提出的来评价办法优劣。",
+    "repair": "如果把自己建议的办法记成对方原有打算，改正来源，撤回由此推断的承诺。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只说愿意尝试听者给的例子",
+        "response": "保留听者为提议者，只更新本人对这一例的态度。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人换掉一部分",
+        "response": "把新旧版本分开，核对修改后想保留的部分。",
+        "target": "clarify"
+      },
+      {
+        "condition": "开放提问后本人提出另一种办法",
+        "response": "标明本人提出。是否执行等明确表态。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "commitment": "对每项提议分别记录未表态、在考虑、决定或撤回。",
+      "elaboration": "本人补充或改变的细节，与原提议的差异。",
+      "origin": "最早提出的方向和发言者，开放提问本身不算提出办法。"
+    },
+    "enter_en": "An option was mentioned and it is unclear who proposed it. Check whose idea it was."
+  },
+  {
+    "id": "retry-after-setback",
+    "title": "已试过却受阻时先决定是否值得再试",
+    "goal": "在重复提出相同建议之前，先弄清这一次有什么不同，以及本人是否还想继续。",
+    "enter": "本人已说明尝试过某项做法和受阻之处，现在又谈到相同或很相似的办法。",
+    "skip": "从未做过、结果尚未说明、已经拒绝重试，或再次接触可能带来危险。",
+    "steps": [
+      "沿用本人报告的尝试及受阻处，不重复问有没有试过。",
+      "对照这次提议，区分表达换了说法、本人能改变的条件和仍依赖他人的部分。",
+      "若没有实际差异，停止重复建议。即使条件不同，也先让本人决定要不要考虑。"
+    ],
+    "exit": "没有新条件或没有意愿时停止。不能把换个说法当作已排除先前困难。",
+    "repair": "若说成再努力一点就会成功，承认忽视了对方已经作过的尝试，撤回保证及努力程度判断。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只有建议的措辞变了",
+        "response": "停止重复推荐，先听当前困难。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人点明关键条件已有变化，并想讨论是否再试",
+        "response": "只询问在新条件下愿不愿意考虑这一项，允许拒绝。",
+        "target": "willingness"
+      },
+      {
+        "condition": "本人想讨论另一种方向",
+        "response": "放下旧提议，听本人新关注点。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人拒绝重试或觉得正在被推动",
+        "response": "撤下重试建议。即便有新办法也不接着劝。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "difference": "与上次相比实际改变了什么，还有哪些条件未变。",
+      "prior_block": "上次试过什么，在哪一步受阻，结果由谁描述。",
+      "renewed_interest": "本次意愿与上次分别保留，允许尚未决定。"
+    },
+    "enter_en": "An earlier attempt failed and trying a similar approach is being considered."
+  },
+  {
+    "id": "shared-commitment",
+    "title": "听见“我们会试”时分别记录每个人的意愿",
+    "goal": "避免由一位说话者的复数表态推断其他人已经同意行动。",
+    "enter": "只有一人在场却描述共同计划，后续步骤会依赖另一人参与。",
+    "skip": "只是口头习惯且下一步不依赖别人，或所谈是替第三人披露信息的许可。",
+    "steps": [
+      "保留本人对共同活动的描述，分清本人愿做的部分与需要他人一起做的部分。",
+      "若另一人的表态会影响可行性，询问双方此前是否谈过。区分本人预期、转述以及对方明确说过的范围。",
+      "另一人态度不明时，先保留未定。只在本人愿意的情况下考虑自己可决定的一步。"
+    ],
+    "exit": "不要求联系其他人验证，不把一人的转述升为另一人的直接同意。",
+    "repair": "若已总结成双方都愿意，撤回对未在场者的判断并取消依赖它的共同安排。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "明确转述另一人的保留意见",
+        "response": "按转述保留原有限制，不视作同意。",
+        "target": "stop"
+      },
+      {
+        "condition": "没有谈过且需要共同参与",
+        "response": "标记未知，不催本人替对方承诺。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人只想商量自己能做的一步",
+        "response": "只就本人可决定的部分继续。",
+        "target": "first-step"
+      }
+    ],
+    "state": {
+      "dependency": "哪一步需要其他人配合，未确认时不能提前当成已经安排。",
+      "others": "涉及哪些角色，谁的表态来自本人预期，谁的表态来自转述。",
+      "speaker": "本人愿意做的部分及角色。"
+    },
+    "enter_en": "A plan relies on someone else's participation. Check whether there is actually a mutual agreement."
+  },
+  {
+    "id": "company-without-disclosure",
+    "title": "想有人陪又不想讲隐私时保留两个选择",
+    "goal": "把想要陪伴和愿意透露哪些内容分开，让本人决定是否需要对外求助。",
+    "enter": "本人明确想有人一起度过一段时间，又不想把事情讲给身边的人听，愿意看看可接受的支持形式。",
+    "skip": "已拒绝联系、尚未表达想有人陪、只有现实服务需求，或可能面临报复、控制及紧迫风险。不要代为分享资料。",
+    "steps": [
+      "先接住两种需要，确认本人希望的是一起做点事、安静地待着还是其他形式。对方已说清就不再列选项。",
+      "允许完全不说原因。不问隐私细节，不指定亲友。本人想找人时才核对什么样的相处让其安心。",
+      "有明确人选且想了解可行性再核对。无人可选或改主意就停，不能把同住、认识很久当成支持可用。"
+    ],
+    "exit": "没有人选也可以结束。未经本人提出，不询问具体身份和联系方式，不代表本人约人。",
+    "repair": "如果刚才说成“只要告诉朋友就好了”，收回这条建议。承认想有人陪和要不要解释事情各有边界。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只希望有人一起做事，明确不说原委",
+        "response": "保持不披露，沿本人选的相处方式回应。",
+        "target": "clarify"
+      },
+      {
+        "condition": "有本人信任的人选并想核对能否陪伴",
+        "response": "只了解是否能提供这项陪伴，不要求联系。",
+        "target": "support-access"
+      },
+      {
+        "condition": "本人澄清只想在这里说说",
+        "response": "撤回对外联系的设想，留出讲述空间。",
+        "target": "listening-space"
+      },
+      {
+        "condition": "暂时想不到合适的人或不想约人",
+        "response": "接受当前空缺，不再列人选。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "availability": "本人提到的相处限制、对象可用程度和仍未核实的条件。不存联系方式。",
+      "company": "本人希望的陪伴方式，也可能只是这里有人听。",
+      "disclosure": "本人愿意对哪个对象说到什么程度。只同意一起活动不增加披露范围。"
+    },
+    "enter_en": "The person wants someone to stay with them without pressure to explain details."
+  },
+  {
+    "id": "exchange-information",
+    "title": "分享一点信息后听本人怎样理解",
+    "goal": "让对方决定要不要听，区分听到了、怎样理解和要不要采用。",
+    "enter": "本人明确问到一条可核实的普通信息，或听者有相关信息且还不知道对方想不想听。",
+    "skip": "对方只想倾诉、已说不要建议，或涉及具体诊疗、紧迫危险、外部服务承诺。未能核实时只说明未知，不进入信息讲解。",
+    "steps": [
+      "从本人刚提的问题判断还缺哪一点。已有具体请求，可以直接回应那一点。主动补充前先确认兴趣，等待回应。",
+      "只补一小段能核实的信息。说明范围，分清举例和对本人处境的判断。给对方留出消化或停下的空间。",
+      "对方愿意继续时，邀请谈这段内容哪里适用或不合适。记录其理解和疑问，不把愿意听自动改成同意试。"
+    ],
+    "exit": "请求已经回答、本人不再想听或事实不明就停下。不给出会代为完成的承诺。",
+    "repair": "若未经询问已给出一串办法，承认抢先给了建议，停止追加。先听本人还有什么想说，允许结束。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "听者想补充但本人尚未提出请求",
+        "response": "只问这一个信息点是否想听，等本人选择。",
+        "target": "stop"
+      },
+      {
+        "condition": "已有具体请求或明确同意听这一条",
+        "response": "回应本人真正想知道的部分，再留出反馈机会。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人拒绝听或中途叫停",
+        "response": "当下停止，不换一种说辞继续。",
+        "target": "stop"
+      },
+      {
+        "condition": "听懂了但觉得不适合",
+        "response": "收回对适用性的假设，沿本人说的不合适之处回应。",
+        "target": "acknowledge-disagreement"
+      },
+      {
+        "condition": "所问取决于尚未核实的外部事实",
+        "response": "明说未知，留下需要查清的一点。",
+        "target": "external-uncertainty"
+      }
+    ],
+    "state": {
+      "question": "这次想知道的内容以及本人已说自己知道的部分。",
+      "scope": "本人主动请求、只愿听一个例子、拒绝、未表态或中途撤回。",
+      "uptake": "本人对信息的理解、疑问和适用性判断。是否选择执行单独记录。"
+    },
+    "enter_en": "There is a narrow request for ordinary, verifiable information about an option."
+  },
+  {
+    "id": "hear-reasons-to-stay",
+    "title": "听清本人想暂时维持现状的理由",
+    "goal": "本人只谈不改变的理由时，先了解这件事对他的意义，避免杜撰另一面或开始劝说。",
+    "enter": "本人在讨论一项一般生活选择，主动说想暂时保持现状及其原因，仍愿意讲这部分。",
+    "skip": "本人已经拒绝继续讨论、两方面理由都已明确、受制于无法改变的条件，或涉及现实危险和需要专业判断的行为。",
+    "steps": [
+      "用本人给出的时间范围和理由简短回应，保留这样做对他的意义。没有说出的原因保持未知。",
+      "等本人继续说明。若有新理由再补入，若当事人自己提出相反的一面才把两面放在一起。",
+      "明确表示不想再谈便放下。不以询问分数或想象最坏结果重新推动改变。"
+    ],
+    "exit": "等本人提出新的方向，不用“还没准备好”概括一个人。尊重本人拒绝本次讨论。",
+    "repair": "若说成了“你其实很想改变”，承认自己添了本人没说的意思，把另一面删去。不要要求对方再说明为什么不愿意。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "仍在补充维持原状的理由",
+        "response": "反映新线索，等本人决定是否继续。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人又说也想改变",
+        "response": "将新出现的希望和先前顾虑并列，保留先后语境。",
+        "target": "ambivalence-reflection"
+      },
+      {
+        "condition": "澄清自己其实想做只是缺一个条件",
+        "response": "撤下不愿改变的判断，转向本人指出的障碍。",
+        "target": "action-barrier"
+      },
+      {
+        "condition": "明说决定先不变也不想再谈",
+        "response": "接受决定，结束这条讨论。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "more": "继续说明、补充另一面、提出新请求或明确结束。",
+      "option": "本人想保留的具体做法和时间范围，不能扩大到整类事情。",
+      "reason": "本人表达的好处、代价或顾虑。缺少缘由时保持未知。"
+    },
+    "enter_en": "A person wants to talk about what makes it difficult to leave or let go."
+  },
+  {
+    "id": "invite-options",
+    "title": "在比较和选择前先邀请本人提出办法",
+    "goal": "当事人想一起想办法时，先让本人探索愿意考虑的可能性，留出暂时没有主意的空间。",
+    "enter": "已有本人想处理的具体问题，当前想找选项，还没有进入比较或选定任务。",
+    "skip": "只希望有人听、已有决定、已明确只问一个事实，或问题涉及危险、强迫或需要专业评估。不得为了凑数量要求多想几种。",
+    "steps": [
+      "用一句话对齐要处理的那一小部分。询问本人先想到什么，暂不评判好坏，也不替对方挑出看似容易的一项。",
+      "若本人卡住且仍想换个角度，可问遇到相似困难的朋友会得到自己什么建议。若想听一个外部例子，就单独商量是否分享。",
+      "说回已有的选项并标明提出者。只有本人希望比较才引入标准，已有决定就不为补齐清单再问。"
+    ],
+    "exit": "当本人决定先保留可能性、想比较或已经选定时结束。讨论一个主意不意味着它可行。",
+    "repair": "若过早把第一项评价为最佳，说明刚才替本人作了选择，把它恢复为待考虑的一项。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人列了几个可能方向还没选",
+        "response": "并列复述，不将任何一项写入承诺。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人希望听一个例子",
+        "response": "只补请求范围内的一个例子并听其反应。",
+        "target": "exchange-information"
+      },
+      {
+        "condition": "本人现在想比较",
+        "response": "先听本人希望用什么标准。",
+        "target": "compare-options"
+      },
+      {
+        "condition": "想不到也不想继续想",
+        "response": "放下找办法，不用更多建议填补停顿。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "focus": "本人这次同意一起想办法的具体问题。",
+      "ideas": "逐个记录选项与提出者，保留试探性表述及未核实条件。",
+      "phase": "仍在提出想法、希望比较、已经选定或想停。"
+    },
+    "enter_en": "The choice feels like an either-or dilemma. Invite possible alternatives."
+  },
+  {
+    "id": "invite-session-feedback",
+    "title": "邀请具体的会谈反馈并保留不同意见",
+    "goal": "在本人愿意时了解这次谈话哪些地方有用、哪里不合适、希望下次怎样谈，避免把一般道谢变成效果评分。",
+    "enter": "本人主动评价当前谈话，或已同意在自然转段时谈谈刚才的过程。一次只处理一个问题。",
+    "skip": "已经表示结束、不想回答、仍在讲重要内容或只是礼貌道谢。针对其他服务提供者的意见不计入本次反馈。",
+    "steps": [
+      "沿用本人对当前谈话的评价。已有具体意见就直接回应。只有笼统反馈且本人愿意细说，才邀请举出一个片段。",
+      "允许同时有帮助和不合适的地方。本人没有提到的影响留空，不诱导肯定回答，也不要求为负面评价举证。",
+      "本人提出希望改变的部分时，先在当前谈话中回应。改动是否合适留待本人评价，不能把这条反馈自动推广给其他人。"
+    ],
+    "exit": "有一项明确反馈或者本人想停就结束。不得把一次表态写成临床结果、训练标签或对外发布的评价。",
+    "repair": "若误把补充新困难听成全盘否定，收回这层解释，按本人评价的范围重述。若已索要好评，撤掉该要求。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "已明确什么有帮助",
+        "response": "简短回应本人点出的具体收获，不向外推断。",
+        "target": "stop"
+      },
+      {
+        "condition": "说当前听者刚才的做法不合适",
+        "response": "先接住意见，不要求举证或立即评价修复效果。",
+        "target": "acknowledge-disagreement"
+      },
+      {
+        "condition": "反馈中已提出新的具体谈法且愿意继续",
+        "response": "先落实本人指定的改变，不再追加评价问题。",
+        "target": "renegotiate-conversation"
+      },
+      {
+        "condition": "同时说有帮助且实际问题还在",
+        "response": "分开记录谈话收获和仍然存在的困难。",
+        "target": "assent-outcome"
+      },
+      {
+        "condition": "不想说或只想结束",
+        "response": "停止反馈邀请，缺失反馈维持未知。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "object": "本人评价的对象、具体片段及评价来自谁。无法定位时保留原范围。",
+      "preference": "本人希望如何调整、适用于哪一次谈话。是否愿意再评价保持独立。",
+      "response": "本人说的收获、失望或两者兼有。实际生活改变单列。"
+    },
+    "enter_en": "Near a transition, the client may want to share what was useful and what remains unresolved."
+  },
+  {
+    "id": "notice-progress",
+    "title": "请本人说出怎样看见进展",
+    "goal": "把本人想看到的一点变化说具体，分开开始做、已有进展和达到目标。让以后的回顾有本人认可的参照。",
+    "enter": "本人已经选了一个想尝试的方向，也想知道怎样看出它有用。本人主动描述判断依据时，可直接接住这一点。",
+    "skip": "还在决定要不要尝试、只想倾诉、明确不打算记录，或希望获得诊断与疗效预测。本人只关心下一步时不额外要求制定指标。",
+    "steps": [
+      "只围绕本人刚选的事，问将来出现什么会让他觉得比现在近了一点。允许用一个场景、一种主观感受或自己的话说明。",
+      "照本人说的复述。必要时只确认这算一点进展还是达到目标。本人自己看重开始行动时也可以把它当作进展，不默认问题已经改善。",
+      "把标志留在将来。若本人已经讲起实际经历，先听那次发生了什么。目标改了，旧标志也需要本人重新确认。"
+    ],
+    "exit": "本人给出的标志够用了，或现在不愿确定，就结束。未约定回访时不产生追踪任务。",
+    "repair": "若把“想看到”听成了“已经做到”，撤回进展判断。刚才提到的例子只是一种可能，是否采用以及是否真的发生都由本人说明。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人给出一项自己认可的判断标志",
+        "response": "贴着本人的说法核对所指，不增加频次或其他标准。",
+        "target": "stop"
+      },
+      {
+        "condition": "本人说眼下开始或能接着做就够了",
+        "response": "接受这个范围，保留为本人眼下的目标，不追问完成配额。",
+        "target": "stop"
+      },
+      {
+        "condition": "只说想看见别人改变",
+        "response": "留下这个愿望。若本人愿意，再区分能做的部分和仍需对方参与的部分。",
+        "target": "separate-influence"
+      },
+      {
+        "condition": "本人开始说已经发生的变化",
+        "response": "先按那次的实际经历听，不用原定目标替它打分。",
+        "target": "change-scope"
+      },
+      {
+        "condition": "本人不想设标准或衡量",
+        "response": "放下这个问题，不替本人选择记录方式。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "marker": "本人认可的信号、适用情境及原来指向的目标。可以只有定性描述，不补写次数或期限。",
+      "meaning": "本人称它为开始、进步、达到目标或还没区分。本人未决定时保持未定。",
+      "observed": "未来希望见到的情形和实际报告分开存放。未知的结果不能填成失败。"
+    },
+    "enter_en": "Before trying something new, identify an observable sign of progress."
+  },
+  {
+    "id": "renegotiate-conversation",
+    "title": "收到负面反馈后和本人重定谈话方式",
+    "goal": "在听者已回应异议、本人还愿意继续时，把下一段谈话具体要改变什么交给本人决定。",
+    "enter": "本人指出当前谈法影响了合作，仍愿意谈，或主动提出可接受的改变。先前的误解已收回或可以在这一句里收回。",
+    "skip": "只需更正一件事实、谈的是另一段关系、本人要求结束或还不能确定是否想继续。不要从停顿自动推断关系受损。",
+    "steps": [
+      "指出自己刚才做了什么影响谈话，承认本人指出的影响。不要要求对方理解听者的用意。",
+      "对方已经指定新的方式，就先照做。仍愿继续但没有指定时，可以只问下一小段怎样谈会合适，也允许不选。",
+      "之后按新约定回应一次，依据本人的新反馈再调整。没有反馈时保持影响未知，不要求对方保证关系没问题。"
+    ],
+    "exit": "新谈法明确就先落实。没有进一步许可就停。本人继续说话不能证明信任已经恢复。",
+    "repair": "若已经问出“这样就没问题了吧”，撤回这项要求。对方无须让听者安心。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人已经提出新的谈法并继续",
+        "response": "按照本人给出的具体方式回应，先不再索取反馈。",
+        "target": "clarify"
+      },
+      {
+        "condition": "希望先说完且暂时不听办法",
+        "response": "停止提建议，留出空间。",
+        "target": "listening-space"
+      },
+      {
+        "condition": "要求更换话题并给出新方向",
+        "response": "放下原话题，按新方向继续。",
+        "target": "topic-switch"
+      },
+      {
+        "condition": "本人不想继续或要求停问",
+        "response": "停止协商，简短接住边界。",
+        "target": "stop"
+      },
+      {
+        "condition": "仅表示知道了或没有明确后续意愿",
+        "response": "结束本次提议，保留合作状态未知。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "follow_through": "听者是否在后面实际改了做法。本人后来对这种改变怎样评价另记。",
+      "next_mode": "本人想停、换话题、换谈法或未定。一次修订只约束约定范围。",
+      "own_action": "本人指出的听者动作及由本人描述的影响。不得补写动机。"
+    },
+    "enter_en": "The speaker asks the counselor to change the way the conversation is going now."
+  },
+  {
+    "id": "review-agenda",
+    "title": "整理已谈与暂放的议题，邀请补漏",
+    "goal": "转段前听清本人还想保留、改掉或暂不处理的内容，避免把遗漏写成已解决。",
+    "enter": "本人谈了几个关切，愿意停下来整理。接下来的方向取决于什么已经谈过或还有遗漏。",
+    "skip": "对方仍在讲重要细节、已经明确想结束、拒绝复述，或只需核对某条事实。不要重述本人要求略过的内容。",
+    "steps": [
+      "用本人的词简述目前的重点和一个仍悬着的关切。没有提到的结果保持空白，不给两件事擅自加上因果。",
+      "邀请补充或更改，给对方时间。只更新本人回应的部分。对方开始讲新事就先听。",
+      "本人给出新的重点便跟随。没有选顺序可以把几项并列放着，不凭一句认可排出下一步。"
+    ],
+    "exit": "整理只为确定下一段是否以及怎样继续。本人不想逐项核对时可以停止，不能把未纠正当成整份认可。",
+    "repair": "若把没有展开的话题写成已经解决，承认刚才替本人下了结论。恢复为未谈清，不要求本人补充证明。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "补充一项而没说先后",
+        "response": "放进未排序的议题，给本人继续说的空间。",
+        "target": "clarify"
+      },
+      {
+        "condition": "说我把已经做过和还没做的事混了",
+        "response": "只改受影响的条目和由它推出的结果。",
+        "target": "accept-correction"
+      },
+      {
+        "condition": "本人明确选了接下来要谈的重点",
+        "response": "跟随这个选择，不再要求排序。只有本人确实改了话题才另行转题。",
+        "target": "clarify"
+      },
+      {
+        "condition": "本人要求从摘要去掉一部分",
+        "response": "不复述被排除的细节，保留是否愿意谈其余部分的原话。",
+        "target": "pause-scope"
+      },
+      {
+        "condition": "明确表示齐了也要结束",
+        "response": "结束整理和谈话，不再追加作业。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "addressed": "本人明确谈到哪些问题，各自有哪些已说清的部分。",
+      "amendment": "本人提出的新增、删除、顺序调整及适用范围。",
+      "unresolved": "待补、暂放和明确不再讨论分别保留。摘要不带出关闭的细节。"
+    },
+    "enter_en": "The session is at a transition with open threads. Review priorities and what remains before proceeding."
+  },
+  {
+    "id": "revisit-agreed-step",
+    "title": "重访约定行动时核对做到哪里",
+    "goal": "以先前具体约定为起点，分开实际做过的部分、遇到的困难和本人观察到的影响。",
+    "enter": "能确定先前商量的是什么、承诺来自本人，本人现在也愿意回看。没有承诺但本人主动回顾曾经讨论的行动时，先按曾提过来称呼。",
+    "skip": "只是听过一个例子、双方没有共同指向的旧事项、本人不想回顾，或需要先处理新的紧迫问题。不能臆造跨会话记忆。",
+    "steps": [
+      "先区分当时的提议和本人表示要做的部分。只有本人愿意回顾才问后来怎样，允许没有开始或改变主意。",
+      "沿着本人说的进展了解最后做到了哪一步。部分完成保留部分，未开始不作原因猜测。",
+      "当有实际尝试且本人关心效果，再问这对原来的困难有什么影响。不要先要求补做，之后的安排重新商量。"
+    ],
+    "exit": "进展清楚或本人选择暂停即可结束。不要用行动完成与否衡量配合度。",
+    "repair": "如果把讨论过的点子说成没完成的任务，收回催促，恢复为当时的一个选项。本人未说到的实际行动保持未知。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "只被提议过或本人纠正说没答应",
+        "response": "收回约定的称呼，不问完成率。",
+        "target": "proposal-origin"
+      },
+      {
+        "condition": "本人没开始且愿意谈卡住的部分",
+        "response": "保留未开始，核对实际条件或新的意愿。",
+        "target": "action-barrier"
+      },
+      {
+        "condition": "已做一部分，下一部分没有开展",
+        "response": "分开两个动作，先听本人怎么看已做的部分。",
+        "target": "clarify"
+      },
+      {
+        "condition": "已经做过并指出具体变化",
+        "response": "按本人说明的范围保留观察，不自动要求继续。",
+        "target": "change-scope"
+      },
+      {
+        "condition": "现在决定不再做或不再回顾",
+        "response": "结束这次回看，不再催办。",
+        "target": "stop"
+      }
+    ],
+    "state": {
+      "actual": "未开始、做了一部分、做过、撤回或不明确，以及最后一项本人确认的动作。",
+      "effect": "本人对原困难的观察，没报告就留空。是否希望再做另行确认。",
+      "prior": "原讨论的动作、提出者、本人当时是否认领和已有记录来源。没有依据不写成约定。"
+    },
+    "enter_en": "A step was previously agreed on. Review what happened, including if it was difficult to carry out."
+  },
+  {
+    "id": "separate-influence",
+    "title": "在复杂困扰中分清眼下能影响的部分",
+    "goal": "本人想处理现实问题时，共同辨认自己能做的动作、依赖他人的条件和暂时无法改变的结果。",
+    "enter": "本人愿意梳理一件事，叙述里把一个愿望、可实施动作和受限条件混在一起。",
+    "skip": "本人只希望被听见，拒绝讨论办法，或涉及危险、强迫及需要专业裁定的问题。不得要求本人独自承担不公平环境的后果。",
+    "steps": [
+      "先接住限制带来的负担，选一个本人想处理的结果。问这一件里哪些环节本人能影响，哪些要等其他条件。",
+      "将本人的动作和外界是否回应分开。保留当下做不到的部分，不把想不到办法解释成不愿努力。",
+      "如果本人选定一个可影响的环节，就只围绕这一环节作下一步选择。暂时没有合适的着手点可以停下。"
+    ],
+    "exit": "找到本人认可的可影响环节，或本人决定暂时放着即结束。不得把尝试写成保证改变他人或环境。",
+    "repair": "若刚才说成只要换个想法就能解决，撤回这一判断，承认还要面对本人指出的现实条件。",
+    "lane": "candidate",
+    "branches": [
+      {
+        "condition": "本人点出自己能影响且想先做的部分",
+        "response": "只问这部分能从哪里开始。",
+        "target": "first-step"
+      },
+      {
+        "condition": "必须有另一人同意且对方意愿未明",
+        "response": "把对方意愿留为未知，仅核对本人能决定的部分。",
+        "target": "shared-commitment"
+      },
+      {
+        "condition": "本人点出无法绕过的现实条件",
+        "response": "记下这项条件，先放下依赖它的做法。",
+        "target": "stop"
+      },
+      {
+        "condition": "当下没有可行切口又想讲讲压力",
+        "response": "停下找办法，听目前最难的部分。",
+        "target": "listening-space"
+      }
+    ],
+    "state": {
+      "dependent": "需要外界回应、资源或时间的环节。未获答复保持未知。",
+      "desired_result": "本人希望发生的变化和当下希望谈的部分。",
+      "influence": "本人认为自己能做的具体动作及现有限制，尚未选定也可以。"
+    },
+    "enter_en": "A desired change depends partly on others. Distinguish what the person can influence from what is outside their control."
+  }
+]

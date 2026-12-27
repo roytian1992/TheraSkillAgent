@@ -1,103 +1,65 @@
 # Install TheraSkillAgent offline
 
-This application ZIP targets another **Ubuntu 22.04 x86_64** server like the
-build machine. Installation requires no internet access, preinstalled Python,
-Conda, Node, or pip packages. It does not require root. The host needs `bash`,
-`tar`, `unzip`, and Ubuntu 22.04's glibc.
+[中文](deployment_offline.zh.md) · [Source and wheel installation](deployment.en.md) · [Resource settings](resource_installation.en.md)
 
-The application ZIP contains the project wheel, built browser assets, a
-relocatable Python 3.12 runtime, its Linux shared libraries (including
-OpenMP/libgomp), and all Python dependency wheels. It excludes knowledge,
-simulation scenarios, model weights, and vLLM servers. For support conversations, transfer the V8 resource from Git separately.
+The `0.6.0rc4.dev4` bundle targets **Ubuntu 22.04 x86_64**. It includes CPython 3.12.7, Linux shared libraries, application and dependency wheels, four built web apps, the bilingual knowledge and index ZIPs, model launchers and guides in both languages. The installer uses its own Python and `pip --no-index`. The host needs Bash, tar, unzip and sha256sum.
 
-## Install the application
+Provide model weights, a separate model environment, credentials and any simulation data you need. Installing the app, verifying resources and opening the workbench all work without a model connection.
+
+## 1. Extract and install in a new directory
+
+Keep the offline ZIP and its `.sha256` file together. The examples use separate directories for the extracted `BUNDLE` and the app installation at `THERASKILL_AGENT_ROOT`. The installer rechecks the internal files.
 
 ```bash
-unzip TheraSkillAgent-app-offline-ubuntu22.04-x86_64-*.zip -d ~/theraskill-app
-cd ~/theraskill-app
+ARCHIVE=TheraSkillAgent-0.6.0rc4.dev4-ubuntu22.04-x86_64.zip
+sha256sum -c "$ARCHIVE.sha256"
+export BUNDLE="$HOME/TheraSkill-offline-dev4"
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+unzip -q "$ARCHIVE" -d "$BUNDLE"
+cd "$BUNDLE"
 sha256sum -c SHA256SUMS
-./install_offline.sh
+bash ./install_offline.sh --target "$THERASKILL_AGENT_ROOT"
 ```
 
-The installer unpacks Python into `~/TheraSkillAgent/.runtime`, runs
-`conda-unpack`, and installs the app and retrieval dependencies from the
-wheelhouse using isolated `pip --no-index`. It ignores user Python packages,
-never accesses the network or changes system Python, and does not install
-knowledge or simulation data.
+## 2. Install the resource pair
+
+Continue in the extracted bundle using the installed CLI. In a new terminal, set the two directory variables again. The final command is for first activation in an empty workspace.
 
 ```bash
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent status --json
-~/TheraSkillAgent/start_offline.sh --host 0.0.0.0 --port 5176
+cd "$BUNDLE"
+CLI="$THERASKILL_AGENT_ROOT/.runtime/bin/theraskill-agent"
+"$CLI" --project "$THERASKILL_AGENT_ROOT" status --json
+"$CLI" --project "$THERASKILL_AGENT_ROOT" knowledge install --archive resources/tsa-supervision-zh-en.zip
+"$CLI" --project "$THERASKILL_AGENT_ROOT" knowledge install --archive resources/tsa-supervision-bge-m3.zip
+"$CLI" --project "$THERASKILL_AGENT_ROOT" index verify --index tsa-supervision-bge-m3
+"$CLI" --project "$THERASKILL_AGENT_ROOT" knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
 ```
 
-Open `http://SERVER:5176/`. The start script is copied into the installed
-project, so the extracted bundle directory is not needed after installation.
-Use Ctrl-C to stop the foreground process. `/health` should report
-`status: ok`; that alone does not verify models or resources. Restrict access
-to port 5176 to a trusted network.
+The expected index ID is `idx_77cd0068762c4be64bc5ee22`. You can also import both ZIPs in the knowledge workspace, verify the index and select it there. Importing preserves the current selection. Use the [comparison and review workflow](knowledge_and_indexes.en.md) to replace an active index.
 
-## Connect the existing vLLM services in the workbench
+## 3. Connect BGE-M3 and the chat model
 
-On first launch, open **Models & connections**. Enter the LLM and embedding
-model IDs, base URLs and API keys independently, plus the embedding endpoint.
-Use **Test current values** and save after both checks report `ok`, or use
-**Test then save**. The workbench can start before models are configured;
-generation and semantic indexing require the relevant services. Existing
-vLLM processes are managed separately.
-
-For command-line configuration, edit the installed local file instead:
+If a matching BGE-M3 service is unavailable, activate the model environment in another terminal. Run the following command with a complete local weight directory. Keep the process running. Match the revision and endpoint to the [prebuilt index](resource_installation.en.md).
 
 ```bash
-cp ~/TheraSkillAgent/configs/theraskill/providers.local.example.yaml \
-   ~/TheraSkillAgent/configs/theraskill/providers.local.yaml
-chmod 600 ~/TheraSkillAgent/configs/theraskill/providers.local.yaml
-vi ~/TheraSkillAgent/configs/theraskill/providers.local.yaml
+cd "$HOME/TheraSkill-offline-dev4"
+python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
 ```
 
-Use the actual model IDs and OpenAI-compatible endpoints. LLM and embedding
-may run on different services:
-
-```yaml
-active:
-  llm: local_llm
-  embedding: local_embedding
-llm:
-  model: your-llm-model
-  base_url: http://127.0.0.1:8000/v1
-  api_key: ""
-embedding:
-  model: bge-m3
-  base_url: http://127.0.0.1:8081/v1
-  endpoint: http://127.0.0.1:8081/v1/embeddings
-  api_key: ""
-```
+Return to the app terminal from step 2. The following check calls the local embedding service and should retrieve `T33`.
 
 ```bash
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent provider check --kind llm --live
-~/TheraSkillAgent/.runtime/bin/theraskill-agent --project ~/TheraSkillAgent provider check --kind embedding --live
+"$CLI" --project "$THERASKILL_AGENT_ROOT" provider check --kind embedding --live
+"$CLI" --project "$THERASKILL_AGENT_ROOT" index search --runtime --index tsa-supervision-bge-m3 \
+  --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
 ```
 
-If vLLM requires authentication, the `api_key` values must match the
-credentials used by those running services. Keys in project templates are
-placeholders. Both checks must report `ok` to confirm the model connections.
-The workbench uses one web/API port; vLLM keeps its own ports.
-
-The illustrated guides are installed at
-`~/TheraSkillAgent/docs/user_guide.en.md` and `user_guide.zh.md`, with their
-images under the same `docs/images/user-guide/` tree.
-
-## Support conversations and additional resources
-
-Copy the repository's `resources/` directory to `~/TheraSkillAgent/resources/`. Stop the foreground app and run the following for a first installation.
+## 4. Start and maintain the installation
 
 ```bash
-cd ~/TheraSkillAgent
-(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
-mkdir -p data/theraskill
-tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
-export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
-.runtime/bin/python -c 'from domains.theraskill.support_v8 import Library, resource_dir; print(Library(resource_dir()).identity)'
-./start_offline.sh
+"$THERASKILL_AGENT_ROOT/start_offline.sh" --host 127.0.0.1 --port 5176
 ```
 
-Expect `v8-b9931b6e1360388e`. To use your own files in the workbench, build and activate a general knowledge index. You can author a case directly in the simulation console. See [resource setup](resource_installation.en.md) and [simulated patients](simulated_patients.en.md).
+Open the [workbench](http://127.0.0.1:5176/). Use SSH port forwarding for a remote host. For chat tasks, enter the model ID, base URL and any required credentials for your internal service in **Models & connections**. Settings are saved in `configs/theraskill/providers.local.yaml` under the installation directory. See the [deployment guide](deployment.en.md) for application health and resource checks.
+
+For later sessions, run `./start_offline.sh` from the installation directory and keep the necessary model services available. Press Ctrl+C to stop the app. Back up configuration, data, state, local skills, original ZIPs and checksums. Install updates in a new directory for validation before switching. Keep `scripts/TheraSkill/` and `resources/` from the extracted bundle for future model launches and resource installs.

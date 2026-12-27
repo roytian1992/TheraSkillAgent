@@ -1,0 +1,73 @@
+{
+  "audit": {
+    "development": {
+      "total": 186,
+      "positive": 150,
+      "contrast": 116,
+      "negative": 36
+    },
+    "challenge": {
+      "total": 638,
+      "positive": 574,
+      "contrast": 554,
+      "negative": 64
+    }
+  },
+  "fingerprint": {
+    "schema": "retrieval-benchmark-v1",
+    "index_id": "idx_77cd0068762c4be64bc5ee22",
+    "knowledge_sha256": "cabd811d860e1d3fa15b16a482b8de3cb52ac5d9b3f19cee1c5f7eaba8b62cb6",
+    "embedding": {
+      "provider": "openai-compatible",
+      "name": "bge-m3",
+      "revision": "cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38",
+      "dimensions": null,
+      "endpoint": "http://127.0.0.1:18193/v1/embeddings",
+      "normalization": "l2",
+      "metric": "inner_product",
+      "fingerprint": "703e7d96522ad3b3950069c5762156d62a7b0f382ff40158fa62f176b3941399",
+      "dimension": 1024
+    },
+    "ranking": {
+      "version": "supervision-ranking-v1",
+      "lexical": 0.17,
+      "tag": 0.045,
+      "tag_cap": 0.09,
+      "body_share": 0.2,
+      "scenario_share": 0.2,
+      "exact_cap": 0.2,
+      "exact_label": 0.45,
+      "step": 0.055,
+      "dense_floor": 0.54,
+      "weak_floor": 0.46,
+      "lexical_floor": 0.135
+    },
+    "rerank": {
+      "depth": 10,
+      "weight": 0.02,
+      "weights_sha256": "d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286"
+    },
+    "files": {
+      "theraskill_agent/indexing/supervision/__init__.py": "acedee0e16856768e5870e5ff0ebfd81638629d04cf36d6e9e6436bc0d18705a",
+      "theraskill_agent/indexing/supervision/build.py": "5068dc56a7d5fa7ed637d8d2aaae9bb7cebcc6b2313a21cdb0261a5c71cb2bba",
+      "theraskill_agent/indexing/supervision/rerank.py": "b7ffd8edc8dfe7762c02c5579a4728b511f6b6b3843fdf2bebc85552898cea17",
+      "theraskill_agent/indexing/supervision/scope.py": "634612c7a00983757bf1a750a92ad0e758551764669cf9a72e12260438250f79",
+      "theraskill_agent/indexing/supervision/search.py": "a8df0a89de03849eca049d422da3af8c44dffdb50a6b8496214883ae0f6be52a",
+      "theraskill_agent/indexing/supervision/terms.py": "bb1a1ee5830e1fbd44d3d390ce2b7564aa31a9183c4dd208521590918270b172",
+      "benchmarks/retrieval/__init__.py": "d3251a3f2c5df222a7422d422677fd19b9738436dffce35820ab8fb606cbd33c",
+      "benchmarks/retrieval/integrity.py": "e6ccf153e2f27bc81e2be12f421aa542bc3567a18110a72116b62fc4c3869e38",
+      "benchmarks/retrieval/pairs.py": "c072ba10971277c8e369ee88f20b95fda2bb090c4882eba79ddca783f9050df0",
+      "benchmarks/retrieval/run.py": "298d5c641415834e1453b6539119365f1b0aed48f5d76d6e3820396338148fcd",
+      "benchmarks/retrieval/challenge.psv": "25b93084688507276cf186e93161c86365d0c3f116ead0e90ad7d9070963e057",
+      "benchmarks/retrieval/challenge_negatives.psv": "e7c816965f16d1bea807adcff462ff1d539b9fb33e3742641b12cb758359e22c",
+      "benchmarks/retrieval/development.psv": "183871dd58ec6ea555b69f4159b84efd858cf2b751fbd572e0c5279a7260e53d",
+      "benchmarks/retrieval/development_negatives.psv": "fd584655c56bf228d74baf62aa4c5b71170e8638c461467a5a9edce366988924",
+      "theraskill_agent/query_understanding.py": "b357ebc87eb89195021d53579b99c17ff4611c2653c48290b557c2f2d0889dc9",
+      "domains/theraskill/theraskill_support/safety.py": "67ed3942b120a24349163c532b81176fc7a61874302dd1b5638837e7bdc46ea3",
+      "domains/theraskill/support_v8.py": "5e40082bda85f4a6a2fbf291638a5f1372eb0f809a50dd9f50489e65b1d7c4bb",
+      "scripts/TheraSkill/serve_local_bge.py": "b79234e6523a42f98761d51a3567201b6cd5034db8687483a2e0cf7e6ed0661a",
+      "scripts/TheraSkill/serve_m3_reranker.py": "8cebcb55de0e828a3ef3dfa5175c657d5c05ed1b68d3b43c54c41a6ba3d5e869"
+    },
+    "sha256": "f6ac42210967fe6ba450d935f8bd7b6e9db08796674ec2a13ba2b16ce4897667"
+  }
+}

@@ -1,34 +1,9 @@
-import os
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from domains.theraskill.theraskill_support.engine import LLMSupportEngine
-
-
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
-def test_installed_support_v8(tmp_path):
-    e = LLMSupportEngine.__new__(LLMSupportEngine)
-    e.work_root, e.top_k, e.retriever = tmp_path, 5, None
-    r = SimpleNamespace(primary_skill='emotional-support', risk_level='none_observed',
-                        requires_immediate_safety_attention=False)
-    for query, expected in [('不想说细节，只想有人陪我', 'company-without-disclosure'),
-                            ('我想把复习任务拆成第一步', 'first-step')]:
-        r.retrieval_query = query
-        bundle, path, _ = e._retrieve('s', 'job', r)
-        assert path.is_file() and bundle['candidate_card']['id'] == expected
-        assert bundle['candidate_card']['current_move']
-        assert bundle['candidate_card']['step_link_count'] >= bundle['candidate_card']['returned_step_link_count']
-        assert len({x['dedup_family'] for x in e._retrieved_context(bundle)}) == 5
-        assert e._public_evidence_summary(bundle)[0]['source_index_id'] == e.retriever.identity
-    assert len(e.retriever.cards) == 62
-    assert len(e.retriever.docs) == 3199
-    r.retrieval_query = '我不想继续谈了'
-    assert e._retrieve('s','stop',r)[0]['items'] == []
-    r.risk_level = 'ambiguous'
-    r.retrieval_query = '生活压力'
-    assert e._retrieve('s','risk',r)[0]['retrieval_mode'] == 'v8_safety_bypass'
 
 
 def test_turn_preferences():
@@ -63,21 +38,6 @@ def test_explicit_user_boundary_skips_ordinary_retrieval(tmp_path):
     assert bundle["retrieval_mode"] == "skipped_boundary"
     assert bundle["skip_reason"] == "user_boundary_listen"
     assert bundle["items"] == []
-
-
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
-def test_grounded_steps():
-    from domains.theraskill.support_v8 import Library, resource_dir
-    lib = Library(resource_dir())
-    a = lib.search('我想把复习任务拆成第一步', 5)
-    b = lib.search('下一步', 5, previous=a['skill_state'])
-    assert b['skill_state']['move']=='plan'
-    c = lib.search('我不想试这个练习', 5, previous=b['skill_state'])
-    assert c['skill_state']['mode']=='decline'
-    d = lib.search('嗯', 5, previous=c['skill_state'])
-    assert d['skill_state']['mode']=='listen'
-    assert not any(set(lib.docs[lib.positions[i['release_unit_id']]]['move']) & {'plan','suggestion','coping'} for i in d['items'])
-    assert lib.search('只想听你给建议',5,previous=d['skill_state'])['skill_state']['card']!='listening-space'
 
 
 def test_policy_handles_natural_boundary_paraphrases_and_stateful_continuation():
@@ -159,24 +119,6 @@ def test_research_conditions_reach_the_actual_response_payload(monkeypatch, tmp_
     assert all(seen[condition]["latest_user_message"] == "用户当前输入" for condition in conditions)
 
 
-@pytest.mark.skipif(not os.getenv('THERASKILL_V8_DIR'), reason='configured V8 resource and local BGE-M3 service required')
-def test_v8_retriever_keeps_the_five_registered_resource_conditions_separate():
-    from domains.theraskill.support_v8 import Library, resource_dir
-    lib = Library(resource_dir())
-    query = "我想先和室友聊聊，复习安排暂时放一放。"
-    previous = {'mode': 'fresh', 'card': 'first-step', 'step': 0, 'resource': lib.identity}
-    examples = lib.search(query, 5, utterance=query, previous=previous, condition='examples_only')
-    skill = lib.search(query, 5, utterance=query, previous=previous, condition='skill_only')
-    independent = lib.search(query, 5, utterance=query, previous=previous, condition='independent')
-    joint = lib.search(query, 5, utterance=query, previous=previous, condition='joint')
-    assert examples['candidate_card'] is None and examples['skill_state']['card'] is None
-    assert examples['items'] and not skill['items']
-    assert skill['candidate_card'] is not None
-    assert independent['candidate_card'] is not None and independent['items']
-    assert joint['candidate_card'] is not None and joint['items']
-    assert independent['study_condition'] == 'independent' and joint['study_condition'] == 'joint'
-
-
 def test_authored_boundary_set_handles_quoted_questioned_and_reversed_yes():
     from domains.theraskill.skill_grounding import policy
 
@@ -202,13 +144,84 @@ def test_authored_boundary_set_handles_quoted_questioned_and_reversed_yes():
         assert actual is expected, (text, actual, expected)
 
 
-def test_support_configuration_follows_v8_manifest_not_an_unrelated_index(tmp_path, monkeypatch):
-    from domains.theraskill.services.support_api.app import SupportAPISettings
-    from domains.theraskill.support_v8 import release_identity
+@pytest.fixture
+def installed_library(tmp_path, monkeypatch):
+    """Exercise the real packaged index, using its own stored keys as queries."""
+    from theraskill_agent import resources
+    from domains.theraskill.supervision_support import SupervisionLibrary
+    from scripts.release_source import SUPERVISION_PACKAGES
 
+    monkeypatch.setenv('THERASKILL_AGENT_ROOT', str(tmp_path))
+    monkeypatch.delenv('THERASKILL_SUPERVISION_RERANK_PORT', raising=False)
+    monkeypatch.delenv('THERASKILL_SUPERVISION_CONTEXT', raising=False)
+    for rel, checksum in SUPERVISION_PACKAGES.items():
+        resources.install_package(Path(__file__).parents[1] / rel, expected_sha256=checksum)
+    resources.activate_index('tsa-supervision-bge-m3', knowledge='tsa-supervision-zh-en')
+    lib = SupervisionLibrary(resources.active_index())
+    corpus = lib.corpus
+    texts = [s['search_en'] for _, s in corpus.units]
+
+    def stored(inputs, config=None):
+        return [corpus.matrix[len(corpus.units) + texts.index(q)] for q in inputs]
+
+    monkeypatch.setattr(corpus, 'encode', stored)
+    return lib
+
+
+def test_selected_index_drives_support(installed_library, tmp_path):
+    lib = installed_library
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    engine.work_root, engine.top_k, engine.retriever = tmp_path, 5, None
+    query = lib.corpus.units[lib.corpus.lookup['principle_a1']][1]['search_en']
+    route = SimpleNamespace(primary_skill='emotional-support', risk_level='none_observed',
+                            requires_immediate_safety_attention=False, retrieval_query=query)
+    bundle, path, _ = engine._retrieve('s', 'job', route)
+    assert path.is_file()
+    assert bundle['items'][0]['code'] == 'A1'
+    assert bundle['candidate_card']['id'] == 'assent-outcome'
+    assert bundle['candidate_card']['current_move'] == 'check'
+    assert bundle['candidate_card']['returned_step_link_count'] == 1
+    assert engine._public_evidence_summary(bundle)[0]['source_index_id'] == lib.identity
+    assert len(lib.corpus.cards) == 62 and len(lib.corpus.units) == 362
+    assert engine._retrieve('s', 'stop', route, utterance='我不想继续谈了')[0]['items'] == []
+    route.risk_level = 'ambiguous'
+    assert engine._retrieve('s', 'risk', route)[0]['retrieval_mode'] == 'v8_safety_bypass'
+
+
+def test_versioned_steps(installed_library):
+    lib = installed_library
+    query = lib.corpus.units[lib.corpus.lookup['principle_a1']][1]['search_en']
+    state = lib.search(query, 5)['skill_state']
+    assert state['move'] == 'check'
+    next_step = lib.search('下一步', 5, previous=state)
+    assert next_step['skill_state']['move'] == 'clarify'
+    assert not next_step['items']
+    for reply in ('我不想试这个练习', 'Just listen', 'I did not say that'):
+        blocked = lib.search(query, 5, utterance=reply, previous=state)
+        assert not blocked['items'] and not blocked['candidate_card']
+        assert not lib.search('继续', 5, previous=blocked['skill_state'])['candidate_card']
+
+
+def test_indexed_resource_conditions(installed_library):
+    lib = installed_library
+    q = lib.corpus.units[lib.corpus.lookup['principle_a1']][1]['search_en']
+    examples, skill, independent, joint = [lib.search(q, 5, condition=c)
+                                           for c in ('examples_only', 'skill_only', 'independent', 'joint')]
+    assert not examples['candidate_card'] and not examples['skill_state']['card']
+    assert examples['items'] == independent['items'] and not skill['items']
+    assert skill['candidate_card'] == independent['candidate_card']
+    assert not any('skill_links' in r for r in examples['items'])
+    assert joint['candidate_card']['id'] == 'assent-outcome'
+    assert joint['items'][0]['step_link'] and not independent['items'][0]['step_link']
+    assert independent['study_condition'] == 'independent' and joint['study_condition'] == 'joint'
+
+
+def test_support_configuration_ignores_historical_directory(tmp_path, monkeypatch):
+    from domains.theraskill.services.support_api.app import SupportAPISettings
+
+    monkeypatch.setenv("THERASKILL_AGENT_ROOT", str(tmp_path))
     monkeypatch.setenv("THERASKILL_KNOWLEDGE_RELEASE_ID", "unrelated")
     monkeypatch.setenv("THERASKILL_V8_DIR", str(tmp_path))
-    assert SupportAPISettings().knowledge_release_id == "support-v8-unconfigured"
     (tmp_path / "manifest.json").write_text('{"format":"support-v8-joint"}')
-    assert SupportAPISettings().knowledge_release_id == release_identity(tmp_path)
+    assert SupportAPISettings().knowledge_release_id == "supervision-unconfigured"
     assert SupportAPISettings(knowledge_release_id="custom").knowledge_release_id == "custom"

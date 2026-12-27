@@ -3,21 +3,19 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: install_offline.sh [--target DIRECTORY] [--no-retrieval]
+Usage: install_offline.sh [--target DIRECTORY]
 
 Installs the application and bundled Python runtime without network access.
-Knowledge and simulation data are installed separately when needed.
+The paired knowledge and index ZIPs are supplied for separate activation.
 EOF
 }
 
 BUNDLE_DIR="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TARGET="${THERASKILL_OFFLINE_TARGET:-$HOME/TheraSkillAgent}"
-INSTALL_RETRIEVAL=1
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target) TARGET="$2"; shift 2 ;;
-    --no-retrieval) INSTALL_RETRIEVAL=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -41,6 +39,7 @@ if ! command -v tar >/dev/null 2>&1; then
   exit 2
 fi
 
+(cd "$BUNDLE_DIR" && sha256sum --quiet -c SHA256SUMS)
 TARGET="$(realpath -m -- "$TARGET")"
 mkdir -p "$TARGET"
 RUNTIME="$TARGET/.runtime"
@@ -69,11 +68,7 @@ if [[ -z "$PROJECT_WHEEL" ]]; then
 fi
 
 PIP_ARGS=("$RUNTIME_PY" -m pip --isolated install --no-index --no-cache-dir --disable-pip-version-check --find-links "$WHEELHOUSE")
-if [[ "$INSTALL_RETRIEVAL" == 1 ]]; then
-  "${PIP_ARGS[@]}" "${PROJECT_WHEEL}[retrieval]"
-else
-  "${PIP_ARGS[@]}" "$PROJECT_WHEEL"
-fi
+"${PIP_ARGS[@]}" "$PROJECT_WHEEL"
 "$RUNTIME_PY" -m pip --isolated check
 
 "$RUNTIME_BIN/theraskill-agent" --project "$TARGET" project init "$TARGET" >/dev/null
@@ -89,12 +84,12 @@ cat <<EOF
 
 Offline installation completed.
 Project: $TARGET
-Start: "$TARGET/start_offline.sh" --host 0.0.0.0 --port 5176
+Start: "$TARGET/start_offline.sh" --host 127.0.0.1 --port 5176
 
-Open http://SERVER:5176/ and use Models & connections to configure and test
+Open http://127.0.0.1:5176/ and use Models & connections to configure and test
 the existing LLM and embedding services. The workbench can start before model
 configuration; model-backed tasks need the relevant connection to pass its test.
-For support chat, transfer the V8 archive and checksum from Git. See
-$TARGET/docs/deployment_offline.en.md or .zh.md for resource setup.
+Install the paired ZIPs in $BUNDLE_DIR/resources/ to enable bilingual retrieval.
+See $TARGET/docs/deployment_offline.en.md or .zh.md for model and resource setup.
 Illustrated guides: $TARGET/docs/user_guide.en.md and user_guide.zh.md.
 EOF

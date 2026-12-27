@@ -15,9 +15,9 @@ from .contracts import (
     SupportSessionRecord,
 )
 from .safety import screen_safety_risk
-from domains.theraskill.skill_grounding import STOP, policy as grounding_policy
+from domains.theraskill.skill_grounding import STOP
 from theraskill_agent.runtime_policy import resolve_runtime_policy
-from domains.theraskill.support_v8 import Library, LIMIT, resource_dir
+from domains.theraskill.support_v8 import LIMIT
 from domains.theraskill.runtime import runtime_root
 
 
@@ -56,11 +56,9 @@ def _explicit_artifact_request(text: str, task_type: str) -> bool:
 
 
 def _runtime_boundary_state(text: str) -> str:
-    """Expose coarse existing boundary cues for audit without rerouting."""
-    if STOP.search(text or ""):
-        return "stop"
-    mode, _key, _step = grounding_policy(text or "", {})
-    return {"listen": "listen", "decline": "decline", "repair": "repair"}.get(mode, "none")
+    """Respect explicit limits before a routing rewrite can dilute them."""
+    from domains.theraskill.supervision_support import boundary
+    return boundary(text or "")
 
 # A support turn should be grounded when it asks for psychological guidance or
 # describes a person's situation.  A small set of high-precision, low-risk
@@ -477,7 +475,7 @@ class LLMSupportEngine:
             user_intent_summary=str(raw.get("user_intent_summary") or latest_text[:240]).strip(),
             runtime_policy=resolve_runtime_policy(
                 safety_level=risk_level,
-                boundary_state=_runtime_boundary_state(latest_text),
+                boundary_state=("none" if task_type in _ARTIFACT_INTENT else _runtime_boundary_state(latest_text)),
                 skill=primary,
                 evidence_available=True,
             ),
@@ -510,29 +508,47 @@ class LLMSupportEngine:
         if (routing.primary_skill == "risk-triage" or routing.risk_level != "none_observed"
                 or routing.requires_immediate_safety_attention or LIMIT.search(utterance) or LIMIT.search(routing.retrieval_query)):
             bundle = {"retrieval_mode": "v8_safety_bypass", "items": []}
-        elif STOP.search(utterance or routing.retrieval_query):
+        elif routing.primary_skill not in {"therapy-response-reviewer", "synthetic-dialogue-builder"} and STOP.search(utterance or routing.retrieval_query):
             return self._skip_retrieval(session_id, job_id, routing, reason="stop_requested")
         elif research_condition == "base":
             bundle = {"retrieval_mode": "support_research_base", "study_condition": "base",
                       "items": [], "warnings": [], "skip_reason": "condition_predeclared_no_external_resources",
                       "skill_state": {"mode": "base", "card": None, "step": 0, "move": None}}
         else:
-            if self.retriever is None:
-                root = resource_dir()
-                if not (root / "manifest.json").is_file():
-                    raise FileNotFoundError("Install support-v8 or set THERASKILL_V8_DIR")
-                self.retriever = Library(root)
+            from domains.theraskill.supervision_support import SupervisionLibrary, selected_supervision
+            selected = selected_supervision()
             condition = {None: "joint", "examples": "examples_only", "skill": "skill_only",
                          "independent": "independent", "joint": "joint"}.get(research_condition)
-            if condition and hasattr(self.retriever, "identity"):
-                bundle = self.retriever.search(routing.retrieval_query, self.top_k, utterance=utterance,
-                                               previous=previous, condition=condition)
-                bundle["study_condition"] = research_condition or "joint"
+            if selected and routing.primary_skill in {"therapy-response-reviewer", "synthetic-dialogue-builder"}:
+                # A quotation from a transcript is not a request to change the
+                # live conversation. Reviews use the same search as LearningJudge.
+                from theraskill_agent.indexing.supervision_lookup import retrieve
+                found = None if condition == "skill_only" else retrieve(
+                    *selected, routing.retrieval_query, skill=routing.primary_skill, limit=self.top_k)
+                evidence = found["matches"] if found else []
+                if condition != "joint":
+                    for item in evidence:
+                        item.pop("skill_links", None)
+                bundle = dict(items=evidence, warnings=found["warnings"] if found else [],
+                              retrieval_mode=found["retrieval_mode"] if found else "supervision_skill_only",
+                              source_index_id=selected[1]["index_id"],
+                              knowledge_sha256=selected[1]["input"]["knowledge_sha256"],
+                              study_condition=research_condition or "joint")
             else:
-                bundle = self.retriever.search(routing.retrieval_query, self.top_k,
-                                               utterance=utterance, previous=previous)
-                if research_condition is not None:
-                    bundle["study_condition"] = research_condition
+                # Resolve per call. Reusing a mutable instance across pinned
+                # evaluation contexts could mix releases or study conditions.
+                retriever = SupervisionLibrary(selected) if selected else self.retriever
+                if retriever is None:
+                    raise FileNotFoundError("Select a managed bilingual supervision index in Knowledge & indexes.")
+                if condition and hasattr(retriever, "identity"):
+                    bundle = retriever.search(routing.retrieval_query, self.top_k, utterance=utterance,
+                                              previous=previous, condition=condition)
+                    bundle["study_condition"] = research_condition or "joint"
+                else:
+                    bundle = retriever.search(routing.retrieval_query, self.top_k,
+                                              utterance=utterance, previous=previous)
+                    if research_condition is not None:
+                        bundle["study_condition"] = research_condition
             if routing.primary_skill not in {"emotional-support", "cognitive-reframing-support", "rebt-belief-work-support"}:
                 bundle.pop("candidate_card", None)
                 bundle.pop("skill_state", None)
@@ -755,9 +771,9 @@ class LLMSupportEngine:
                 "output_language": record.output_language,
                 "skill_guidance": self._skill_context(routing.primary_skill) if include_skill else {},
                 "optional_research_card": bundle.get("candidate_card") if include_skill else None,
-                "interaction_mode": (bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason"))
+                "interaction_mode": ((bundle.get("skill_state") or {}).get("mode") or bundle.get("skip_reason"))
                                     if include_skill else ("no_skill_condition" if condition else
-                                                           bundle.get("skill_state", {}).get("mode") or bundle.get("skip_reason")),
+                                                           (bundle.get("skill_state") or {}).get("mode") or bundle.get("skip_reason")),
                 "conversation_summary": summary,
                 "recent_messages": recent,
                 "latest_user_message": latest_text,
@@ -922,9 +938,9 @@ class LLMSupportEngine:
             retrieval_summary={
                 "hit_count": len(items),
                 "skill_state": bundle.get("skill_state"),
-                "retrieval_mode": bundle.get("retrieval_mode", "support_v8"),
+                "retrieval_mode": bundle.get("retrieval_mode", "support_supervision"),
                 "research_condition": bundle.get("study_condition") or getattr(self, "research_condition", None) or "joint",
-                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "skipped_boundary", "v8_safety_bypass"},
+                "retrieval_skipped": bundle.get("retrieval_mode") in {"skipped_fast_path", "skipped_by_user", "skipped_boundary", "v8_safety_bypass", "supervision_bypass"},
                 "skip_reason": bundle.get("skip_reason"),
                 "warnings": bundle.get("warnings", []),
                 "planner_status": (bundle.get("planner_trace") or {}).get("planner_status"),

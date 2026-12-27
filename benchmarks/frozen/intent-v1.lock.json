@@ -1,0 +1,21 @@
+{
+  "spec": {
+    "version": "context-margin-1",
+    "minimum": 0.0,
+    "hashes": {
+      "anchor_pairs.json": "2ffeee8c745d3c99658f960c7f5abc53804fff95dce8d3d17752601f6c22a0ab",
+      "cases.psv": "32dcf32d761d2f491f5b8dd99856bdf200a66ea3ed1109174048111c50d38b9e",
+      "run.py": "d67e6d049193fe357f004769d78cc50a82487fac44e498ba86e245a3538b22ea",
+      "supervision_intent.py": "296b2aa302801b879617968d7252a962c400db392d6f436632dcf56d400d53e6"
+    },
+    "index": "f6ac42210967fe6ba450d935f8bd7b6e9db08796674ec2a13ba2b16ce4897667",
+    "n": 160,
+    "concepts": 40,
+    "purpose": "Constructed diagnostic pairs. Development only.",
+    "criteria": {
+      "max_added_empty": 2,
+      "min_fraction_false_returns_removed": 0.5
+    }
+  },
+  "sha256": "0babfb6483eb7eeac7df9401e8c6303bc030797486658d13645a612690187e3b"
+}

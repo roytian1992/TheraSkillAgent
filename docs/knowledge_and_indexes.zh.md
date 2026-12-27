@@ -1,6 +1,31 @@
 # 知识、索引与独立资源包
 
-本页介绍工作台通用知识的检索和版本管理。普通支持对话使用[独立的 V8 示例与 Skill 卡](resource_installation.zh.md)。构建、编辑或启用通用索引不会更换支持对话资源。
+## 双语督导检索
+
+按[安装说明](resource_installation.zh.md)启用匹配的知识源和混合索引。工作台、教学反馈和支持对话读取选定版本。知识源含 362 条中文候选原则，配有英文检索描述。每条有中英文标签和可追溯的场景入口。62 个候选 Skill 共 166 步，其中 60 个 Skill 的 82 个步骤有明确知识关联。
+
+- 在主输入框用中文或英文描述问题。系统综合正文、英文描述、场景、BM25 和标签信号。相同原则的多个入口合并返回。
+- 已知主题时，在标签框输入 `同伴压力`、`peer pressure` 或 `pressure to fit in`。别名显示为受控标签。还可叠加主题和 Skill，或点结果中的标签重新检索。
+- 展开命中依据可看见召回入口、分项贡献和关联步骤。场景和标签只用于定位。引用只包含原则正文。Skill 关联不代表用户同意进行练习。
+- 通过 `tag`、`tags` 或 `tags_all` 筛选时可用两种语言和已登记别名。`tags_zh` 和 `tags_en` 只接受对应语言的规范名称。一个字段内多个值取并集，`tags_all` 取交集，不同字段始终取交集。指定步骤时使用从 1 开始的 `skill_step`。
+- 仅有知识源时可以构建词法索引用于诊断。完整的支持对话需要 BGE‑M3 混合索引。直接编辑仅开放中文标题和正文。改变含义时，需同时核对英文描述、标签和对应步骤。
+
+```bash
+theraskill-agent index search --runtime --index tsa-supervision-bge-m3 --query "我愿意试试，但还不确定会不会有用" --filters '{"tags_all":["willingness","试行"],"skill_step":"assent-outcome.1"}'
+```
+
+### 可选的本地重排和严格模式
+
+源码提供独立的 CPU 重排服务，需已安装 torch、transformers 和本地单分数 M3 权重。服务只接收查询与候选原则组成的文本对。生成式模型调用数为零。
+
+该版本核对 `model.safetensors` 的 SHA-256，预期值为 `d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286`。本地服务还需要 FastAPI 和 Uvicorn。
+
+```bash
+python scripts/TheraSkill/serve_m3_reranker.py --model-dir /path/to/bge-m3-reranker --port 18194
+```
+
+在启动应用的终端设置 `THERASKILL_SUPERVISION_RERANK_PORT=18194` 并导出，可重排前十项。取消该变量即使用快速模式。精确查找规范标签、场景或标题时跳过重排。`THERASKILL_SUPERVISION_CONTEXT=1` 启用可选情境判断，可能拦截含相同词的无关任务，也可能漏掉真实问题。默认关闭。两个开关与索引版本应一起记录。
+
 
 ## 输入
 

@@ -1,0 +1,288 @@
+# expected code|also relevant|contrast|Mandarin supervision query|English supervision query
+A5|-|C30|他说我就是有预感，带教时怎样接住这种笃定又别替他把猜测坐实？|My hunch has never let me down, he insists. How can I respect his intuition while leaving room for doubt?
+A10|T3|B8|爱哭和容易发火都是最近才有，但记录里没交代是先常哭还是先易怒。|Crying spells and irritability are both new. Which change came first, and did the two overlap?
+A11|N1|J16|笔记里写她不合群，这到底是她困扰自己，还是姐姐给她的评价？|Whose concern is the phrase socially withdrawn in these notes, hers or her sister's?
+A12|D3|L4|她很想恢复跟老同学来往，打开通讯录又关上了。我想找从打算到实行之间那道坎。|The intention is there. Each time he opens the application form he backs out. Where does following through get hard?
+A13|-|K2|他想象调到这个组会更自在。如何在同一个组会上对照原先的设想和那天的体验？|He imagined being included in team meetings. What did he picture and how did Monday's meeting actually feel?
+A15|I8|D17|两口子每天都有说有笑，能据此认为他们讨论过那笔债吗？|They chat every evening, but have they ever actually talked about the debt?
+A16|T7|D15|还不知道对方在担心这门疗法的哪一面，学员就开始讲流派的历史。|My intern gave a lecture on a therapy approach before asking what she wanted to know about whether it suited her.
+A17|-|J16|一谈矛盾就说因为她是婆婆。我想把这个称呼背后到底做了什么问出来。|He keeps saying that's how stepfathers are. What did this particular stepfather actually do?
+A19|-|-|她对那次拒绝分析得很透，可谁也没停下来听她被拒绝的一刻是什么滋味。|He can explain why he was turned down in detail. I want to return to how it felt to hear the answer.
+A20|N11|I3|他承诺帮妹妹把工作落实，其实他能做的是介绍，录不录用谁说了算？|He promises to get his sister hired. He can make an introduction but someone else decides. Where does his part end?
+A22|Q10|C10|他说自己低落到了谷底。怎样从这句形容转到最近每天还做得了哪些事？|She's at rock bottom emotionally. I want to know what a typical day looks like for her now.
+A24|D5|C10|担心一旦出了错就会被孤立、再被开除。这一串最怕哪件还没发生的事？|One mistake will mean losing friends and then losing the job, he predicts. Which feared future event is central?
+A25|-|A17|她说城乡长大的人肯定合不来，怎么回到两个人平常真实的相处？|My client assumes different social backgrounds guarantee incompatibility. What does their time together actually show?
+A27|-|-|他说先离远点比较好，没听清是他需要独处还是对方要他少联系。|When he says they need space, which one of them asked for distance?
+B2|-|D9|噩梦醒了以后白天还很难受，我们要先问他想讲梦里的事还是之后的困扰。|After a terrifying dream she is shaken all day. Does she want to talk about the nightmare or the aftermath?
+B4|T14|D9|面对孩子摆好的沙盘，如何让他自己挑一个最想介绍的地方？|The child has finished arranging the sand tray. How do I let him choose what to tell me about it?
+B6|J16|N1|来谈的只有父亲，他断定儿子就是想报复。记录里怎样给没到场的孩子留余地？|Only mum is here, yet she tells us exactly what her daughter thinks. How do we leave the daughter's perspective open?
+B7|C24|P5|运动、写日记和找朋友都被一句没用带过，实际每样带来过什么？|He lumps journaling, walking and calling friends into one big failure. I'd like to unpack their separate effects.
+B8|K6|F2|实习生听到最近好多了就写成一直很稳定。我还需弄清改善了几成、从哪天开始。|A few better days became sustained recovery in the notes. How much better and since when?
+C2|-|O2|他刚说一个人撑得好无助，学员就回很多人都这样。怎么听回这份难受？|The reply was everyone goes through that. She had just described feeling utterly helpless. What was missed?
+C5|-|P11|还没试过独自主持一次组会，就笼统地说我能力差，怎么问对这一项有几分把握？|He says he's incompetent. Let's check how confident he feels about chairing just one meeting.
+C10|T6|A22|来访者怕以后跟不上工作，记录却已经写成工作能力受损。|She worries the problem might interfere with work someday. Has it interfered with anything yet?
+C12|C26|T3|不清楚最近为何烦躁，倒是周二轻一点周三重一点，怎么利用这种起伏？|There is no obvious explanation for the distress, but Tuesday was easier than Wednesday. How might we compare them?
+C16|D11|C5|他被房租和加班压得喘不过气，学生只谈他怎么看压力，漏了现实里缺钱缺时间。|The trainee focused on stress management when the rent was overdue and there was no time off. What resources were missing?
+C19|K2|K1|做到九十九分还觉得自己表现差，怎样听清他给完美定的门槛？|Only a flawless performance counts for her. How can I find out what she considers acceptable?
+C20|-|T24|第一次见面，学员还没弄清对方为什么来就逐项追问住址、单位和家系。|During intake the trainee collects a home address and detailed work history without a reason for needing them.
+C21|K18|D4|上课愣了一会儿神，后半节全用来想我怎么又不专心，这两段要分开听。|Her mind drifted during class, then she spent the rest of class worrying about losing focus. Where is the second problem?
+C22|-|J13|报名参加比赛让我兴奋，可又得牺牲休息。怎样把同一个决定的吸引和代价都听到？|Signing up sounds exciting and would cost me my weekends. I want someone to hear why I hesitate.
+C23|T22|T14|他把难受形容成心里下了场雪，怎样让这句话的含义由他说？|She describes the feeling as living behind glass. I'd like to ask what that image means to her.
+C24|B7|F6|我没有先听他平时怎么熬过来，就急着塞给他一套调节技巧。|Before I teach another way of coping, what does he already do to get through a hard day?
+C25|-|P4|她觉得一发言肯定会被笑。怎么查清哪些话是大家真的说过的，哪些是事先想象的？|She expects people to laugh if she speaks. What reactions has she actually received so far?
+C26|C12|C21|他说见到穿制服的人就紧张，可和熟悉的保安聊天又没事。怎么查清触发的范围？|Uniforms supposedly always set off the fear. What about the occasions when a uniform was present and it didn't happen?
+C28|Q15|K9|他喜欢摄影，可一周能腾出几个小时、器材从哪里来都没考虑。|She wants to take up pottery. Do her schedule, budget and access to a studio allow for it?
+C29|-|T27|来访说气炸了，实习生就写他冲人发火。有没有骂人或动手从哪知道？|The note turns feeling furious into yelling at someone. Did he describe any outward behavior at all?
+C30|Q16|A10|学生推测她现在害怕被拒跟小时候搬家有关，如何把这种联系交还她核对？|My trainee attributes today's fears to moving around in childhood. How can the client check that interpretation?
+D1|N21|D15|他迟迟没去找咨询师，怎样先了解对专业求助本身有哪些顾虑？|He keeps putting off seeking counseling. What worries him about taking that step?
+D2|S4|N11|她说不敢跟主管讲不。实习生让她大方拒绝，却没考虑对方掌握她的考核。|Her manager controls her performance review. What does that mean for her ability to turn down a request?
+D3|A12|K18|打算做报告，打开文件就转去看新闻。究竟从哪一步开始逃开任务？|He sets out to write, opens a document, then switches to news feeds. Where exactly does he drop the task?
+D4|C21|L8|来回琢磨一件烦心事，越想越乱。学员把这叫积极解决问题，怎么核对？|He goes round and round the same worry every night. Is that helping him solve anything?
+D5|A24|L1|妈妈还没离开，孩子说怕再也见不到她。学员把害怕失去写成已经丧失。|The separation hasn't happened. She is frightened of losing him and the trainee describes an actual loss.
+D6|-|J5|考试没考好，说爸妈打工供自己念书太不值得。这里除了分数还有什么感受？|He says his parents worked two jobs to pay for school and his grades let them down. Hear the guilt.
+D7|-|T32|孩子很怕爸爸回来，又天天盼他陪自己玩，这两句话都得留下。|She's scared of her dad and also longs to curl up beside him. Can we make room for both?
+D8|J9|-|替朋友来打听怎么帮她，咨询助理却要看两人的私聊记录。她同意了吗？|Someone seeks advice on behalf of a friend. Should we be collecting the friend's private messages without permission?
+D9|T14|B2|在想象练习里她选择躲进一个洞，带领者立刻说她在现实中缺少安全感。|During guided imagery he chooses a cave. The trainee infers his real home must be unsafe.
+D11|C16|K18|宿舍半夜一直开灯，学员只劝适应。是不是也得了解环境里哪些条件能商量？|The room stays brightly lit all night. Before telling him to adapt, what could be negotiated in his surroundings?
+D12|P1|E3|她想主动找老师谈，怕第一句话就招人嫌。怎样问开这个头难在什么地方？|He wants to approach his tutor but expects to be judged as soon as he opens his mouth.
+D13|-|K20|刚认识就约对方喝咖啡，怎样邀请才能让人家自在地说不？|They have only just met. How can he invite her for coffee and make it easy for her to turn him down?
+D15|S18|D1|见了一面觉得咨询师人挺好，能代表意见不同时也合作得来吗？|A new therapist seems likable. How can I tell if we can work together when we disagree?
+D16|-|L7|一个上夜班一个上白班，总在错过回复。两个人都方便的时间和联系方式还没问过。|Alternating shifts mean they always miss one another. Which channel and time window could actually work for both?
+D17|P1|A15|异地久了聊天只剩早安晚安，怎样让每天的问候多一点彼此都能接下去的内容？|Long-distance texts are down to good morning and good night. How can each share something the other can pick up?
+E2|Q1|J7|他说自己没讲清楚，因为对方到最后也没被他说服，这两件事能画等号吗？|She thinks she must have explained it badly because he didn't change his mind. Is agreement the test of clarity?
+E3|M16|P18|写封信给同事只是理理思路，她担心做了这个练习就必须把信交出去。|He likes the idea of putting his thoughts in a letter. Can he keep the draft to himself?
+E4|K3|K5|学生只会说你很棒，来访者追问我到底做得好在哪里？|Instead of vague praise, what effort in the story could the trainee actually point to?
+E5|-|D12|学生想跟老师反馈当众点名的方式让自己难堪，怎么提出具体又能商量的修改？|She wants the teacher to correct mistakes privately. How can she frame her classroom complaint as a request?
+E6|H3|T24|很孤单又有些羞于启齿，怎样让他说一部分也可以，剩下的不必交代？|He's lonely and embarrassed to talk. How can I let him open up a little without pressing for the rest?
+E8|K3|K5|她说自己擅长组织活动，能不能挑一次做成功的经历看看哪些做法以后还能用？|She calls organizing a strength. Which things she did for the last event could she use again?
+E9|J12|R19|她发现对某个女生有好感，我不想抢先给这段感情贴身份标签。|She has a crush on another woman. How can we explore what that means to her without assigning an identity?
+E10|J6|D16|两个人都舍不得先发微信，好像谁先发谁就在乎得多，等对方联系到底想确定什么？|Each is waiting for the other to text first as a test of who cares more. What does that first message signify?
+E11|-|A11|一个说对方很冷淡，一个说只是安静。在同一次晚饭上两人各自看到什么？|He called it hostile and she called it quiet. Can we compare accounts of the very same moment at dinner?
+E13|H1|L5|做错事后一直懊悔，怎样把已经回不去的部分和现在还有机会补救的部分列清楚？|He can't stop regretting a mistake. What damage can still be repaired and what can no longer be changed?
+F1|D3|K28|每天排了满页的复习计划，晚上回宿舍根本没空。怎么从日程里最难执行的地方改起？|The study timetable falls apart every evening. Could we design it around the real bottleneck?
+F2|B8|F6|小组快结束了，她在这里学会的哪件事回到家也有条件延续？|The program is ending. What part of the change could survive once she leaves this familiar setting?
+F3|C16|F8|工作、接孩子、做饭和喘口气全挤在傍晚。怎么让人看见这个超载时段？|Work deadlines, school pickup and badly needed rest all collide around four. Where is the overload?
+F4|C19|K2|论文改了十遍还停不下来，计划里能不能写上达到什么程度就收尾？|He keeps polishing a draft forever. Could the plan include a point at which editing is done?
+F5|C21|D3|课堂漏听了两句就忙着补笔记，越补越跟不上。能否先接上老师现在讲的？|Trying to fill in missed notes keeps her from following the lecture now. How can she rejoin it before catching up?
+F6|L8|F2|考试临时改了形式，学生觉得过去的功夫都白费了，有哪些准备换了条件还适用？|The exam format suddenly changed. How much of the previous preparation can still be used?
+F7|P17|Q7|牵挂朋友就打算偷偷查对方的位置，关心一个人和窥探行踪之间怎么划界？|Worry about a friend has turned into secretly checking their location. Where do concern and intrusion diverge?
+F8|-|F3|白天因迟到挨批，晚上想起来睡得更晚，第二天又起不来，能否把前后两天连起来看？|He is late, frets about it that night, stays up and is late again. Trace this cycle across days.
+F9|K21|L14|大半天都在刷短视频，除了问占了什么时间，是不是还要听它给他带来了什么？|Scrolling takes hours every day. What does it give her as well as displace in her daily schedule?
+F11|N1|B6|孩子是被老师叫来的，家长说了一堆问题。怎么让他自己挑第一件愿意说的事？|The school sent this child here. Can the child choose where to begin despite the adults' referral agenda?
+F12|L13|C29|家里人说他像没感情，他是体验不到情绪了还是只是不再表现出来？|She rarely shows emotion anymore. Has the feeling itself faded or is she keeping it inside?
+G1|-|R18|公司传出要裁员，学员已经在帮他安排失业后的生活。哪些是证实的消息？|There is talk of layoffs. Before planning for unemployment can we check what the employer has actually said?
+G2|L10|-|理想中的房子买到了，自己却闷闷不乐。学员说条件这么好应该开心才对。|Everything she wanted has fallen into place. She feels empty and is told she ought to be happy.
+G3|K19|C29|我不希望自己嫉妒朋友，又想真心祝贺他。有这种情绪时还能按自己的价值做事吗？|I hate feeling jealous and I want to act like a good friend. Can we talk about the action I choose despite the feeling?
+G4|-|L1|离婚的过程可能拖很久，她被将来怎么办淹没了。能否先聊下个月和孩子住哪？|A drawn-out divorce feels impossible to picture. Can we focus on the next few weeks of living and childcare?
+G5|T3|L13|每天弹琴从享受变成了交差，什么时候开始这么累，那会儿要求变了吗？|Playing the piano used to be fun. When did it turn into an obligation and what changed then?
+G6|G12|S7|室友说在自己床上开灯是个人习惯，可灯光照到另外三个人，怎么分私人和共用部分？|Her personal lighting preference affects everyone in the shared room. Which part calls for coordination?
+G7|G8|J15|商量结婚的事，父母要拍板。我想听清哪件要两人一起定，长辈参与到哪儿。|Whose call is a decision about their future as a couple? Both sets of parents expect a vote.
+G8|T29|G7|异地以后留在哪座城市，究竟是两人想要的未来不同，还是签证和工作限制了选择？|Are their plans as a couple different, or are job and visa constraints preventing the future they both want?
+G9|Q11|K3|离职照护老人以后，做饭陪诊都没人当成工作。如何让角色变化后那些付出被说出来？|Since leaving paid work to care for dad, all the appointments, meals and errands she does seem invisible.
+G10|B8|A27|一个月少给家里打电话之后，生活和感受究竟哪里跟以前不一样？|Since cutting back on calls home, what actually shifted in the person's life?
+G11|-|I11|他拿最近比以前少拥抱当成对方变心的证据，怎样核对这个推断？|A drop in physical affection is being taken as certain evidence that the relationship is failing.
+G12|G6|F7|合租的人随便拿我的东西，又和我作息相反，想谈清房间和物品的规矩。|Flatmates borrow my things and keep opposite hours. I want clear boundaries for living together.
+H1|L5|E13|有了今天的消息才觉得当时选错了。那时手里到底有多少信息？|Looking back he calls the decision foolish. What did he actually know when he had to choose?
+H2|-|T31|以前被同学排斥过，所以刚进新班就怕再被孤立。目前已经发生了什么？|A history of being left out colors her fears about the new class. Is exclusion happening again?
+H3|E6|-|准备讲一段难受的往事，怎样在回忆开始前让对方划好今天能谈多深？|We are about to revisit a painful experience. How far is the person willing to go with it today?
+H5|T19|D12|两个人一冷战常常几天不讲话，上回打破僵局是怎么开的口？|They often give each other the silent treatment. What broke the silence on the one occasion they spoke again?
+H6|K17|D2|老板带着火气交代了一堆活，员工听不出哪些要先做。语气和工作优先级怎么拆开？|A visibly annoyed manager gives three assignments. Which order is actually required, apart from the tone of voice?
+H7|-|M12|她觉得什么都要问咨询师，想知道上次见面到今天中间哪些决定是自己做的。|She fears she relies too much on her therapist. What decisions did she make on her own between visits?
+H8|-|T1|小孩认为是自己不乖爸爸才搬走，怎么听出他把大人分开的错揽在身上？|The boy thinks his dad moved out because he was naughty. Who does the child hold responsible for the separation?
+I1|S5|E9|同事向她示好，她在想该怎样回应，可自己想保持怎样的距离还没弄清。|Someone at work has expressed interest. What kind of relationship does she actually want with them?
+I2|J11|I3|他说以后一定会守信。能用哪些持续的小事来观察两人的信任有没有慢慢回来？|A promise alone hasn't restored trust. What consistent behavior would show follow-through over time?
+I3|J11|I2|她觉得自己付出了这么多他就应该回报，可双方谈过这样的对等交换吗？|She expects him to return the favor for all she has done. Was reciprocity ever agreed between them?
+I4|R2|N11|他发消息告诉姐姐以后由她带爸爸复诊，这算两个人商量好照护分工了吗？|He texted his sister that she'll take dad to appointments from now on. Is that a shared care agreement?
+I5|N23|P16|我在帮朋友渡难关，现在需要歇几天，想把哪些事先暂停、哪些还能做跟他讲明白。|I need a few days off from helping a friend through a rough patch. Which kinds of support am I pausing?
+I8|T19|A15|之前为这事谈过两次，一开口就各说各的。这次再谈前得先梳理上回卡在哪儿。|They tried discussing it twice and talked past each other. What got in the way before they try again?
+I11|-|G11|她说和男友相处很满意，学员据此推断她也愿意接受那次肢体接触。|The trainee took being happy with a partner to mean agreement to a particular touch. Was consent actually given?
+I13|M8|R5|咨询师把两项目标一句话概括完就往下走了，能否先请对方检查合在一起还准确吗？|I've combined two aims into one summary. How can the client check that I haven't changed the meaning?
+I14|T11|-|分开之后非要知道他为什么走，拿到这个答案她希望它能帮她做什么？|After the breakup he's desperate to know why. What does he hope an explanation will do for him?
+I15|-|K19|列了一长串对象要满足的条件，哪些是不能让步的生活原则，哪些只是一种偏爱？|She has a long list of qualities in a potential partner. Which are preferences and which are deal breakers?
+J1|J11|P16|之前答应周末接送的事因换班做不了了，怎么谈改变的情况和补救安排？|A shift change makes my promise to provide weekend rides unworkable. How can we renegotiate what I agreed to?
+J2|T5|J17|孩子提出睡前能不能少做一页题，家长说为你吃过多少苦，原先的问题就没下文了。|When the child raises a concern, the parent lists past sacrifices and the issue disappears. Track that diversion.
+J3|T5|-|孩子刚跟父亲说出一件藏了很久的事，受训者就把话题拉回成绩了。|A child took a risk telling her parent something private. The counselor immediately asked about grades.
+J5|-|T29|老师帮我找到第一份工作，我很感激，可难道就不能换个行业？|I owe my mentor a lot for helping me start out. Does gratitude mean I have to stay in this career?
+J6|E10|I3|他觉得朋友只有要帮忙才来找他，平时不求人时他们之间有哪些联系？|She thinks her friend only calls for favors. What happens between them when neither needs help?
+J7|E11|E2|本来是好意提醒，对方却觉得被讽刺，怎么弄清这句话落到听者耳朵里是什么感觉？|A comment meant to help sounded sarcastic. Where did the intended message and the recipient's experience part ways?
+J8|I8|J1|前任希望重新在一起，学生只问还有没有感情，没看导致上次分开的分歧是否有变。|They want to get back together. Has anything changed about the issue that broke them up last time?
+J9|N15|D8|我打算陪朋友去办事，自己觉得能帮上忙，似乎还没问过她是不是希望我去。|I intend to accompany a friend because I think it will help. Does she actually want me to come?
+J10|T19|O8|爸爸抱怨孩子不肯聊，唯独上周聊了半小时，家长当时怎么听才让孩子愿意接着讲？|The child usually clams up, but last Sunday he kept telling Dad more. How was Dad listening that day?
+J11|I3|J1|男朋友只是说现在有一起搬家的打算，记录就变成两个人定好了搬家的事。|She said she was thinking about moving in together. Has a thought turned into a mutual commitment in the notes?
+J12|E9|R4|家里不断强调男生就得有男生的样子，来访正在摸索自己的性别认同。|The family insists on what boys should be like. How do we hear the person's own experience of gender separately?
+J13|N3|C22|说只能辞职或是永远忍气吞声，怎么邀请他想想是不是还有第三条路？|He sees only quitting or being miserable forever. Is there room to imagine another option?
+J14|R14|J9|家人替她办了很多事，她仍然觉得没得到帮助。可以核对提供的和她想要的差在哪里吗？|Everyone is doing things for her and she still feels unsupported. Does what they offer match what she needs?
+J15|G7|R5|她把领证、搬到一起和马上要小孩当成一件事，怎样一项项谈准备情况？|They've bundled marriage, sharing a home and having a baby into a single yes or no. Can we separate those choices?
+J16|B6|N1|母亲说孩子整个人变坏了，怎样请她具体讲亲眼看到过哪些行为变化？|Dad says his son has changed for the worse. What new behavior has he personally observed?
+J17|R15|J2|以前常年不在家，如今想用各种安排弥补孩子。孩子现在需要这些吗？|A parent wants to make up for years away. What would the child welcome at this point?
+J18|-|N18|他怀疑父亲卷进了有问题的投资，怎么把已核实的财务信息和他的担忧分开？|She fears dad is tangled up in a dubious investment. Which facts about the financial risk are verified?
+K1|-|C19|一次模拟考就把自己整个人否定了。我想从那次答题过程了解发生了什么。|He failed one test and now calls himself worthless. How did he actually tackle the questions?
+K2|C19|F4|交稿前觉得做到八成就好，交完又要求十全十美。这个评价标准是不是事后变了？|Once the work was done, she raised the bar again. Did the definition of success shift after she finished?
+K3|E4|K5|她说做了那么多工作没一个人肯定，怎么一起数清这里面她亲手完成了什么？|Nobody acknowledges his work. Can we name what he personally contributed before asking about recognition?
+K4|-|K7|同学收入是他两倍，他就说自己的能力也只有人家一半。这个比较少了哪些条件？|Her old classmate earns twice as much, so she concludes he is twice as capable. Is that comparison fair?
+K5|E8|K3|一让他当场说三个优点就紧张到说不出话，怎样拿掉证明自己的压力？|Being asked to list strengths on the spot makes her freeze. How can we make this feel less like a test?
+K6|B8|E8|他说感觉成长了很多，能不能请他举一件最近才开始做得到的事？|She says she's grown as a person. What can she now manage that she couldn't manage a month ago?
+K7|-|K4|来访者反复强调要证明自己够优秀。究竟最想让谁看见，证明后希望怎样？|He needs to prove himself. Whose approval is he after and what would it change?
+K8|K12|K9|社团旅行玩得开心，喜欢的究竟是远足，还是中间大家围着聊天的那一小段？|She enjoyed a club outing. Was it the whole activity or just the bit where everyone sat and talked?
+K9|-|K8|做财务他很拿手，学生把这等同于他愿意干一辈子会计。|She can code well. Does that tell us she would actually enjoy a career in software?
+K11|N9|N3|拿到录取通知还不知道奖学金和最晚确认时间，做决定前先查哪几件事？|There is an offer but no clear reply deadline or funding information. Which conditions need verifying first?
+K12|K8|P7|他对画画有兴趣还是只盼着发出去后同伴点赞，怎么听出这两层？|Is she drawn to taking photographs or to the response from friends when she posts them?
+K13|L4|-|她只是描绘将来向往的生活，学员已经把每一项变成了这周的待办。|A daydream about an ideal life became a checklist of assignments. Did the person intend it as a plan?
+K15|-|N21|求助学校那位老师让我更不安，除了他在学校还有没有其他人可以找？|The school contact I was told to see makes me uneasy. Can we explore another way to get support there?
+K16|S14|F1|家长担心打球和休息挤占学习，能不能约定先试一阵再一起看功课有没有受影响？|Parents fear sports and downtime will hurt grades. Can the family try an arrangement and review its effects?
+K17|H6|-|部门文件说交报告，同事又说必须附三套方案，哪些是明文要求哪些是自己加的？|The policy asks for a report. People now expect slides as well. Which tasks are actually required?
+K18|C21|D3|图书馆安静下来还是没法专心，究竟是刚才的噪音打断了她，还是仍惦记着别的事？|The room is quiet again but she still can't focus. Is an outside distraction or a lingering worry taking her attention?
+K19|G3|K2|守时对他很重要，但他要求自己每次都提前整整一小时。怎样保留目标又看看做法能否变通？|Being dependable matters to him. Can he keep that value without following a rigid rule about always arriving an hour early?
+K20|-|D13|我只是不去同学这周末那场聚会，怎么让他知道我以后仍然乐意一起玩？|Declining this one party doesn't mean I don't like my classmate. How do I make the limit clear?
+K21|F9|L14|作业压得越紧越想打游戏，玩的时候轻松，关掉以后功课堆起来又更焦虑。|Games take the edge off school stress for an hour and make the backlog worse afterwards. Trace the trade-off.
+K23|-|F11|和孩子一起读书，选什么故事、读到哪里全由大人定，孩子能在哪些地方做主？|During shared reading the parent picks every page. Where could the child make a choice?
+K24|C16|N18|才拿第一份工资，家里就要我包下妹妹的生活费，怎样衡量我实际能负担多少？|My family expects my first paycheck to support a younger sibling. What can I realistically afford?
+K25|-|S12|老师说孩子在学校不专心，可家长说在家玩积木能坐很久，这两种活动能直接比吗？|At school the child drifts during lessons and at home can build models for hours. Can we compare like activities?
+K26|T3|K15|孩子忽然要求从住校改成走读，家里忙着办手续却没问他为什么现在想改。|A pupil suddenly wants to transfer or move out of the dorm. What prompted the request now?
+K27|A24|K7|他担心真考好了以后大家对他要求会越来越高，反倒不敢认真准备。|If she succeeds, everyone will keep expecting more. Part of her is scared to give it a real try.
+K28|A12|F1|每天立下目标第一天就能做，过三四天总断掉，难的似乎是维持。|Getting started is easy. Keeping it going past day three is where the habit falls apart.
+L1|-|D5|父亲去世之后又伤心又得忙手续，怎么让悲痛和眼下要办的事都能谈？|After a death she has both grief and a pile of urgent paperwork. Can we make space for both needs?
+L2|T20|L4|我们提了三种做法，他说行那我试试，可我连他指的哪一种都不知道。|We mentioned three different ideas and he replied I'll give that a go. Which idea did he mean?
+L4|K13|Q14|连方向都没弄明白就要求马上行动，能不能先确定一件想深入了解的事？|There is no direction yet. Could we start with a question to explore instead of setting an action target?
+L5|H1|E13|当时实在抽不开身去看奶奶，至今仍遗憾没能陪她。怎样既听到限制又听到后悔？|There was no way she could get there at the time, yet she wishes she had been there. How can both be acknowledged?
+L6|E11|J7|同样一句你看着办，和好时跟闹别扭时听起来完全不同。怎么放回当时的关系状态？|The exact words do as you like felt trusting one week and cold the next. What was happening between them each time?
+L7|D16|E10|等对方回复才能定行程，又越等越觉得他不在意，事情被耽搁和心里担心要分开。|Her reply is needed to book a ticket and I'm also wondering if she cares. There are two reasons the wait is hard.
+L8|F6|N9|录取结果没出来，复习和准备材料里面哪些无论如何都用得上？|While waiting for exam results, what preparation would still be useful under either outcome?
+L9|F3|F8|他觉得自己只在半夜效率高，是否每次高效也都是快到交付期限的时候？|He gets a lot done very late at night. Is that always when a deadline is looming too?
+L10|-|G2|纷争解决了她还在委屈，之前被怎样对待的那一段始终没人听她说。|The dispute was settled, but nobody acknowledged how unfairly she was treated along the way.
+L11|M16|J7|微信发出去才懊恼那句不妥，怎么先确认收信人是不是真的理解错了？|I regret a text I've already sent. Has the recipient actually misunderstood it?
+L12|A12|L2|刚听完办法她就问能不能换一个。我想先听这个建议的哪部分不合她的情况。|She wants a different suggestion immediately. What makes the current one a poor fit for her situation?
+L13|G5|F12|他现在不打球了但迷上做模型，是对原来那件事没了兴趣还是各种事情都没劲？|She's less keen on dance but has taken up drawing. Has enjoyment faded generally or shifted to another activity?
+L14|D3|K21|手机刚锁屏手又点开，最初拿起来和放下了又想看的两个节点分别怎样问？|I close the app and reopen it seconds later. Picking up the phone and going back in may be different sticking points.
+L15|F4|K1|排练里偶尔忘词都被视为绝对不能犯的错，有些失误本来就可以边练边改吧？|A missed line during rehearsal feels like a disaster. Which mistakes are there to be corrected in practice?
+M1|S18|D15|她说和现在那位咨询师谈不拢，来找我问要继续沟通还是结束那边的咨询。|My client is struggling with a different therapist. Does she want to give that provider feedback or stop seeing them?
+M2|N16|E2|被不同意见顶住时一时想不出怎么说，怎么给他一点消化和组织语言的时间？|He needs a moment to put his disagreement into words. Can we hold off on asking for an immediate response?
+M3|-|K1|听完别人说我这个人一点都不可靠，如何从整个人的批判里找一条可以具体核实的反馈？|You're hopelessly unreliable is sweeping criticism. Is there a specific part of that feedback we can check?
+M6|N20|J8|吵架时脱口而出那就分手吧，这句话当时是在表达什么，能当成决定吗？|The words let's split up came out during a row. What did saying that mean in that exchange?
+M8|I13|N10|每次总结对方都怕说我理解错了，怎样先商量一个让他安心纠正我的方式？|The client worries about contradicting my summaries. Can we agree how they'll let me know when I've got it wrong?
+M12|H7|P12|学员自己因为被依赖很不舒服，想靠改变来访者的行为缓解，督导时怎样看这份不适？|I feel uneasy about how much a client relies on me. Where should I take my own reaction as the helper?
+M13|-|N10|听到一句谢谢我就结束了会谈，如何先确认他是不是还有话想说？|She thanked me and I wrapped up. Did she mean she was finished or did she have more to say?
+M14|S2|D1|预约已经办好了，第一次去见咨询师却紧张得不行，不是要问怎么挂号。|My first appointment is booked. It's meeting the counselor that makes me nervous now.
+M15|T24|R21|亲戚一直问结果出来没有，我想自己选什么时候对他们说。|Relatives keep pressing for the result. Can I decide when I'm ready to tell them?
+M16|E3|L11|生气时打了一长段话，差点按发送。能否先留成草稿，缓一缓再看措辞？|I'm tempted to hit send in the heat of the moment. Could I save the message and reread it first?
+N1|A11|B6|亲子一起坐在咨询室里，笔记从妈妈说变成了孩子觉得，怎样标清每句话出自谁？|Both mum and daughter are present. The transcript mixes their accounts. Can we mark who actually said each thing?
+N2|-|K28|他担心总忘了做，早上响闹钟的时候却根本没条件做，提醒放在哪个时间点才有用？|She forgets the new routine. Can the reminder appear when she has a chance to act on it?
+N3|K11|J13|在搬家和先短租之间犹豫，该怎么比较两种决定以后想撤回时各有多难？|One option locks me in and the other I can undo easily. How should reversibility enter this decision?
+N4|A20|O5|父母吵架总让我居中传话调解，有哪些部分是我自己愿意接的？|My parents keep drawing me into their arguments as the go-between. Do I even want to be the mediator?
+N5|H3|I14|愿意谈现在的恋爱，但我明确不想讲上一段关系怎么结束，学员还在打听前任。|They'll discuss a new relationship but have explicitly put the previous breakup off limits.
+N6|O11|S7|兄弟俩都说爸妈偏心，怎么对一件各自需要支持的事看机会给了谁？|Both siblings complain of favoritism. Can we look at actual occasions when each had the chance to get help?
+N7|K25|K1|口头答得好笔试却很差，先前两项任务的题型和时间条件还没对齐。|There is a big difference between her oral and written scores. How comparable were the test conditions?
+N9|K11|L8|选学校要看住宿、奖学金和实习机会，有的今天就能查，有的下月才知道。怎么整理？|Some of the unknowns in this decision can be cleared up today and others only in June. How should we sort them?
+N10|-|M13|临走说今天有一点帮助但还是困惑，能否邀请他把有用和没说完的地方都反馈一下？|The client found parts of the conversation useful but has lingering concerns. Can I invite feedback about both?
+N11|A20|N23|答应给同事演示一次，后来变成整份表都得我填。怎么说明我能提供的帮助？|I offered to show a coworker how to do a task once. Now they expect me to do the whole job.
+N12|P14|N11|好朋友知道我是咨询师，就要我为她做一次正式评估。朋友间的关心和接专业工作怎么分？|A friend is asking me to assess her professionally because I work as a therapist. What's the difference from helping as a friend?
+N14|-|N10|来访者已经说希望我问慢点、一次问一件，实习生还在追问想怎么调整。|The client has already asked me to slow down and ask one question at a time. How can I act on that request now?
+N15|J9|E6|朋友不想说出了什么事，我想留个口子让他以后有需要时来找我。|My friend won't share details. How can I leave the door open for him to ask me for help?
+N16|M2|P13|谈到一半忽然沉默好久，学生连着扔了三个问题，怎样让这段安静可以存在？|A long silence in the middle of the session made the trainee fire off more questions. Can we allow a pause and some choice?
+N17|P16|K20|同事已经几次要借钱，我也拒绝过了，他还是一再开口。如何坚持拒绝？|I've said no to lending money and the same person keeps asking. How do I stand by the refusal?
+N18|I3|K24|买单分摊多少被当成爱不爱的测试，怎样把共同开支拿出来单独商量？|The way they split bills has become a test of love. How can they discuss the actual shared costs?
+N20|D12|M6|她说想分手却一直开不了口。我想确认是还在犹豫，还是已经决定但难以告诉对方。|Has he decided to end the relationship and can't bring himself to say it, or is he still undecided?
+N21|D1|K15|家人不同意她去咨询，这个反对具体造成了什么困难，是没钱还是出不了时间？|Her family disapproves of therapy. How does their objection affect her actual ability to get there or pay for it?
+N23|I5|N11|旁边同事每天找我抱怨一两个小时，自己的活做不完，倾听可以限定到什么程度？|My colleague vents at my desk every morning and I lose work time. How available can I realistically be?
+N24|S12|S9|他说领导处处给他穿小鞋，想先从最近一件事梳理经过，看看哪些能记下来。|He says the boss keeps targeting him. Let's reconstruct one event and see what can actually be documented.
+O2|-|E4|受训者说我没经历过这种事，怎么可能共情？是否一定要跟他说自己完全感同身受？|The intern thinks empathy is impossible without having lived through the exact same thing. What can be acknowledged instead?
+O4|-|S9|想约主管谈离职，最想谈清的是日期、交接、还是别的事情？|She wants a meeting with her boss about resigning. Which part of leaving does she actually want to discuss?
+O5|N4|G7|她跟家里闹矛盾，我很想替她去说，可还没问她想让我以伴侣的身份介入到哪一步。|My partner is having trouble with his family. Would he like me to speak on his behalf, and how far?
+O8|Q1|J10|妈妈说孩子从来不听她的，后面却发现他能复述那条建议，只是没照办。|Her son can repeat the advice word for word but doesn't act on it. Does that mean he never listened?
+O9|A11|E11|她听室友转述有人背后说她坏话。哪部分她自己听到，哪部分是别人传的？|He heard from a friend that people were gossiping behind his back. Can we trace the source of each statement?
+O10|S1|-|住校的孩子每次跟家里挂了电话就特别孤独，离下次通话还有好久，这段时间谁能陪他？|A boarder feels most alone when a call home ends. What support is there between calls?
+O11|N6|S7|他嘴上说你们只喜欢姐姐，往下听其实是想妈妈也来一次自己的比赛。|Underneath you always do more for my brother, is there a particular thing the child wants a parent to do?
+O12|A12|N2|早晨叫孩子起床很费劲，是没听见提醒、醒了没坐起来，还是坐起来又躺下？|He hears the alarm but stays in bed. Can we break the morning into steps from the first wake-up call to getting up?
+O14|J2|M6|两个人都在谈孩子该不该补课，她最难受的是被骂不会当妈。需要拆开听什么？|They disagree about discipline, but what hurt was being talked down to as a parent. Separate the two issues.
+P1|D12|T19|能主动跟陌生人打招呼，就是对方一回应自己就不知道接什么了。|Starting a chat is easy. When someone answers I can't keep it going. Which part needs attention?
+P2|T19|P4|网聊能说很多，一见面就卡住。怎样从屏幕那头比较放松这点找线索？|He's fluent in chat messages and freezes face to face. What conditions online make talking easier?
+P3|C25|T26|每次抢在别人前面拿自己开涮，学员能否先听他以为别人接下来会说什么？|She makes fun of herself before anyone else has a chance. What reaction was she anticipating?
+P4|D2|P2|工作会上让我代表组里发言，我卡住是因为不赞成那段内容，还是怕在众人面前说？|Is speaking at the team meeting difficult because he opposes the message or because he fears speaking in public?
+P5|K19|N2|他总提醒自己必须坚持到底，怎么检查这句格言当时给了鼓励还是又添了压力？|Never give up is her motto. In that moment did repeating it help her or add another demand?
+P6|-|M3|输了比赛已经很难过，还骂自己连这点挫折都扛不住，第二层责备要怎么听？|Losing hurt. Now he calls himself weak for feeling bad about the loss. How can I reflect the extra self-blame?
+P7|K3|K4|家里只拿她和表姐比，能否先问拿到这个奖对她自己有什么意义？|Her family compares the prize to her cousin's achievements. What does winning mean to her personally?
+P8|Q1|P1|对方说嗯听到了，我就继续讲了十分钟。他听清楚了就一定愿意再听吗？|My listener said I hear you. Is that an invitation to carry on talking or just confirmation that they heard?
+P11|C5|D1|他说自己根本不会求助，但今天已经拨出了电话。接下来他对哪个环节还没信心？|He says he can't ask for help, yet he made the first call. What part of asking still seems beyond him?
+P12|M12|I5|会谈结束时来访希望以后随时能发消息陪他说话，咨询师需要说明实际联系方式和限度。|The client wants ongoing company by text after the session. What kind of contact can the service genuinely provide?
+P13|N16|F11|刚坐下来，来访者说一团乱麻不知道从何讲起，能先请他挑一个小片段吗？|At the very start the person says it's a mess and can't name a problem. Can we begin with a tiny piece of the story?
+P14|N12|R21|同伴小组里讲自己一路怎么过来的，会不会说着说着变成指导大家照我的经验去做？|I want to tell peers about my own experience. Where might sharing my story turn into prescribing what they should do?
+P16|I5|N17|上个月答应帮邻居接过一次孩子，后来变成默认我每天都能去。|I picked up their child as a one-off favor. When did that become a standing arrangement?
+P17|O5|J9|已经把两个人的私事告诉了共同的朋友，请他帮忙劝和，怎样先看这次介入的影响？|He already enlisted a mutual friend to talk her round. What effect has sharing a private matter with a third party had?
+P18|P1|E3|昨天聚会接话特别尴尬，能不能挑其中一句换个说法再试一遍？|One answer I gave at a party sounded clumsy. Can I try a different version of that one line?
+Q1|E2|P8|他重复三遍说明就是怕对方没听懂，可对方能完整复述，只是不认可这个结论。|She can repeat his point exactly and still says no. Is she confused or does she disagree?
+Q2|-|G2|大家都觉得她社交游刃有余，可聚会后要独自休息一整天。如何看到别人看不到的消耗？|He looks completely at ease at parties but is drained for a whole day afterwards. What does socializing cost him?
+Q3|-|N3|每次做选择先问一圈朋友，怎样让她在开口问别人之前先听听自己偏向哪边？|Before she polls everyone for opinions, could she identify her own leaning?
+Q5|C12|I2|有时她很确定伴侣爱她，有时又完全不信。在哪些来往里这份把握会转变？|Her certainty of being loved comes and goes. What is different at the moments she feels secure?
+Q6|K27|P5|别人说我相信你，他听到的像是这下不能让人失望了，究竟是被支持还是接到任务？|When they say we believe in you, does that sound encouraging or like another obligation to perform?
+Q7|-|F7|同样是问近况，一种问法让她觉得被关心，另一种像盘问隐私，能对照看看吗？|A check-in can feel caring one time and nosy the next. How do the two ways of asking differ?
+Q9|I3|Q11|相亲时说自己常做饭，能代表将来同住就负责做饭吗？|On a date he said he often cooks. Was that a description of his habits or a deal about sharing chores later?
+Q10|A22|L13|动都不想动，怎么核实最近吃饭洗漱穿衣这些基本的事还能不能自己做？|He has so little drive that even getting dressed is hard. How are washing and meals going?
+Q11|G9|N18|他挣钱就觉得自己养了家，她照顾孩子做家务也很辛苦，怎么听两份劳动各自怎样被认可？|She brings in the income and he runs the household. Do both see the work the other puts in?
+Q12|E13|I3|她一边觉得在关系里没人关心她，一边为自己做过的事愧疚。怎么两部分都谈？|He feels neglected in his relationship and guilty about his own behavior. Can we hear both his needs and his responsibility?
+Q14|D3|L4|他迟迟没翻开复习资料，是没决定学什么，还是选好了也启动不了？|Is studying stalled because she hasn't picked a direction or because it's hard to start even with one in mind?
+Q15|C28|R10|几乎没有闲钱，可以先打听课程内容而暂时不交报名费吗？|With almost no spare money, can she look into the course before paying for it?
+Q16|C30|J17|来访自己说我又成了全家都来依靠的那个人，和小时候一样。怎样跟着她的发现走？|The client herself says everyone leans on me just as they did when I was little. How can I follow the connection she noticed?
+R2|I4|R14|独自带娃想留点时间给自己，先得找到一个能接手晚饭或哄睡的人。|Self-care sounds nice but who could cover bedtime or dinner for this parent?
+R3|I1|S1|她想知道自己是真喜欢这个人，还是只是孤单时很需要有人靠着。|Does he want to spend time with this particular person, or does he need someone to lean on right now?
+R4|J12|E9|他喜欢试穿裙子，不知道自己在意的是衣服的样式、别人的眼光还是性别表达。|They feel confused about enjoying clothes associated with a different gender. Which part of dressing that way raises questions?
+R5|I13|N1|两人一起来谈，开口的那一位说我们都要挽回关系，另一位从没表态。|In a joint session one partner announces our goal is to stay together. Does the other partner share that goal?
+R7|S20|H2|他说从来融不进去，但参加社团那天有一瞬间觉得自己是其中一员。那时发生了什么互动？|She rarely feels she belongs. Could we look at a time she did feel part of the group and what others did?
+R8|C26|K5|她觉得敏感是个缺点，在照顾朋友时却很有用，如何看同一特质在不同地方的作用？|He calls being quiet a flaw. Where might that same quality serve him well and where does it get in the way?
+R10|-|Q15|明明在预算内，连一杯咖啡都舍不得买，事后又骂自己太抠，怎样从这一次了解节省？|She skipped buying something affordable and later blamed herself for being stingy. What did saving that money mean to her?
+R11|K7|K4|三十岁生日那天突然觉得结婚买房都落后了，怎么了解他心里那张人生时间表？|Turning forty made her feel behind on every milestone. What timetable is she measuring herself against?
+R12|-|M2|跟妈妈意见不同，顶嘴时说重了，现在很内疚。是后悔语气还是后悔不同意？|After a row with dad she feels guilty. Does she regret how harshly she spoke or having a different opinion?
+R13|T25|H3|提起小时候爷爷接她放学会笑，学员就总结她整个童年很幸福，这段温暖能不能只代表那一刻？|A tender memory of her father sits in a difficult family history. Does that one memory have to define the whole relationship?
+R14|J14|R2|我老说带孩子累，是想他替我带一会儿，还是希望他不用提醒就能看见我辛苦？|Does this parent want a hand with the baby or someone to notice the effort without being told?
+R15|J17|O8|上次孩子一提学校的事我就批评了他，现在怎么重新听他的顾虑？|I was quick to scold my child about school last time. Can I reopen the conversation and hear what worried them?
+R16|S18|N10|她说以前找谁都失望，今天我的回应更让她失望。我不能只问以前遇到了哪些人。|He says past helpers let him down and my last reply did too. How do I address the complaint about me first?
+R17|-|R18|没通过招聘面试，我想把哪道题答得不好和这个职位本来适不适合他分开看。|The interview didn't lead to an offer. Review his answers separately from whether the job was a good fit.
+R18|-|G1|失业一段时间想到回去上班就害怕，是投简历、面试还是第一天到岗那一关？|After months out of work, which part of getting back into employment feels frightening?
+R19|J12|R21|担心歧视，她还没准备告诉同学自己的身份，自己怎么理解和要不要公开能分开谈吗？|Fear of discrimination affects her decision about coming out. Can we explore identity separately from disclosure?
+R20|S1|R2|一个人住最难的是做饭看病没人搭手，还是晚上没有人说句话？|Is living on his own hard because of the practical chores or because there is no one to talk to in the evening?
+R21|T24|M15|她纠结要不要发朋友圈，怎样分清想发的目的和准备让哪些人看？|She wants to share an update online. What is the post for, and who should be able to see it?
+R22|-|I1|她说这阵子不想谈恋爱，学员就说她决定了一辈子单身。|He's taking a break from dating. How do we leave open both staying single for now and wanting a single life long term?
+S1|R20|R3|他挺喜欢独处的，只是周日傍晚很想有人陪，这两种感受可以并存吧？|She loves spending time alone and wishes someone were there on Sunday evenings. How do those preferences fit together?
+S2|M14|D1|第一次去做咨询，想好要讲的事以外，哪些表格材料需要提前向机构核对？|For a first appointment, what should he check about documents to bring as distinct from topics he wants to raise?
+S3|-|Q15|聚餐实在有点贵，她又怕同学觉得她小气。钱够不够和担心被看低是两件事。|Can I afford to go out with friends, and will they think I'm cheap? Those are different worries.
+S4|D2|K20|公司应酬领导劝酒，实习生说他只是不善交际。要不要先听不喝可能付出的代价？|He's tense at office dinners where senior staff push drinks. What could refusing alcohol cost him professionally?
+S5|I1|E10|跟新同事很聊得来，她是想做偶尔聊天的朋友，还是希望两个人发展成密友？|She clicks with a new acquaintance. How close a friendship would she like this to become?
+S7|G6|N6|父母想要求兄弟俩感情好。能不能先区分相互喜欢和在家遵守相处规矩？|A parent wants siblings to be affectionate. Which expectations are about feelings and which are basic house rules?
+S8|M8|T2|对方问你怎么会知道我心里这样想，怎么说明刚才是根据哪句话理解的？|How do you know that's what I feel? Can the counselor explain what they heard that led to the reflection?
+S9|S12|O4|没有打算辞职，就是觉得组里活都压在我头上，怎么把分配不公平讲具体？|I want to keep my job. I want to talk about exactly which duties have been divided unfairly.
+S12|N24|S9|小组成员都嫌他做事随意，可要说清影响团队协作的具体行为又说不出来。|The team complains about his style. Which actions actually affected their ability to finish the work together?
+S13|J11|J1|和领导吵架时说了把项目交出去，双方后来真定了交给谁和什么时候交吗？|During an argument she said she'd hand over the project. Was an actual handover arranged?
+S14|K16|F1|打算和孩子试个新的记忆方法，除了看测验结果能否同时看看孩子是不是更累了？|They want to try a new study method. Could they track how tiring it feels as well as whether learning improves?
+S16|N10|L4|希望一次谈完就拿定主意。结束时即便没决定，什么能让他觉得这一趟有收获？|She hopes to leave the session with a decision. What would count as useful progress if the choice still isn't final?
+S17|-|R18|找工作想按自己的步子来，父母却要每天汇报投了几份简历。这两个节奏怎样分开商量？|I want my own pace for job hunting. How often I report progress to my family is a separate issue.
+S18|M1|D15|咨询以前挺有用，最近没什么用了，在决定换人前能否先看看哪段过程变了？|Therapy used to help and now it doesn't. What part of the work changed before she considered finding another therapist?
+S19|-|L11|当时跟着笑了，到家才觉得那句话冒犯了我。隔了一天还可以决定要不要说出来吗？|It only sank in later that the remark crossed a line. What options are still open after the moment has passed?
+S20|R7|J6|和两个朋友单独相处都很好，三个人一起就像多余的那个。怎么比较这两种相处？|Each friend is warm one to one. When all three meet he feels left out. What changes in the trio?
+S21|C16|K4|活太多根本做不完，可向经理说忙不过来又怕被当成能力差。|She needs more capacity at work but fears that admitting the workload is too much will make her look incompetent.
+T1|A19|H8|孩子亲眼看到妈妈突然大哭，学员只想弄清妈妈怎么了，漏掉了孩子当时的感受。|The child saw dad break down in tears. What was it like for the child to witness that?
+T2|-|T8|我刚问他会不会灾难化，他听不明白。我该怎样用他刚才自己说过的话重新问？|The client didn't understand the technical term in my last question. Can I put it in the words he used earlier?
+T3|A10|T6|问具体哪天开始她说想不起来，只记得是搬宿舍那阵子，这个时期能用来定位吗？|He can't give a date of onset, just that it started around the time he moved house. Can we use that anchor?
+T5|J3|N14|学员问完立刻跳到下一个题目，上一轮求助者末尾那句其实一直没人接。|The trainee jumps to a new question. What was left unanswered at the end of the previous turn?
+T6|C10|T3|这些发作每次会持续多长，正在做的什么事因此被迫中断？两点都没问到。|Two details are missing about the episodes. How long do they last, and which activities do they interrupt?
+T7|A16|L2|问这个活动具体怎么进行，表示想先了解一下，不能就算愿意参加了吧？|She asks what happens during the activity before she decides. Does asking for information mean she agreed to take part?
+T8|-|T2|小组里一堆缩写听不懂，他更困扰的是词太专业，还是觉得自己根本插不进话？|People in the group use jargon. Is he struggling with the words or feeling shut out of participation?
+T9|-|J10|孩子说爸妈一见他只问分数。他是希望换个问法，还是想聊点学习以外的事？|Her parents only ask about grades. Would she prefer a different way of asking or an entirely different topic?
+T11|I14|J8|她说想跟父亲和解。是想恢复联络，还是希望换一种理解过去的方式？|When he says reconcile with his brother, does he mean making contact again or something else?
+T12|D2|D11|学生劝她想怎么选就怎么选，没问她有没有决定权、作了决定会受什么限制。|The trainee says just choose for yourself without finding out who holds power or which choices are actually open.
+T14|B4|C23|孩子说图卡里的桥让他想到放学，咨询师却把这座桥解释成对未来的渴望。|The artist calls the bridge in the picture her walk home. The trainee gives it a much larger symbolic meaning.
+T15|B4|P13|说不出来时我想给她画、写或者比划的选择，怎么避免把画画变成必须完成的任务？|Words are hard to find. Can I offer drawing, writing or another way of expressing it and keep the choice optional?
+T17|N15|D8|建议他把私事告诉同事之前，是不是该先问那个场合适不适合、他愿不愿意讲？|Before suggesting she confide in a colleague, check her comfort with that person and the privacy of the setting.
+T18|N12|P12|志愿者被叫作医生，怎样向对方说明自己能提供的服务和真实身份？|A caller keeps addressing a volunteer as doctor. How can the helper explain the actual role and its limits?
+T19|P2|I8|平时一说话就卡住，上周有一次却异常顺畅，那一回有哪些条件不一样？|Their talks usually stall. What was different about the one conversation that flowed easily last week?
+T20|L2|J11|她自己想先去打听，做表打卡是学员后来加的。记录里怎么保留建议到底是谁出的？|She suggested asking around. The intern added a daily checklist. Who proposed which part of the plan?
+T21|-|Q2|他焦虑自己的长相，问我能给外貌打几分，怎样不卷进吸引力评分？|He worries about his looks and asks me to rate how attractive he is. How can I explore that worry without scoring him?
+T22|C23|M3|她用矫情这一个词同时说委屈、想靠近别人又怕丢脸，怎么把这些意思听出来？|The single label needy seems to include sadness, longing and embarrassment. What does she mean by it?
+T23|-|H6|主管反复给下属讲一项工作怎么做，怎样核实多讲几遍帮上忙没有、有没有挤掉自主空间？|The manager keeps explaining the same assignment. Does repetition help the employee or crowd out initiative?
+T24|E6|C20|他说要让新朋友信任我就得把个人隐私全说出来，建立信任一定要交底吗？|To prove I'm trustworthy I feel I must disclose everything personal. Can I keep some of it private?
+T25|R13|J7|承认他那一次做得周到，是否就得一并肯定他以前所有的做法？|Can she give him credit for one considerate act and still hold a different view of his other behavior?
+T26|-|P3|同学老当众拿我的口音开玩笑，我想让他们知道我不接受再这么说。|Classmates keep making jokes about my accent. I want to set a limit on being the target.
+T27|C26|C29|同样被催促，在外面他能缓口气，回家就发火。能否并排回放两次？|He can cool down with people outside the family but snaps at home. Can we compare a time in each place?
+T28|O12|D5|小朋友一到幼儿园就哭，是出家门、到园门，还是家长转身那一下最难？|Which moment of the preschool morning is hardest for the child, getting there or watching the parent leave?
+T29|G8|N4|爸妈反对我去外地，想听懂他们在担心什么，也想留住我自己的决定。|My family opposes my choice to move. I want to hear their concerns without losing sight of what I want.
+T30|K23|I4|妈妈担心帮孩子做得太多了，怎么把穿衣过程拆开看孩子已参加了哪些步骤？|A parent fears doing everything for a child. Which parts of getting dressed does the child actually handle?
+T31|K15|H2|孩子在班里被排挤得午休都没地方去，在校生活已经受影响，能向哪里找支持？|Exclusion by classmates has left him with nowhere to spend lunch. What support is available at school right now?
+T32|D7|J5|我知道父母为我付出很多，也真的希望他们多听听我，这会显得我不知感恩吗？|I'm grateful for all my parents did and still wish they'd listen more. Can both things be true?

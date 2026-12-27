@@ -1,18 +1,36 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import shutil
 
 from setuptools import setup
 from setuptools.command.build_py import build_py
 
 
+def require_web_assets(source):
+    """Do not distribute a wheel after a source-only export or incomplete UI build."""
+    for app in ("workbench", "support_assistant", "simulation_console", "expert_studio"):
+        root = source / "views" / "theraskill" / app / "dist"
+        entry = root / "index.html"
+        html = entry.read_text(encoding="utf-8") if entry.is_file() else ""
+        assets = re.findall(r"""(?:src|href)=["'][^"']*?/?(assets/[^"']+)["']""", html)
+        if (not any(a.endswith(".js") for a in assets)
+                or not any(a.endswith(".css") for a in assets)
+                or any(not (root / a).is_file() or not (root / a).stat().st_size for a in assets)):
+            raise RuntimeError(
+                f"Missing web build for {app}. Run 'npm ci' and 'npm run build' before packaging."
+            )
+
+
 class BuildBusinessAssets(build_py):
     """Ship required business resources without host tools, data or secrets."""
 
     def run(self):
-        super().run()
         source = Path(__file__).resolve().parent
+        if not self.editable_mode:
+            require_web_assets(source)
+        super().run()
         destination = Path(self.build_lib) / "theraskill_agent" / "_resources"
         if destination.exists():
             shutil.rmtree(destination)

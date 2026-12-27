@@ -1,377 +1,157 @@
-# TheraSkillAgent deployment guide
+# Deploy TheraSkillAgent
 
-This guide deploys one writable TheraSkillAgent project directory. The
-directory contains the application code, skills, prompts, configuration,
-resource metadata, service state, and user-owned artifacts. Model weights,
-private conversations and custom knowledge collections stay outside the source
-checkout.
+[中文](deployment.zh.md) · [Offline installation](deployment_offline.en.md) · [Resource installation](resource_installation.en.md) · [User guide](user_guide.en.md)
 
-## Requirements
+This guide covers `0.6.0rc4.dev4` on `feature/skill-grounding`. Keep your checkout, writable workspace and model weights in separate directories. The examples use Bash or zsh and `$HOME/TheraSkill-bilingual` for the workspace.
 
-For a source checkout:
+| Goal | Requirements |
+|---|---|
+| Open the workbench, inspect settings, import and verify resources | Application and built web assets |
+| Find supervision principles by Chinese or English queries and tags | Both ZIPs, the selected hybrid index and local BGE-M3 |
+| Run support conversations, simulations or generate course feedback | A configured chat model and the knowledge or scenarios needed for the task |
+| Rerank retrieved candidates | Optional local M3 reranker, disabled by default |
 
-- Linux or another POSIX-like environment
-- Python 3.11 or newer
-- Node 22.12 or newer only when rebuilding the browser workspaces
+## 1. Install the application
 
-The `python` command may still point to Python 3.9 even when a newer version is
-installed. Create the virtual environment with an explicit Python 3.11+
-interpreter and verify its version before running pip. The commands below use
-`python3.12`; substitute another installed Python 3.11+ executable if needed.
+Choose a source or wheel installation. For an offline Ubuntu 22.04 x86_64 server, use the [offline bundle](deployment_offline.en.md).
 
-The base installation includes NumPy and FAISS. Deploy the language model
-and the BGE-M3 query service separately. For support conversations, follow
-[resource setup](resource_installation.en.md) to verify and unpack the V8
-examples and Skill cards from Git.
+### Install from Git
 
-## Source deployment
+Use Python 3.11 or 3.12, Node.js 22.x starting at 22.12, and npm. Build all four web apps from the repository root. Only Python is required at runtime.
 
 ```bash
-git clone --branch feature/skill-grounding https://github.com/roytian1992/TheraSkillAgent.git
-cd TheraSkillAgent
+git clone --single-branch --branch feature/skill-grounding \
+  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
+cd TheraSkillAgent-bilingual
+git rev-parse HEAD
 python3.12 -m venv .venv
 source .venv/bin/activate
-python --version
 python -m pip install -e .
-
 npm ci
 npm run build
-
-theraskill-agent project init .
-export THERASKILL_AGENT_ROOT="$PWD"
-theraskill-agent status --json
 ```
 
-`project init` creates the writable directory layout, the shared direct provider
-template, the retrieval settings, and a small synthetic knowledge example. It
-does not copy model weights or a full knowledge release, and it does not
-overwrite existing files.
+For a source ZIP, enter the extracted repository and start at the virtual environment step. To produce a wheel, build the web apps first, then run `python -m pip install build` and `python -m build`. Packaging stops if an app or an entry page's scripts or styles are missing.
 
-## Wheel deployment
+### Install from a wheel
 
-A wheel contains the built browser assets and does not require Node on the
-deployment machine:
+Run these commands from the delivery directory. The wheel includes four web apps. The model launchers are in `scripts/TheraSkill/` and the resource pair is in `resources/`. If you received only the wheel, take these two directories from the matching source revision.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python --version
-python -m pip install /path/to/theraskill_agent-0.6.0rc4.dev2-py3-none-any.whl
-
-theraskill-agent project init ~/TheraSkillAgent
-theraskill-agent status --json
+python -m pip install ./theraskill_agent-0.6.0rc4.dev4-py3-none-any.whl
 ```
-
-Wheel installations use `~/TheraSkillAgent` by default; source installations
-use the checkout. To select another workspace, use
-`theraskill-agent --project /your/workspace ui` (the same flag works with other
-commands). No environment variable is required. Mutable data stays outside
-`site-packages`.
 
 ### Existing Python 3.9 virtual environment on macOS
 
-The error `requires a different Python: 3.9 ... not in '>=3.11'` means the
-virtual environment itself uses Python 3.9. Upgrading pip does not change its
-interpreter. With Homebrew, install Python 3.12 and create a **new** environment
-without modifying the old `.venv`:
+Deactivate the old environment. Run `python3.12 -m venv .venv312`, `source .venv312/bin/activate` and `python --version`. Check the interpreter before installing packages. On macOS use `shasum -a 256` in place of `sha256sum`.
+
+## 2. Initialize a workspace
+
+Choose an empty directory for the first installation. In each new app terminal, activate the same virtual environment and export the same `THERASKILL_AGENT_ROOT`. You can also pass `--project /absolute/path` before a subcommand.
 
 ```bash
-brew install python@3.12
-"$(brew --prefix python@3.12)/bin/python3.12" -m venv .venv312
-source .venv312/bin/activate
-python --version
-python -m pip install -e .
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+theraskill-agent project init "$THERASKILL_AGENT_ROOT"
+theraskill-agent status --json
 ```
 
-Run these commands from the source checkout. If you already have a Python 3.11+
-interpreter, use its full path for the `-m venv` command instead of installing
-another copy. Then continue with `npm ci`, `npm run build` and `theraskill-agent
-project init .` from the source deployment steps above. The Ubuntu offline ZIP
-is Linux-specific and cannot be installed on macOS.
+Check `version` and `project_root`. Initialization creates missing templates and preserves existing settings. The workspace holds your knowledge, indexes, state and local configuration. Check previous model settings when upgrading.
 
-## Configure the LLM and embedding services
+## 3. Install the bilingual knowledge and index
 
-TheraSkillAgent accepts one direct configuration shape. In the writable project
-directory (`cd ~/TheraSkillAgent` for a wheel), copy the local template
-and set the two blocks independently:
+Run this from the directory containing `resources/`. The checksums, installation and integrity check work offline. The final command is for **first activation in an empty workspace**. For an existing active index, follow the [comparison and review procedure](knowledge_and_indexes.en.md).
 
 ```bash
-cp configs/theraskill/providers.local.example.yaml \
-  configs/theraskill/providers.local.yaml
-chmod 600 configs/theraskill/providers.local.yaml
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
 ```
 
-Edit the file as follows:
+The expected index ID is `idx_77cd0068762c4be64bc5ee22`. It covers 362 supervision principles, 1,842 situation keys, 647 bilingual tag pairs and 2,690 vectors. Of the 62 candidate Skill cards, 60 have explicit links to principles. The workbench also supports importing the knowledge and index ZIPs separately, verifying them and selecting the index.
+
+## 4. Connect the models
+
+### Retrieval
+
+The index contains precomputed vectors. Natural-language queries still need an encoder. The bundled settings use `http://127.0.0.1:18193/v1/embeddings` with BGE-M3, CLS pooling and normalized 1,024-dimensional vectors. The [resource guide](resource_installation.en.md) lists the weight digest, configuration and rebuild instructions for a different endpoint.
+
+If a matching service is unavailable, prepare a complete local model directory in a **separate model environment**. In another terminal, run the following from the source or delivery directory. The tested environment used PyTorch 2.7.1, sentence-transformers 5.2.0, transformers 4.53.3, FastAPI 0.115.9 and Uvicorn 0.40.0. The launcher loads local weights on the CPU and runs in the foreground. Leave its terminal open.
+
+```bash
+python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+```
+
+Return to the **application environment**. Expect `T33` from the English alias and `A1` from the intersection of two bilingual tags with a specific Skill step.
+
+```bash
+curl -fsS http://127.0.0.1:18193/health
+theraskill-agent provider check --kind embedding --live
+theraskill-agent index search --runtime --index tsa-supervision-bge-m3 \
+  --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
+theraskill-agent index search --runtime --index tsa-supervision-bge-m3 \
+  --query "我愿意试试，但不确定会不会有用" \
+  --filters '{"tags_all":["willingness","试行"],"skill_step":"assent-outcome.1"}'
+```
+
+For optional reranking, run the reranker in a separate terminal and export `THERASKILL_SUPERVISION_RERANK_PORT=18194` before starting the app. See [ranking and context options](knowledge_and_indexes.en.md) and [retrieval validation](retrieval_validation.en.md).
+
+### Chat model
+
+Enter the OpenAI-compatible model ID, base URL and any required key in **Models & connections**. You can also override individual settings in `configs/theraskill/providers.local.yaml` inside your workspace. Keep credentials local and restrict the permissions on this file. The template targets `http://127.0.0.1:8002/v1`.
 
 ```yaml
-active:
-  llm: local_llm
-  embedding: local_embedding
-
 llm:
-  model: your-llm-model
-  base_url: https://your-llm-service/v1
-  api_key: "LLM_API_KEY"
-
-embedding:
-  model: bge-m3
-  base_url: http://127.0.0.1:8081/v1
-  endpoint: http://127.0.0.1:8081/v1/embeddings
+  model: your-model-id
+  base_url: http://127.0.0.1:8002/v1
   api_key: ""
 ```
 
-Additional request controls such as `temperature`, `timeout_seconds`,
-`retry_attempts`, `batch_size`, and `ssl_verify` may remain in the template.
-The embedding `workers` setting controls concurrent index-build requests (default 4, range 1–32). It is also editable in **Models & connections**. Reduce it if your provider rate-limits requests; interrupted builds retain completed checkpoints. Build progress uses source bytes during keyword indexing and completed vectors during semantic indexing. Assistant turns can use **Model only** without an active index; the header diagnostics panel shows index status and the last failure category.
-The LLM and embedding services may use different URLs, model IDs, and keys.
-Both endpoints must expose the OpenAI-compatible API expected by the client.
+`theraskill-agent provider list` inspects the configuration. `theraskill-agent provider check --kind llm --live` sends one real test request. In the workbench, testing checks the connection without writing settings. The combined test-and-save action requires both connections to pass. Leaving the key field empty preserves an existing key.
 
-`providers.local.yaml` is ignored by Git and excluded from wheels and source
-release artifacts. Do not put a real key in the shared `providers.yaml`, source
-code, knowledge files, or an archive. The old `profiles` registry is not
-supported; the loader rejects it instead of silently translating it.
-
-Check configuration without network access first:
-
-```bash
-theraskill-agent provider list
-theraskill-agent provider check --kind llm
-theraskill-agent provider check --kind embedding
-```
-
-Use `--live` only when the endpoint is ready. The output redacts credentials:
-
-```bash
-theraskill-agent provider check --kind llm --live
-theraskill-agent provider check --kind embedding --live
-```
-
-
-## Configure and test models in the UI
-
-After starting `theraskill-agent ui`, use **Models & connections** in the top navigation. LLM and embedding are edited independently with their model IDs, base URLs, embedding endpoint, and API keys. Optional timeout, output budget, and reasoning settings can also be supplied.
-
-**Test current values** calls both services without writing a file. **Save configuration** writes to the project-local `configs/theraskill/providers.local.yaml`. **Test then save** writes only when both live checks pass. API keys are masked in responses, the page, test results, and logs; leaving a key blank preserves the existing machine-local key.
-
-**Workspace** is the primary entry point. **Tasks & history** opens on running tasks and work needing attention. Completed and cancelled runs appear in History; archived records can be restored. It combines skill workflows, extraction, expert review/content generation, and course scenario batches, grouping related extraction steps under their workflow. Filter by task type, status, or keywords; the homepage shows current tasks only. See [task history and test isolation](workflows.en.md#tasks--history).
-
-Archive and test labels are stored in `data/theraskill/tasks/history.sqlite`; back it up alongside the original business data. Archiving preserves jobs, results, and evidence. Running jobs cannot be archived. Use a separate project for development acceptance runs:
-
-```bash
-theraskill-agent project init /tmp/theraskill-qa
-theraskill-agent --project /tmp/theraskill-qa ui --port 5177
-```
-
-This port belongs to the test instance; normal deployment still uses one application on port 5176. Configure test providers in that instance's **Models & connections**, and install any knowledge or scenario resources into that test project. Browser regressions use synthetic API responses; backend tests use temporary data directories.
-
-## Start and stop the workbench
-
-Start the complete application:
-
-```bash
-theraskill-agent ui
-```
-
-Open <http://127.0.0.1:5176/>. The workbench, built browser views, and all six
-business modules run in **one process with one listening port**. Simulation,
-support, expert review, governance, extraction, and transcripts communicate
-in process. Their background workers start and stop with the application.
-
-```bash
-theraskill-agent ui --port 8080
-curl http://127.0.0.1:5176/health
-curl http://127.0.0.1:5176/api/overview
-```
-
-Use Ctrl-C to stop the foreground application. The LLM and embedding endpoints
-are configured independently; local model servers or remote APIs remain external
-to this application.
-
-When upgrading an older deployment, finish or cancel active jobs, exit its UI,
-and run `theraskill-agent service stop` once to stop its separate domain servers.
-Then start `theraskill-agent ui`. Ports 8876, 8878, 8879, 8881, 8891 and 8892 are
-no longer deployment dependencies. The old `--start-services` flag is accepted
-as an alias and does not spawn domain processes. The `service` command remains
-available for explicit separate-process debugging.
-
-The default bind address is `127.0.0.1`. Configure access control when sharing
-the application across machines. Restart this one application after changing
-code or model configuration.
-
-## Verify the installation
-
-Run these checks after installation or upgrade:
-
-```bash
-theraskill-agent status --json
-theraskill-agent project doctor
-theraskill-agent provider check --kind llm
-theraskill-agent provider check --kind embedding
-```
-
-The doctor command verifies the project root, configuration, data directory,
-skills, and an active knowledge reference. Check support chat and general knowledge separately using the
-[resource guide](resource_installation.en.md).
-
-## Build and install knowledge resources
-
-Start with the included synthetic JSONL example. This path is model-free:
-
-```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
-theraskill-agent index verify --index demo-v1
-theraskill-agent index search --index demo-v1 --query uncertainty
-theraskill-agent knowledge activate --index demo-v1
-```
-
-Hybrid retrieval reads the active `embedding` block and uses the BGE-M3 service.
-
-```bash
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl \
-  --id demo-hybrid --mode hybrid
-```
-
-Index outputs are stored below `data/theraskill/indexes/`. Completed indexes are
-immutable. An interrupted build can be resumed with the same input and direct
-embedding configuration; a changed embedding model or dimension requires a new
-index ID. Use the knowledge commands for package installation, activation, and
-rollback:
-
-```bash
-theraskill-agent knowledge install --archive /path/to/knowledge.tar.gz
-theraskill-agent knowledge activate --index demo-v1 --knowledge demo
-theraskill-agent knowledge rollback
-```
-
-See [knowledge and indexes](knowledge_and_indexes.en.md) for the JSONL contract,
-field mappings, eligibility rules, manifests, and package checks.
-
-## Retrieval performance and diagnostics
-
-The application automatically overlaps independent retrieval channels and reuses
-index-versioned metadata inventories and scope caches. New builds include
-`metadata_inventory.json`. An older index prepares a runtime cache on first use;
-that first request can be slower, while later processes reuse the cache. This
-cache contains metadata values, not model plans. Normal advanced requests still
-call the configured LLM. No extra service, port or cache configuration is needed.
-
-General knowledge retrieval provenance exposes `retrieval_summary.timings`,
-`planner_timings` and `warnings`. The referenced bundle also records
-`planner_trace.inventory_cache`. Parallel stage durations overlap and must not
-be added together as total latency. Broad Chinese queries may still reach a
-lexical channel's execution budget; the warning records this and completed
-channels remain available. Provider and network latency also affect request time.
-See [knowledge and indexes](knowledge_and_indexes.en.md) for diagnostics and
-index management.
-
-## Restart after a source upgrade
-
-After updating source and rebuilding the frontend, stop the existing `theraskill-agent ui` process with Ctrl+C in its terminal, then start it again with the same port arguments and refresh the browser. A running Python process can keep old API routes while serving newly built browser files. If the learning page reports that micro-practice endpoints are unavailable, restart the application; refreshing the browser alone cannot load new backend code.
-
-### Complete Mac source upgrade
-
-The repository does not track `views/theraskill/*/dist`, so `git pull` updates the browser source but leaves the previously built pages in place. From the project root, run:
-
-```bash
-cd /your/path/TheraSkillAgent
-git pull --ff-only origin main
-node --version                         # Node 20.19+ or 22.12+
-npm ci                                  # Can be skipped when dependencies are unchanged
-npm run build                           # Build the workbench, assistant, and other browser views
-```
-
-Stop the old UI process, then start the UI from this same checkout:
+## 5. Start and verify the workbench
 
 ```bash
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-If `theraskill-agent` belongs to another Python environment, use `python -m theraskill_agent.cli ui --host 127.0.0.1 --port 5176` from the environment attached to this checkout. In the browser, force reload with `Cmd+Shift+R`. If the old page remains, verify that the address uses the port of the new process and that the HTML references a changed `assets/index-*.js` filename. Restarting the server or refreshing the browser alone cannot replace the frontend build step.
+Open the [workbench](http://127.0.0.1:5176/). One application process serves all web apps and business modules. For a remote host, run `ssh -N -L 5176:127.0.0.1:5176 user@server` on your local machine. Use Ctrl+C to stop a foreground process.
 
-## Model output troubleshooting
-
-Normal setup only requires model names, URLs, and keys. The shared model client
-attempts up to two recoveries for truncated or empty responses. A truncation
-regenerates the complete result with a larger output budget, automatically growing
-up to 32768 tokens. An explicitly larger configured budget is preserved and is
-not increased further. Partial JSON is never concatenated or accepted as success.
-Network and rate-limit retries are separately bounded; authentication and invalid
-parameter errors fail directly.
-
-If the service's own limits or reasoning budget still prevent a complete response,
-optionally add `max_output_tokens` and supported `thinking` / `reasoning_effort`
-settings to the existing `llm` block. The application does not identify models by
-name or automatically disable reasoning. Support responses retain a nonempty
-`response_text` check and one schema regeneration attempt. Restart the application
-after changing configuration, then resume a failed task from the UI.
-
-## Data and upgrade policy
-
-Keep the complete writable project directory when backing up or moving a
-deployment. It contains local provider configuration, installed resources,
-`skills/local`, `state`, logs, and user artifacts. Upgrade the wheel or source
-code without deleting this directory; the initialization command preserves
-existing files.
-
-The repository currently contains code and synthetic examples. Full extracted
-knowledge, prebuilt indexes, and simulation collections are separate resources
-and must be installed with their own source, version, checksum, and license
-metadata. Do not present the synthetic demo as clinical guidance.
-
-For a source release, run the focused test suite and rebuild the UI:
+From a second terminal, check both endpoints. `/health` checks the application. `support_supervision.ready` should be `true` when the workspace has selected a compatible supervision index. Use the live checks in step 4 to confirm model connectivity.
 
 ```bash
-python -m pip install -e '.[dev,retrieval]'
-python -m pytest -q -o addopts='' \
-  tests/test_standalone_kernel.py tests/test_theraskill*.py \
-  tests/smoke_theraskill_install.py \
-  --ignore=tests/test_theraskill_agent_regression.py
+curl -fsS http://127.0.0.1:5176/health
+curl -fsS http://127.0.0.1:5176/api/resources/readiness
+```
+
+Search for `peer pressure` in the knowledge workspace. Inspect a match to see bilingual tags and linked steps. See [courses](learning.en.md) and [simulation](simulated_patients.en.md) for practice workflows.
+
+## 6. Update and recover
+
+Stop this application instance. Back up the workspace, including `configs/`, `data/`, `state/`, `skills/local/` and `artifacts/`. At the source root, check the branch and make sure the tree is clean before updating and rebuilding the web apps.
+
+```bash
+git branch --show-current
+git status --short
+git pull --ff-only origin feature/skill-grounding
+source .venv/bin/activate
+python -m pip install -e .
+npm ci
 npm run build
-python -m build
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+theraskill-agent status --json
+theraskill-agent index verify --index tsa-supervision-bge-m3
 ```
 
-## Verify workflows and recover jobs
+Code updates and knowledge activation are separate operations. Verify an already installed resource in place. Validate a new revision in a separate workspace before following the [upgrade workflow](workflows.en.md). For recovery, restore a known application version with its matching workspace backup.
 
-A health check confirms connectivity. After deployment, also exercise transcript review and ZIP download, a small extraction run, a valid training session and its review, an expert response review, and a course batch. Tasks & history and the workspace histories reopen saved work. Batch and extraction jobs can retry unfinished items; simulation state updates and reviews have separate retry actions. Sessions without both dialogue roles, or with incomplete state updates, are not evaluable and cannot receive training ratings.
-
-Keep `llm.max_output_tokens`, `llm.retry_attempts`, and optional `llm.thinking` in the local provider block. Scenario generation and patient engines follow the configured budget by default. The shared extraction template no longer overrides it with 4096. Some services count reasoning against the same budget; verify real workflows before choosing a budget or reasoning settings. Only use fields supported by your service, for example:
-
-```yaml
-llm:
-  # Add these alongside your existing model/base_url/api_key settings.
-  max_output_tokens: 8192
-  retry_attempts: 2
-  thinking:
-    type: disabled
-```
-
-There is no model-name condition or automatic reasoning change for other providers. Truncated output and upstream disconnects produce explicit failures with recovery actions. Each interactive Assistant model request waits at most 60 seconds and does not retry network failures; a complete turn may still take longer because it can include multiple requests and retrieval. The next Assistant turn reads saved provider changes, while jobs already running keep their original settings. Restart the application if another workspace still uses the previous connection. Preserve results from different settings separately.
-
-## Interactive workflows and reviewed upgrades
-
-See the [workflow guide](workflows.en.md) for durable skill execution, extraction-to-index governance, behavioral baselines and course practice. These routes share the existing workbench; no new port or runtime dependency is required. Back up `data/theraskill/tasks`, `data/theraskill/evaluations`, course/session databases and `skills/local` alongside existing data.
-
-A first index can initialize an empty installation. Replacing an active index or an existing skill requires a reviewed behavior comparison report; pass `--behavior-report REPORT_ID` to `knowledge activate` or `skill install --overwrite`. Knowledge preview promotion requires the same gate in the expert UI. Old reports are invalid after changes to evaluated artifacts, model settings or the evaluator. Keep historical reports and create a new evaluation.
-
-## Offline installation
-
-See the [offline deployment guide](deployment_offline.en.md) for installation on another Ubuntu 22.04 server without network access.
-
-## Resource ZIPs and readiness
-
-Follow [Resource installation](resource_installation.en.md) for general knowledge and simulation ZIPs. ZIP64 installation checks every file's size and SHA-256. Install each ZIP through its workbench section or directly with `--archive`. Restart after the first simulation installation; existing active indexes are not replaced automatically.
-
-The home page shows provider configuration, explicit live connection checks, active resources and skill requirements. Configuration checks make no model requests. All 12 bundled skills declare required runtime tools; missing tools or dependencies are reported before a model call.
-
-`configs/theraskill/text.yaml` controls extraction segments (6000 characters with 300-character overlap by default) and review windows. Original spelling and offsets remain intact; planning samples span the source. Review covers all turns by default; an explicit `--max-turns` requests a sample. Agent tasks pause at the context budget and allow a budget change without silently dropping history.
-
-## Course feedback
-
-Course and micro-practice feedback uses the existing LLM and active knowledge index, in the same application process. No extra endpoint or package is needed. See the [learning guide](learning.en.md) for the teacher/learner workflow and the data directories to back up.
-
-## Support turns and knowledge details
-
-Greetings, acknowledgements and explicit product-navigation questions can skip the routing model and knowledge retrieval and generate a brief response directly. Psychological support requests and conversations with safety context retain the regular flow. Messages distinguish skipped retrieval from a search with no usable evidence. Searching existing knowledge is separate from extracting new knowledge; a support message does not start an extraction job.
-
-Support chat reads the unpacked V8 snapshot. Editing a [general knowledge citation](knowledge_and_indexes.en.md#inspect-and-edit-cited-knowledge) affects only the candidate general index.
+| Symptom | Resolution |
+|---|---|
+| Blank page or missing assets | Check all four web builds and the active interpreter, restart the app and refresh the page |
+| Verification succeeds but retrieval fails | Check workspace, port, model name and revision. Build a new index from the knowledge ZIP after changing the embedding identity |
+| Resource ID already exists | Inspect `theraskill-agent knowledge list`. Give changed contents a new ID |
+| Chat request returns 401 or output is truncated | Check the model ID, URL, key and output limit. Adjust `llm.max_output_tokens` and provider-specific reasoning options when needed |
+| Interrupted task | Open Tasks & history to inspect the failing step, evidence and resumable checkpoints. See [workflows](workflows.en.md) |

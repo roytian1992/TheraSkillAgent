@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
+import { SupervisionFilters, SupervisionHit, emptySelection, restoreSelection, selectedFilters, selectedTags, searchWarning } from './SupervisionSearch'
+import type { SupervisionFields } from './SupervisionSearch'
 import { CheckCircle2, Database, ExternalLink, Layers3, Plus, Search } from 'lucide-react'
 import { KnowledgeJobView } from '../../shared/KnowledgeEntry'
 import type { KnowledgeJob } from '../../shared/knowledge'
 import { knowledgeLabel, knowledgePreview } from '../../shared/knowledgePresentation'
 
-type BuildProgress = { stage?: string; counts?: Record<string, number>; bytes?: number; total_bytes?: number; completed?: number; total?: number }
+type BuildProgress = { stage?: string; key_vectors?: number; total_keys?: number; counts?: Record<string, number>; bytes?: number; total_bytes?: number; completed?: number; total?: number }
 type Job = { id: string; operation: string; status: string; parameters: Record<string, unknown>; progress?: BuildProgress; result?: unknown; error?: string; error_code?: string }
-type Resource = { id: string; path?: string; manifest: { index_id?: string; counts?: Record<string, number>; files?: Record<string, { size: number }>; input?: { mode: string; knowledge_sha256?: string } } }
+type Resource = { id: string; path?: string; manifest: { index_id?: string; knowledge_sha256?: string; provenance?: { profile?: string }; counts?: Record<string, number>; files?: Record<string, { size: number }>; supervision?: { tags: number; situation_count: number; total_vectors: number }; input?: { mode: string; profile?: string; knowledge_sha256?: string } } }
 type Catalog = { indexes: Resource[]; knowledge: Resource[]; simulation: Resource[]; active?: { index: string; index_id: string; mode: string }; previous?: unknown; jobs: Job[] }
-type Hit = { canonical_label?: string; retrieval_text: string; release_unit_id: string; primary_language?: string; primary_evidence_tier?: string; dedup_family?: string }
-type Result = { counts?: Record<string, number>; hits?: Hit[]; matches?: Hit[]; query_understanding?: { normalized_query: string; concepts: string[]; route: { preferred_families: string[] } }; count?: number; warnings?: string[]; embedding_requests_estimate?: number; source_bytes?: number; disk_estimate_bytes?: number }
+type Hit = SupervisionFields & { canonical_label?: string; retrieval_text: string; release_unit_id: string; primary_language?: string; primary_evidence_tier?: string; dedup_family?: string }
+type Result = { retrieval_mode?: string; diagnostics?: { context?: { enabled: boolean } }; supervision?: { total_vectors: number; tags: number; situation_count: number }; counts?: Record<string, number>; hits?: Hit[]; matches?: Hit[]; query_understanding?: { normalized_query: string; concepts: string[]; route: { preferred_families: string[] } }; count?: number; warnings?: string[]; embedding_requests_estimate?: number; source_bytes?: number; disk_estimate_bytes?: number }
 type Tab = 'browse' | 'add' | 'manage'
 
 function newIndexId() {
@@ -25,12 +27,14 @@ function BuildProgressView({ progress, status, locale }: { progress?: BuildProgr
   const zh = locale === 'zh'
   const counts = progress?.counts || {}
   const embedding = progress?.stage === 'embedding'
-  const current = embedding ? counts.vectors : progress?.stage === 'checking_databases' ? progress?.completed : progress?.bytes
-  const total = embedding ? counts.embedding_eligible : progress?.stage === 'checking_databases' ? progress?.total : progress?.total_bytes
+  const auxiliary = progress?.stage === 'embedding_keys'
+  const current = auxiliary ? progress.key_vectors : embedding ? counts.vectors : progress?.stage === 'checking_databases' ? progress?.completed : progress?.bytes
+  const total = auxiliary ? progress.total_keys : embedding ? counts.embedding_eligible : progress?.stage === 'checking_databases' ? progress?.total : progress?.total_bytes
   const percent = typeof current === 'number' && typeof total === 'number' && total > 0
-    && ['lexical', 'embedding', 'lexical_complete', 'finalizing', 'verifying', 'checking_databases'].includes(progress?.stage || '')
+    && ['lexical', 'embedding', 'embedding_keys', 'lexical_complete', 'finalizing', 'verifying', 'checking_databases'].includes(progress?.stage || '')
     ? Math.min(100, Math.round(current / total * 100)) : null
-  const phase = embedding ? (zh ? '生成语义向量' : 'Generating semantic vectors')
+  const phase = auxiliary ? (zh ? '生成英文、场景和 Skill 向量' : 'Encoding English, scenario and Skill keys')
+    : embedding ? (zh ? '生成语义向量' : 'Generating semantic vectors')
     : progress?.stage === 'optimizing' ? (zh ? '优化关键词索引' : 'Optimizing keyword index')
       : progress?.stage === 'finalizing' ? (zh ? '整理索引文件' : 'Finalizing index files')
         : progress?.stage === 'verifying' ? (zh ? '核对索引完整性' : 'Verifying index integrity')
@@ -43,9 +47,10 @@ function BuildProgressView({ progress, status, locale }: { progress?: BuildProgr
         : status === 'queued' ? (zh ? '等待开始' : 'Waiting to start')
           : (zh ? '准备索引' : 'Preparing index')
   return <div className="knowledge-build-progress"><div><strong>{phase}</strong><span>{percent === null ? (zh ? '处理中' : 'In progress') : `${percent}%`}</span></div><progress aria-label={phase} value={percent === null ? undefined : percent} max={100} />
+    {auxiliary && <small>{current} / {total} {zh ? '个辅助向量' : 'auxiliary vectors'}</small>}
     {embedding && <small>{(counts.vectors || 0).toLocaleString()} / {(counts.embedding_eligible || 0).toLocaleString()} {zh ? '条向量' : 'vectors'}</small>}
     {progress?.stage === 'checking_databases' && <small>{progress.completed || 0} / {progress.total || 3} {zh ? '个数据库' : 'databases'}</small>}
-    {!embedding && progress?.stage !== 'checking_databases' && typeof counts.total === 'number' && <small>{counts.total.toLocaleString()} {zh ? '条知识已处理' : 'records processed'}</small>}
+    {!embedding && !auxiliary && progress?.stage !== 'checking_databases' && typeof counts.total === 'number' && <small>{counts.total.toLocaleString()} {zh ? '条知识已处理' : 'records processed'}</small>}
   </div>
 }
 
@@ -61,6 +66,7 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
   const [reuseLexical, setReuseLexical] = useState('')
   const [browseIndex, setBrowseIndex] = useState('')
   const [skill, setSkill] = useState('emotional-support')
+  const [facets, setFacets] = useState(emptySelection)
   const [languageFilter, setLanguageFilter] = useState('')
   const [archive, setArchive] = useState('')
   const [simulationArchive, setSimulationArchive] = useState('')
@@ -78,6 +84,7 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
 
   const activeName = catalog.active?.index.split('/').pop() || ''
   const selectedIndex = browseIndex || activeName || catalog.indexes[0]?.id || ''
+  const profile = catalog.indexes.find(item => item.id === selectedIndex)?.manifest.supervision
   const activeResource = catalog.indexes.find(item => item.id === activeName)
   const result = detail as Result | null
   const selectedKnowledge = catalog.knowledge.find(item => item.id === source || item.path === source)
@@ -148,8 +155,9 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
     setQuery(String(job.parameters?.query || ''))
     setSkill(String(job.parameters?.skill || 'emotional-support'))
     setBrowseIndex(String(job.parameters?.index || ''))
-    const filters = job.parameters?.filters as { language?: string } | undefined
+    const filters = job.parameters?.filters as Record<string, string> | undefined
     setLanguageFilter(String(filters?.language || ''))
+    setFacets(restoreSelection(filters))
   }, [catalog.jobs, linkedJob, selectedJob])
   useEffect(() => {
     setLinkedJob(null)
@@ -163,7 +171,7 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
         if (!response.ok) throw new Error(typeof value.detail === 'string' ? value.detail : 'Unable to load resource job')
         if (cancelled) return
         setLinkedJob(value); setDetail(value.result ?? null)
-        if (['queued', 'running'].includes(value.status)) timer = window.setTimeout(poll, 1500)
+        if (['queued', 'running'].includes(value.status)) timer = window.setTimeout(poll, value.operation === 'search' ? 350 : 1500)
         else void refresh().catch(reason => setError(String(reason)))
       } catch (reason) { if (!cancelled) setError(String(reason)) }
     }
@@ -171,24 +179,33 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
     return () => { cancelled = true; controller.abort(); if (timer) window.clearTimeout(timer) }
   }, [selectedJob])
 
-  const search = () => selectedIndex && query.trim() && void submit('search', {
-    index: selectedIndex, query: query.trim(), skill, production: true,
-    ...(languageFilter ? { filters: { language: languageFilter } } : {}),
-  })
+  const search = (values = facets) => {
+    const text = query.trim() || (profile ? selectedTags(values)[0] : '')
+    if (!selectedIndex || !text) return
+    const filters = profile
+      ? selectedFilters(values)
+      : languageFilter ? { language: languageFilter } : {}
+    void submit('search', { index: selectedIndex, query: text, skill, production: true, filters })
+  }
   const uploadKnowledge = async (file?: File) => {
     if (!file) return
     setBusy(true); setError('')
-    try { const value = await request('/upload', { method: 'POST', body: file }); setSource(value.knowledge); setDetail(value.plan); await refresh() }
+    try { const value = await request('/upload', { method: 'POST', body: file }); setSource(value.knowledge); if (value.plan?.supervision) setMode('hybrid'); setDetail(value.plan); await refresh() }
     catch (reason) { setError(String(reason)) } finally { setBusy(false) }
   }
-  const uploadPackage = async (file: File | undefined, kind: 'knowledge' | 'simulation' = 'knowledge') => {
+  const uploadPackage = async (file: File | undefined, kind: 'knowledge' | 'index' | 'simulation' = 'knowledge') => {
     if (!file) return
     setBusy(true); setError('')
     try {
-      const endpoint = kind === 'simulation' ? '/upload-simulation-package' : '/upload-knowledge-package'
+      const endpoint = `/upload-${kind}-package`
       const value = await request(endpoint, { method: 'POST', body: file }); selectJob(value.id); setTab('manage'); await refresh()
     }
     catch (reason) { setError(String(reason)) } finally { setBusy(false) }
+  }
+  const matchingSource = (item: Resource) => {
+    const input = item.manifest.input
+    if (!input?.profile || !input.knowledge_sha256) return undefined
+    return catalog.knowledge.find(k => k.manifest.knowledge_sha256 === input.knowledge_sha256)?.id
   }
   const reportsFor = (item: Resource) => reports.filter(report => report.gate?.status === 'passed' && report.target?.index_id === item.manifest.index_id)
   const evidenceHref = (hit: Hit) => {
@@ -211,15 +228,27 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
 
     {tab === 'browse' && <div className="knowledge-flow"><div className="knowledge-flow-heading"><h2>{t('想找什么知识？', 'What knowledge are you looking for?')}</h2><p>{t('输入一个真实问题，例如“首次会谈如何回应焦虑”。结果来自现有知识，不会生成新条目。', 'Enter a real question, such as “How should I respond to anxiety in a first session?” Results come from existing knowledge.')}</p></div>
       {catalog.indexes.length === 0 ? <div className="knowledge-empty">{t('还没有可检索的知识。', 'No searchable knowledge is installed.')} <button onClick={() => setTab('add')}>{t('添加知识', 'Add knowledge')}</button></div> : <>
-        <div className="knowledge-search-row"><input aria-label={t('查找知识', 'Find knowledge')} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') search() }} placeholder={t('描述你想解决的问题', 'Describe the question you want to answer')} /><button className="primary" disabled={busy || !query.trim()} onClick={search}><Search size={16} />{t('查找', 'Search')}</button></div>
-        <div className="knowledge-search-options"><label>{t('用于哪个功能', 'Used for')}<select value={skill} onChange={event => setSkill(event.target.value)}><option value="emotional-support">{t('支持对话', 'Support conversation')}</option><option value="risk-triage">{t('风险沟通', 'Risk communication')}</option><option value="cognitive-reframing-support">{t('认知重构', 'Cognitive reframing')}</option><option value="rebt-belief-work-support">REBT</option><option value="synthetic-dialogue-builder">{t('情景生成', 'Scenario creation')}</option><option value="therapy-response-reviewer">{t('回应评阅', 'Response review')}</option></select></label><details><summary>{t('更换知识版本或筛选语言', 'Choose another version or filter language')}</summary><div className="knowledge-search-filters"><label>{t('知识版本', 'Knowledge version')}<select value={selectedIndex} onChange={event => setBrowseIndex(event.target.value)}>{catalog.indexes.map(item => <option key={item.id} value={item.id}>{item.id}{item.id === activeName ? t('（当前使用）', ' (active)') : ''}</option>)}</select></label><label>{t('语言', 'Language')}<select value={languageFilter} onChange={event => setLanguageFilter(event.target.value)}><option value="">{t('全部语言', 'All languages')}</option><option value="zh">中文</option><option value="en">English</option></select></label></div></details></div>
+        <div className="knowledge-search-row"><input aria-label={t('查找知识', 'Find knowledge')} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) search() }} placeholder={t('描述你想解决的问题', 'Describe the question you want to answer')} /><button className="primary" disabled={busy || (!query.trim() && !(profile && selectedTags(facets).length))} onClick={() => search()}><Search size={16} />{t('查找', 'Search')}</button></div>
+        <div className="knowledge-search-options"><label>{t('用于哪个功能', 'Used for')}<select value={skill} onChange={event => setSkill(event.target.value)}><option value="emotional-support">{t('支持对话', 'Support conversation')}</option><option value="risk-triage">{t('风险沟通', 'Risk communication')}</option><option value="cognitive-reframing-support">{t('认知重构', 'Cognitive reframing')}</option><option value="rebt-belief-work-support">REBT</option><option value="synthetic-dialogue-builder">{t('情景生成', 'Scenario creation')}</option><option value="therapy-response-reviewer">{t('回应评阅', 'Response review')}</option></select></label><details><summary>{profile ? t('更换知识版本', 'Change knowledge version') : t('更换知识版本或筛选语言', 'Choose another version or filter language')}</summary><div className="knowledge-search-filters"><label>{t('知识版本', 'Knowledge version')}<select value={selectedIndex} onChange={event => { setBrowseIndex(event.target.value); setFacets(emptySelection); setDetail(null) }}>{catalog.indexes.map(item => <option key={item.id} value={item.id}>{item.id}{item.id === activeName ? t('（当前使用）', ' (active)') : ''}</option>)}</select></label>{!profile && <label>{t('正文语言', 'Text language')}<select value={languageFilter} onChange={event => setLanguageFilter(event.target.value)}><option value="">{t('全部语言', 'All languages')}</option><option value="zh">中文</option><option value="en">English</option></select></label>}</div></details></div>
+        {profile && <SupervisionFilters index={selectedIndex} value={facets} update={setFacets} submit={() => search()} t={t} />}
         {currentJob?.operation === 'search' && <p className="knowledge-job-status" role="status">{t('查找知识', 'Search')} · {statusName(currentJob.status)}{currentJob.error && ' · ' + currentJob.error}</p>}
-        {currentJob?.operation === 'search' && result && <section className="knowledge-search-results"><h3>{t('找到的知识', 'Knowledge found')} · {count(result.count ?? resultMatches.length)}</h3>{result.warnings?.map(warning => <p key={warning} role="status">{warning}</p>)}{resultMatches.length === 0 && <p>{t('没有找到匹配内容。可以换一种问法，或检查所选知识版本。', 'No matches found. Try rephrasing or checking the selected knowledge version.')}</p>}{resultMatches.map(hit => <article className="knowledge-hit" key={hit.release_unit_id}><div><strong>{hitTitle(hit)}</strong><span>{[hit.dedup_family ? familyName(hit.dedup_family) : '', hit.primary_language?.toUpperCase()].filter(Boolean).join(' · ')}</span></div>{hitText(hit) && <p>{hitText(hit)}</p>}<a href={evidenceHref(hit)}>{t('查看完整知识与编辑', 'View full knowledge and edit')} <ExternalLink size={14} /></a></article>)}{result.query_understanding && <details><summary>{t('查看系统如何理解问题', 'How the question was interpreted')}</summary><p>{result.query_understanding.normalized_query}</p><p>{result.query_understanding.route.preferred_families.map(familyName).join(' · ')}</p><p>{result.query_understanding.concepts.join(', ')}</p></details>}</section>}
+        {currentJob?.operation === 'search' && result && <section className="knowledge-search-results"><h3>{t('找到的知识', 'Knowledge found')} · {count(result.count ?? resultMatches.length)}</h3>{result.retrieval_mode?.startsWith('supervision_') && <p>{result.retrieval_mode === 'supervision_reranked' ? t('双语混合检索与本地重排', 'Bilingual hybrid search with local reranking') : result.retrieval_mode === 'supervision_full' ? t('双语混合检索', 'Bilingual hybrid search') : t('词面与标签检索', 'Lexical and tag search')}</p>}{result.diagnostics?.context?.enabled && <p>{t('严格情境筛选已启用', 'Strict context check enabled')}</p>}{result.warnings?.map(warning => <p key={warning} role="status">{searchWarning(warning, t)}</p>)}{resultMatches.length === 0 && !result.warnings?.length && <p>{t('没有找到匹配内容。可以换一种问法，或检查所选知识版本。', 'No matches found. Try rephrasing or checking the selected knowledge version.')}</p>}{resultMatches.map(hit => <article className="knowledge-hit" key={hit.release_unit_id}><div><strong>{hitTitle(hit)}</strong><span>{[hit.dedup_family ? familyName(hit.dedup_family) : '', hit.primary_language?.toUpperCase()].filter(Boolean).join(' · ')}</span></div>{hitText(hit) && <p>{hitText(hit)}</p>}<SupervisionHit hit={hit} t={t} onTag={tag => { const next = { ...facets, tag }; setFacets(next); search(next) }} /><a href={evidenceHref(hit)}>{t('查看完整知识与编辑', 'View full knowledge and edit')} <ExternalLink size={14} /></a></article>)}{result.query_understanding && <details><summary>{t('查看系统如何理解问题', 'How the question was interpreted')}</summary><p>{result.query_understanding.normalized_query}</p><p>{result.query_understanding.route.preferred_families.map(familyName).join(' · ')}</p><p>{result.query_understanding.concepts.join(', ')}</p></details>}</section>}
       </>}</div>}
 
     {tab === 'add' && <div className="knowledge-flow"><div className="knowledge-flow-heading"><h2>{t('添加资源', 'Add resources')}</h2><p>{t('知识和模拟场景分别安装、分别管理。知识包用于检索和回应，场景包用于模拟训练；两者不会互相替换。', 'Knowledge and simulation resources are installed and managed separately. Knowledge packages power retrieval; simulation packages power training. They never replace each other.')}</p></div>
+      <section className="knowledge-entry">
+        <h3>{t('安装已构建的索引', 'Install a prebuilt index')}</h3>
+        <p>{t('有配套索引时可直接安装，无需重新生成向量。请先安装下方知识包，便于检查正文与来源。', 'Install a matching index to reuse its vectors. Install the source ZIP below first to inspect and edit the text.')}</p>
+        <label className="knowledge-file-picker">{t('选择索引 ZIP', 'Choose index ZIP')}
+          <input aria-label={t('索引 ZIP', 'Index ZIP')} type="file" accept=".zip" disabled={busy}
+            onChange={event => void uploadPackage(event.target.files?.[0], 'index')} />
+        </label>
+      </section>
       <section className="knowledge-entry"><h3>{t('安装模拟场景包', 'Install a simulation package')}</h3><p>{t('场景包包含场景注册表和患者/案例素材，只会安装到模拟资源目录。它不会创建知识索引。', 'A simulation package contains a scenario registry and patient/case assets. It is installed only into the simulation resource directory and never creates a knowledge index.')}</p><label className="knowledge-file-picker">{t('选择场景 ZIP', 'Choose simulation ZIP')}<input aria-label={t('场景 ZIP', 'Simulation ZIP')} type="file" accept=".zip,.tar.gz" disabled={busy} onChange={event => void uploadPackage(event.target.files?.[0], 'simulation')} /></label><label>{t('服务器上的场景包路径', 'Server path to simulation package')}<input value={simulationArchive} onChange={event => setSimulationArchive(event.target.value)} placeholder="/path/to/simulation.zip" /></label><button disabled={busy || !simulationArchive} onClick={() => { setTab('manage'); void submit('install', { archive: simulationArchive, expected_kind: 'simulation' }) }}>{t('安装路径中的场景包', 'Install simulation from path')}</button><p className="knowledge-selected-source">{catalog.simulation.length ? `${t('已安装场景版本：', 'Installed simulation versions: ')}${catalog.simulation.map(item => item.id).join('、')}` : t('尚未安装模拟场景。', 'No simulation package installed yet.')}</p></section>
-        <div className="knowledge-add-grid"><section><h3>{t('安装知识包', 'Install a knowledge package')}</h3><p>{t('选择知识 ZIP。系统会检查包内容；模拟场景包会被拒绝。', 'Choose a knowledge ZIP. Simulation packages are rejected before installation.')}</p><label className="knowledge-file-picker">{t('选择知识 ZIP', 'Choose knowledge ZIP')}<input aria-label={t("知识 ZIP", "Knowledge ZIP")} type="file" accept=".zip,.tar.gz" disabled={busy} onChange={event => void uploadPackage(event.target.files?.[0])} /></label></section><section><h3>{t('使用自己的结构化知识', 'Use structured knowledge')}</h3><p>{t('上传 JSONL 文件，或选择已安装的知识。构建完成后需检查并启用。', 'Upload a JSONL file or choose installed knowledge. Check and activate the built index afterwards.')}</p><label>{t('选择已安装知识', 'Select installed knowledge')}<select value={source && catalog.knowledge.some(item => item.id === source) ? source : ''} onChange={event => setSource(event.target.value)}><option value="">{t('请选择', 'Choose knowledge')}</option>{catalog.knowledge.map(item => <option key={item.id} value={item.id}>{item.id} · {count(item.manifest.counts?.total)} {t('条', 'records')}</option>)}</select></label><label className="knowledge-file-picker">{t('上传 JSONL', 'Upload JSONL')}<input type="file" accept=".jsonl" disabled={busy} onChange={event => void uploadKnowledge(event.target.files?.[0])} /></label>{source && <p className="knowledge-selected-source">{t('已选择：', 'Selected: ')}{source}</p>}
+        <div className="knowledge-add-grid"><section><h3>{t('安装知识包', 'Install a knowledge package')}</h3><p>{t('选择知识源 ZIP。已构建的索引请在上方单独安装。', 'Choose the knowledge source ZIP. Install a prebuilt index separately above.')}</p><label className="knowledge-file-picker">{t('选择知识 ZIP', 'Choose knowledge ZIP')}<input aria-label={t("知识 ZIP", "Knowledge ZIP")} type="file" accept=".zip,.tar.gz" disabled={busy} onChange={event => void uploadPackage(event.target.files?.[0])} /></label></section><section><h3>{t('使用自己的结构化知识', 'Use structured knowledge')}</h3><p>{t('上传 JSONL 文件，或选择已安装的知识。构建完成后需检查并启用。', 'Upload a JSONL file or choose installed knowledge. Check and activate the built index afterwards.')}</p><label>{t('选择已安装知识', 'Select installed knowledge')}<select value={source && catalog.knowledge.some(item => item.id === source) ? source : ''} onChange={event => {
+          setSource(event.target.value)
+          if (catalog.knowledge.find(k => k.id === event.target.value)?.manifest.provenance?.profile === 'supervision-bilingual-v1') setMode('hybrid')
+        }}><option value="">{t('请选择', 'Choose knowledge')}</option>{catalog.knowledge.map(item => <option key={item.id} value={item.id}>{item.id} · {count(item.manifest.counts?.total)} {t('条', 'records')}</option>)}</select></label><label className="knowledge-file-picker">{t('上传 JSONL', 'Upload JSONL')}<input type="file" accept=".jsonl" disabled={busy} onChange={event => void uploadKnowledge(event.target.files?.[0])} /></label>{source && <p className="knowledge-selected-source">{t('已选择：', 'Selected: ')}{source}</p>}
           <label>{t('检索方式', 'Retrieval method')}<select value={mode} onChange={event => setMode(event.target.value)}><option value="lexical">{t('关键词检索', 'Keyword search')}</option><option value="hybrid">{t('语义与关键词检索', 'Semantic and keyword search')}</option></select></label><p className="knowledge-cost-note">{mode === 'hybrid' ? t('同时匹配关键词和相近表达，需要已配置的 Embedding 服务；构建时间与费用会随知识量增加。', 'Matches keywords and related wording. Requires a configured embedding service; build time and cost grow with the collection.') : t('按问题中的词语查找知识，无需 Embedding 服务。适合先建立可用的知识版本。', 'Finds knowledge by words in the question. No embedding service is needed.')}</p>
           <details><summary>{t('高级构建选项', 'Advanced build options')}</summary><label>{t('新版本 ID', 'New version ID')}<input value={indexId} onChange={event => setIndexId(event.target.value)} /></label><label>{t('知识文件路径或 ID', 'Knowledge file path or ID')}<input value={source} onChange={event => setSource(event.target.value)} placeholder="examples/knowledge/demo.jsonl" /></label>{mode === 'hybrid' && <label>{t('复用已有关键词数据', 'Reuse keyword data')}<select value={reuseLexical} onChange={event => setReuseLexical(event.target.value)}><option value="">{t('重新构建', 'Build from scratch')}</option>{catalog.indexes.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}</select></label>}<button disabled={busy || !source} onClick={() => { setTab('manage'); void submit('plan', { knowledge: source, index_id: indexId, mode }) }}>{t('预览工作量', 'Preview workload')}</button></details>
           {sourceBytes > 0 && <p className="knowledge-cost-note" role="note">{t(`知识文件占 ${formatBytes(sourceBytes)}；关键词索引粗略预估还需 ${formatBytes(sourceBytes * 6)}。请确认安装目录的可用空间及当前用户配额。`, `Knowledge uses ${formatBytes(sourceBytes)}; the keyword index may need about ${formatBytes(sourceBytes * 6)} more. Check free space and your user quota for the installation directory.`)}</p>}
@@ -234,9 +263,9 @@ export default function KnowledgeStudio({ locale, onBack }: { locale: 'zh' | 'en
       {currentJob && <section className="knowledge-job-status" role="status"><strong>{operationName(currentJob.operation)} · {statusName(currentJob.status)}</strong>{currentJob.error && <p role="alert">{jobError(currentJob)}</p>}{['queued', 'running'].includes(currentJob.status) && <p>{t('任务在后台进行，关闭页面后仍可回来查看。', 'The task continues in the background; you can return later.')}</p>}{['build', 'verify', 'activate'].includes(currentJob.operation) && ['queued', 'running'].includes(currentJob.status) && <BuildProgressView progress={currentJob.progress} status={currentJob.status} locale={locale} />}{['failed', 'cancelled', 'interrupted'].includes(currentJob.status) && currentJob.operation === 'build' && <button disabled={busy} onClick={() => void submit('build', { ...currentJob.parameters, resume: true })}>{t('从已保存进度继续', 'Resume saved progress')}</button>}{['queued', 'running'].includes(currentJob.status) && <button onClick={() => void request(`/jobs/${currentJob.id}/cancel`, { method: 'POST' }).then(refresh).catch(reason => setError(String(reason)))}>{t('取消', 'Cancel')}</button>}</section>}
       {currentJob?.operation === 'plan' && result?.counts && <div className="knowledge-plan-summary" role="status"><strong>{t('预计处理', 'Estimated workload')}: {count(result.counts.total)} {t('条知识，其中', 'records, with')} {count(result.counts.eligible)} {t('条可用于查找', 'searchable')}</strong><p>{t('预计模型请求', 'Estimated model requests')}: {count(result.embedding_requests_estimate)}</p>{typeof result.disk_estimate_bytes === 'number' && <p>{t('预计新增索引空间（粗略）', 'Estimated additional index space (rough)')}: {formatBytes(result.disk_estimate_bytes)}</p>}<button onClick={() => setTab('add')}>{t('返回并生成版本', 'Return to build a version')}</button></div>}
       {catalog.indexes.length === 0 && <div className="knowledge-empty">{t('还没有知识版本。', 'No knowledge versions yet.')} <button onClick={() => setTab('add')}>{t('添加知识', 'Add knowledge')}</button></div>}
-      <div className="knowledge-version-list">{catalog.indexes.map(item => { const current = item.id === activeName; const availableReports = reportsFor(item); const canActivate = !catalog.active || current || !!behaviorReport && availableReports.some(report => report.id === behaviorReport); return <article className={'knowledge-version' + (linkedCandidate === item.id ? ' selected-candidate' : '')} id={'resource-index-' + encodeURIComponent(item.id)} key={item.id}><div className="knowledge-version-heading"><div><strong>{item.id}</strong><span>{count(item.manifest.counts?.indexed)} {t('条可检索记录', 'searchable records')} · {item.manifest.input?.mode === 'hybrid' ? t('语义与关键词检索', 'Semantic and keyword search') : t('关键词检索', 'Keyword search')}</span></div>{current && <em>{t('当前使用', 'Active')}</em>}</div><div className="resource-actions"><button disabled={busy} onClick={() => void submit('verify', { index: item.id })}>{t('验证', 'Verify')}</button><button disabled={busy || current || !canActivate} onClick={() => void submit('activate', { index: item.id, report_id: behaviorReport || undefined })}>{t('启用', 'Activate')}</button><button onClick={() => { setBrowseIndex(item.id); setTab('browse') }}>{t('查找测试', 'Try searching')}</button></div>{!current && catalog.active && <div className="knowledge-version-review"><span>{t('更换当前版本需要通过效果比较和人工复核。', 'Changing the active version requires a passing comparison and human review.')}</span><a href={'/?workspace=evaluation&index=' + encodeURIComponent(item.id)}>{t('检查这个版本', 'Check this version')} <ExternalLink size={13} /></a>{availableReports.length > 0 && <label>{t('通过检查的报告', 'Passing report')}<select value={availableReports.some(report => report.id === behaviorReport) ? behaviorReport : ''} onChange={event => setBehaviorReport(event.target.value)}><option value="">{t('选择报告', 'Choose a report')}</option>{availableReports.map(report => <option key={report.id} value={report.id}>{report.created_at} · {report.id}</option>)}</select></label>}</div>}</article> })}</div>
+      <div className="knowledge-version-list">{catalog.indexes.map(item => { const current = item.id === activeName; const availableReports = reportsFor(item); const canActivate = !catalog.active || current || !!behaviorReport && availableReports.some(report => report.id === behaviorReport); return <article className={'knowledge-version' + (linkedCandidate === item.id ? ' selected-candidate' : '')} id={'resource-index-' + encodeURIComponent(item.id)} key={item.id}><div className="knowledge-version-heading"><div><strong>{item.id}</strong><span>{count(item.manifest.counts?.indexed)} {t('条可检索记录', 'searchable records')} · {item.manifest.input?.mode === 'hybrid' ? t('语义与关键词检索', 'Semantic and keyword search') : t('关键词检索', 'Keyword search')}</span></div>{current && <em>{t('当前使用', 'Active')}</em>}</div><div className="resource-actions"><button disabled={busy} onClick={() => void submit('verify', { index: item.id })}>{t('验证', 'Verify')}</button><button disabled={busy || current || !canActivate} onClick={() => void submit('activate', { index: item.id, knowledge: matchingSource(item), report_id: behaviorReport || undefined })}>{t('启用', 'Activate')}</button><button onClick={() => { setBrowseIndex(item.id); setTab('browse') }}>{t('查找测试', 'Try searching')}</button></div>{!current && catalog.active && <div className="knowledge-version-review"><span>{t('更换当前版本需要通过效果比较和人工复核。', 'Changing the active version requires a passing comparison and human review.')}</span><a href={'/?workspace=evaluation&index=' + encodeURIComponent(item.id)}>{t('检查这个版本', 'Check this version')} <ExternalLink size={13} /></a>{availableReports.length > 0 && <label>{t('通过检查的报告', 'Passing report')}<select value={availableReports.some(report => report.id === behaviorReport) ? behaviorReport : ''} onChange={event => setBehaviorReport(event.target.value)}><option value="">{t('选择报告', 'Choose a report')}</option>{availableReports.map(report => <option key={report.id} value={report.id}>{report.created_at} · {report.id}</option>)}</select></label>}</div>}</article> })}</div>
       {Boolean(catalog.previous) && <details className="knowledge-rollback"><summary>{t('恢复上一个版本', 'Restore previous version')}</summary><p>{t('将之前使用的知识版本重新设为当前版本。', 'Make the previously active knowledge version current again.')}</p><button disabled={busy} onClick={() => void submit('rollback', {})}>{t('确认恢复', 'Confirm restore')}</button></details>}
-      <details className="knowledge-history"><summary>{t('查看近期任务', 'View recent jobs')}</summary>{catalog.jobs.map(job => <div className="resource-item" key={job.id}><strong>{operationName(job.operation)} · {statusName(job.status)}</strong><button onClick={() => { selectJob(job.id); setDetail(job.result ?? null) }}>{t('查看', 'View')}</button></div>)}{result && <div className="resource-result">{result.counts && <p>{t('记录总数', 'Total records')}: {count(result.counts.total)} · {t('可检索', 'Searchable')}: {count(result.counts.eligible)} · {t('向量', 'Vectors')}: {count(result.counts.vectors)}</p>}{result.embedding_requests_estimate !== undefined && <p>{t('预计 Embedding 请求', 'Estimated embedding requests')}: {count(result.embedding_requests_estimate)}</p>}</div>}</details>
+      <details className="knowledge-history"><summary>{t('查看近期任务', 'View recent jobs')}</summary>{catalog.jobs.map(job => <div className="resource-item" key={job.id}><strong>{operationName(job.operation)} · {statusName(job.status)}</strong><button onClick={() => { selectJob(job.id); setDetail(job.result ?? null) }}>{t('查看', 'View')}</button></div>)}{result && <div className="resource-result">{result.counts && <p>{t('记录总数', 'Total records')}: {count(result.counts.total)} · {t('可检索', 'Searchable')}: {count(result.counts.eligible)} · {t('向量', 'Vectors')}: {count(result.supervision?.total_vectors ?? result.counts.vectors)}</p>}{result.embedding_requests_estimate !== undefined && <p>{t('预计 Embedding 请求', 'Estimated embedding requests')}: {count(result.embedding_requests_estimate)}</p>}</div>}</details>
     </div>}
   </section>
 }

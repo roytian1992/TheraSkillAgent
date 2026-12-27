@@ -12,6 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 from contextlib import closing, nullcontext
 from . import labels, metadata
+from .supervision import build as supervision, is_profile
 from .common import digest, identity, read_json, write_json, safe_path, exclusive
 from .embedding import fingerprint, resolve, require_compatible
 from .knowledge import PROJECTION_VERSION, rows
@@ -40,20 +41,29 @@ def plan_index(knowledge, *, mode='hybrid', mapping=None, embedding_config=None)
         raise ValueError('mode must be lexical or hybrid')
     path = Path(knowledge).expanduser().resolve()
     counts = _counts()
+    variant = supervision.detect(path)
     for row in rows(path, mapping):
+        if row.get('index_profile') != variant:
+            raise ValueError('Cannot mix supervision and unrelated knowledge')
         counts['total'] += 1
         counts['eligible'] += int(row['retrieval_eligible'])
         counts['embedding_eligible'] += int(row['embedding_eligible'])
     counts['excluded'] = counts['total'] - counts['eligible']
     profile = resolve(embedding_config) if mode == 'hybrid' else None
-    return {'mode': mode, 'knowledge_sha256': digest(path), 'source_bytes': path.stat().st_size,
+    extra, requests = {}, 0
+    if variant:
+        details, keys = supervision.prepare(path, mapping, profile)
+        extra = {'profile': variant, 'supervision': details}
+        if profile:
+            requests = sum(1 for _ in supervision.batches(keys, profile))
+    return {**extra, 'mode': mode, 'knowledge_sha256': digest(path), 'source_bytes': path.stat().st_size,
             'counts': counts, 'embedding': fingerprint(profile) if profile else None,
-            'embedding_requests_estimate': math.ceil(counts['embedding_eligible'] / max(1, int(profile.get('batch_size', 32)))) if profile else 0,
+            'embedding_requests_estimate': requests + math.ceil(counts['embedding_eligible'] / max(1, int(profile.get('batch_size', 32)))) if profile else 0,
             'disk_estimate_bytes': path.stat().st_size * 6, 'disk_estimate_note': 'rough lexical estimate; vectors require additional space depending on dimension',
             'network_requests_made': 0}
 
 
-def _lexical(source, output, mapping, progress, cancel):
+def _lexical(source, output, mapping, progress, cancel, variant=None):
     from .inventory import COLUMNS, save_inventory
     inventory = {key: set() for key in COLUMNS}
     # An interrupted lexical phase is safely rebuilt. Completed embedding batches
@@ -100,6 +110,8 @@ def _lexical(source, output, mapping, progress, cancel):
         fields = ['retrieval_id','release_unit_id','release_unit_type','dedup_family','canonical_knowledge_type','canonical_label','primary_dataset','primary_knowledge_type','primary_evidence_tier','primary_language','risk_scope','default_route','retrieval_eligible','embedding_eligible','member_count','retrieval_text_chars']
         for row in rows(source, mapping, on_progress=record_bytes):
             _check(cancel)
+            if row.get('index_profile') != variant:
+                raise ValueError('Cannot mix supervision and unrelated knowledge')
             for key in COLUMNS:
                 if row.get(key) is not None:
                     inventory[key].add(str(row[key]))
@@ -139,6 +151,13 @@ def _lexical(source, output, mapping, progress, cancel):
         counts['indexed'] = counts['eligible']
         counts['excluded'] = counts['total'] - counts['eligible']
     save_inventory(output / DB, inventory, output / 'metadata_inventory.json')
+    if variant:
+        # The portable signatures validate immutable SQLite files after install.
+        # Do not disclose absolute working directories or inode numbers.
+        path = output / 'metadata_inventory.json'
+        payload = read_json(path)
+        payload.pop('index', None)
+        write_json(path, payload)
     return counts
 
 
@@ -285,6 +304,10 @@ def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
     config = resolve(embedding_config) if mode == 'hybrid' else None
     signature = {'knowledge_sha256': digest(source), 'projection': PROJECTION_VERSION, 'mapping': mapping or {},
                  'mode': mode, 'embedding': fingerprint(config) if config else None}
+    variant = supervision.detect(source)
+    if variant:
+        details, keys = supervision.prepare(source, mapping, config)
+        signature.update(profile=variant, key_order_sha256=details['key_order_sha256'])
     output.mkdir(parents=True, exist_ok=True)
     with exclusive(output / '.build.lock'):
         if (output / 'manifest.json').exists():
@@ -314,6 +337,8 @@ def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
                     previous = verify_index(parent)
                     if any(previous['input'].get(k) != signature[k] for k in ('knowledge_sha256', 'projection', 'mapping')):
                         raise ValueError('reused lexical index has different knowledge, projection or mapping')
+                    if previous['input'].get('profile') != variant:
+                        raise ValueError('reused lexical index has a different supervision profile')
                     names = [DB, 'metadata_v2.sqlite', 'compact_label_v1.sqlite']
                     if (parent / 'retrieval_en.sqlite').is_file():
                         names.insert(1, 'retrieval_en.sqlite')
@@ -325,7 +350,7 @@ def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
                     counts = {**previous['counts'], 'vectors': 0}
                     state['lexical_source_index_id'] = previous['index_id']
                 else:
-                    counts = _lexical(source, output, mapping, notify, cancel)
+                    counts = _lexical(source, output, mapping, notify, cancel, variant)
                 lexical_names = [DB, 'metadata_v2.sqlite', 'compact_label_v1.sqlite']
                 if (output / 'retrieval_en.sqlite').is_file():
                     lexical_names.insert(1, 'retrieval_en.sqlite')
@@ -341,6 +366,9 @@ def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
                 counts = state['counts']
             embedding = _dense(output, config, counts, notify, cancel) if config else None
             _check(cancel)
+            extra = {}
+            if variant:
+                extra = supervision.write_keys(source, output, keys, config, notify, counts, lambda: _check(cancel))
             indexed_files = [path for path in sorted(output.rglob('*'))
                              if path.is_file() and path.name not in {'build-state.json', '.build.lock', 'embedding-checkpoint.sqlite'}]
             total_bytes = source.stat().st_size + sum(path.stat().st_size for path in indexed_files)
@@ -364,13 +392,15 @@ def build_index(knowledge, output, *, mode='hybrid', embedding_config=None,
             notify('finalizing', counts, bytes=total_bytes, total_bytes=total_bytes)
             manifest = {'schema_version': SCHEMA, 'status': 'complete', 'index_id': 'idx_' + identity(signature)[:24],
                         'input': signature, 'counts': counts, 'embedding': embedding, 'files': files,
-                        'artifacts': {'sqlite_fts': DB, 'metadata_v2': 'metadata_v2.sqlite', 'compact_label': 'compact_label_v1.sqlite',
+                        **({'supervision': details} if variant else {}),
+                        'artifacts': {**extra, 'sqlite_fts': DB, 'metadata_v2': 'metadata_v2.sqlite', 'compact_label': 'compact_label_v1.sqlite',
                                       **({'faiss_shards': 'faiss_shards/manifest.json'} if embedding else {})}}
             # Validate before publishing the completion marker.
             notify('verifying', counts)
             _verify_files(output, manifest, progress=lambda event: progress(event) if progress else None)
             write_json(output / 'manifest.json', manifest)
             (output / 'embedding-checkpoint.sqlite').unlink(missing_ok=True)
+            state.pop('error', None)
             state.update(status='complete', stage='complete', counts=counts)
             write_json(state_path, state)
             return manifest
@@ -462,6 +492,10 @@ def _verify_files(root, manifest, *, scratch_root=None, progress=None):
             del index
         if count != manifest['counts']['vectors'] or count != manifest['counts']['embedding_eligible']:
             raise ValueError('vector coverage differs from manifest')
+    if is_profile(manifest):
+        supervision.verify(root, manifest)
+    elif supervision.SNAPSHOT in manifest['files'] or supervision.KEY_MATRIX in manifest['files']:
+        raise ValueError('Index missing the required supervision profile')
 
 
 def verify_index(path, *, scratch_root=None, progress=None):
@@ -489,6 +523,10 @@ def search_index(path, query, *, limit=8, embedding_config=None, skill=None, fil
     manifest = read_json(root / 'manifest.json')
     if manifest.get('status') != 'complete':
         raise ValueError('index is not complete')
+    if is_profile(manifest):
+        from .supervision_lookup import retrieve
+        return retrieve(root, manifest, query, limit=limit, embedding_config=embedding_config,
+                        skill=skill, filters=filters)['matches']
     limit = max(1, min(int(limit), 50))
     understanding = understand_query(query, skill=skill, filters=filters)
     if not understanding['normalized_query']:
@@ -554,6 +592,10 @@ def retrieve_index(path, query, *, limit=8, embedding_config=None, skill=None, f
     """Return the common retrieval envelope used by CLI, UI and local jobs."""
     root = Path(path).expanduser().resolve()
     manifest = read_json(root / 'manifest.json')
+    if is_profile(manifest):
+        from .supervision_lookup import retrieve
+        return retrieve(root, manifest, query, limit=limit, embedding_config=embedding_config,
+                        skill=skill, filters=filters)
     understanding = understand_query(query, skill=skill, filters=filters)
     hits = search_index(
         root,

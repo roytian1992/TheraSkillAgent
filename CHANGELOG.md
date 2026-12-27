@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.6.0rc4.dev4
 
+- Include the four compiled web apps in wheel builds and check their entry
+  assets. The Ubuntu offline bundle includes both verified supervision ZIPs
+  and CPU launchers. Supply model weights and a separate model environment.
+- Document the matching BGE-M3 service on port 18193, separate code and
+  workspace directories, and bilingual checks for a fresh installation.
+- Run software tests with isolated fixtures and retain a separate live
+  BGE-M3 and optional reranking check for retrieval.
 - Add a paired supervision runner that freezes one knowledge snapshot for both
   conditions, shares fixed-prompt evidence on long inputs, rejects oversized
   evidence without clipping, and preserves atomic, resumable attempt records.
@@ -16,10 +23,11 @@
   and optional experiment scope. Record cache hits and per-request diagnostics.
 - Reject duplicated selection assignments and unregistered retrieval sources.
   Prevent a second worker from generating an already claimed support turn.
-- Identify support deployments from the V8 manifest. Keep the historical
-  development fixture in source exports and the teaching catalogs in sdists.
-
-
+- Use the selected supervision index for search, feedback and support. Ship
+  bilingual tags, situation keys, 62 candidate Skills and an independently
+  installable knowledge source and BGE-M3 index for local development.
+- Add versioned bilingual retrieval tests, alias selectors, optional local
+  reranking and a separate opt-in check for off-topic tasks.
 - Add bilingual course starters with editable behavioural rubrics, knowledge cards,
   concrete micro-practices, hints, reflection and worked examples.
 - Persist micro-practice submissions and run retrieval-grounded LLM judging one

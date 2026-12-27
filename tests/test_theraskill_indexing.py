@@ -74,14 +74,14 @@ def test_lexical_portable_and_policy_filtered(workspace):
     assert build_index(source, moved, mode='lexical', resume=True)['index_id'] == built['index_id']
 
 
-def test_build_reports_source_byte_progress(workspace):
+def test_build_reports_source_byte_progress(workspace, synthetic_embeddings):
     progress = []
     build_index(DEMO, workspace / 'progress', progress=progress.append)
     complete = next(event for event in progress if event['stage'] == 'lexical_complete')
     assert complete['bytes'] == complete['total_bytes'] == DEMO.stat().st_size
 
 
-def test_verify_and_activate_report_real_progress(workspace):
+def test_verify_and_activate_report_real_progress(workspace, synthetic_embeddings):
     from theraskill_agent.paths import data_root
     index = data_root() / 'indexes' / 'progress-demo'
     build_index(DEMO, index)
@@ -123,7 +123,7 @@ def test_bad_input_never_completes(workspace, change):
     assert not (workspace / 'index/manifest.json').exists()
 
 
-def test_cancel_resume_and_changed_input(workspace):
+def test_cancel_resume_and_changed_input(workspace, synthetic_embeddings):
     output = workspace / 'index'
     with pytest.raises(BuildCancelled): build_index(DEMO, output, cancel=lambda: True)
     changed = workspace / 'changed.jsonl'; changed.write_text(DEMO.read_text() + '\n')
@@ -166,14 +166,14 @@ def test_hybrid_resume_and_model_compatibility(workspace, embedding_server):
     assert all(c.get('dimensions') in {4, 6} for c in embedding_server)
 
 
-def test_manifest_corruption_detected(workspace):
+def test_manifest_corruption_detected(workspace, synthetic_embeddings):
     output = workspace / 'index'; build_index(DEMO, output)
     with (output / 'metadata_v2.sqlite').open('ab') as f: f.write(b'corrupt')
     with pytest.raises(ValueError, match='integrity'): verify_index(output)
 
 
 @pytest.mark.parametrize('corrupt_copy', [False, True])
-def test_fast_scratch_verification_checks_copy_and_cleans_it(workspace, monkeypatch, corrupt_copy):
+def test_fast_scratch_verification_checks_copy_and_cleans_it(workspace, synthetic_embeddings, monkeypatch, corrupt_copy):
     output = workspace / 'index'
     built = build_index(DEMO, output)
     scratch = workspace / 'fast-storage'
@@ -234,7 +234,7 @@ def test_reuse_verified_lexical_and_concurrent_resume(workspace, embedding_serve
     pytest.importorskip('faiss')
     from domains.theraskill.theraskill_llm import OpenAICompatibleEmbeddingClient
     lexical = workspace / 'lexical'
-    original = build_index(DEMO, lexical)
+    original = build_index(DEMO, lexical, mode='lexical')
     real_embed = OpenAICompatibleEmbeddingClient.embed
     slow_started = threading.Event()
     fast_finished = threading.Event()
@@ -286,7 +286,7 @@ def test_verify_checks_actual_vectors_instead_of_only_declared_counts(workspace,
         verify_index(output)
 
 
-def test_package_roundtrip_parts_and_activation(workspace, monkeypatch):
+def test_package_roundtrip_parts_and_activation(workspace, synthetic_embeddings, monkeypatch):
     archive = workspace / 'demo.tar.gz'
     record = resources.pack_resource(DEMO, archive, package_id='demo', kind='knowledge', license_id='CC0-1.0', part_bytes=700)
     catalog = workspace / 'catalog.json'; write_json(catalog, {'schema_version': resources.CATALOG_SCHEMA, 'packages': [record]})
@@ -324,7 +324,7 @@ def test_archive_inventory_rejects_traversal_and_missing_files(workspace):
     assert not resources.knowledge_path('bad').exists()
 
 
-def test_workbench_resource_upload_and_build(workspace):
+def test_workbench_resource_upload_and_build(workspace, synthetic_embeddings):
     from fastapi.testclient import TestClient
     from theraskill_agent.webapp import create_app
     with TestClient(create_app()) as client:

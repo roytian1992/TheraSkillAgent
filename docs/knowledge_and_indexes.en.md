@@ -2,7 +2,32 @@
 
 [中文说明](knowledge_and_indexes.zh.md)
 
-This guide covers general knowledge retrieval and versioning in the workbench. Ordinary support conversations use the [V8 examples and Skill cards](resource_installation.en.md). Building, editing or activating a general index leaves that resource unchanged.
+## Bilingual supervision retrieval
+
+[Install and select the matching resources](resource_installation.en.md). The workbench, teaching feedback and support use the selected index. Each of 362 candidate Chinese principles has an English search description, paired tags and scenario keys. Of 166 steps in 62 candidate Skills, 82 steps across 60 Skills have explicit links.
+
+- Ask a question in either language. BGE-M3 views of the principle, English description and scenarios combine with BM25 and tag signals. Results are grouped by principle.
+- Enter 同伴压力, `peer pressure` or `pressure to fit in` in the tag field. The resolved term appears in both languages. Narrow the search by topic and Skill, or click a tag to search again.
+- Expand the match details for search views, score contributions and linked steps. Only the principle is citable. A link never grants permission to advance a Skill.
+- `tag`, `tags` and `tags_all` accept both languages and registered aliases. `tags_zh` and `tags_en` require the canonical form in that language. Values in a field form a union except for `tags_all`. Different fields intersect. `skill_step` is one-based.
+- A lexical index supports diagnostics. Full support grounding requires a hybrid BGE-M3 index. The editor can update the Chinese title and body. Revisit the English description, tags and steps if the meaning changes.
+
+```bash
+theraskill-agent index search --runtime --index tsa-supervision-bge-m3 --query "I can try it but doubt it will help" --filters '{"tags_all":["willingness","试行"],"skill_step":"assent-outcome.1"}'
+```
+
+### Optional local reranking and strict mode
+
+The separate CPU reranker requires torch, transformers and local single-logit M3 weights. It scores pairs of queries and candidate principles without calling a generative model.
+
+This version checks `model.safetensors` against SHA-256 `d9e3e081faff1eefb84019509b2f5558fd74c1a05a2c7db22f74174fcedb5286`. The service also needs FastAPI and Uvicorn.
+
+```bash
+python scripts/TheraSkill/serve_m3_reranker.py --model-dir /path/to/bge-m3-reranker --port 18194
+```
+
+Export `THERASKILL_SUPERVISION_RERANK_PORT=18194` in the application terminal to rerank up to ten results. Unset it for fast search. Exact labels, scenario keys and titles skip reranking. Optional `THERASKILL_SUPERVISION_CONTEXT=1` reduces irrelevant matches but can miss valid questions. It is off by default. Record both options alongside the index version.
+
 
 ## Build and activate
 

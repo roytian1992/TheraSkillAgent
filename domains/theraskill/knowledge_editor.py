@@ -17,10 +17,14 @@ from urllib.parse import urlencode
 from theraskill_agent import resources, resource_jobs
 from theraskill_agent.indexing.common import identity, read_json, safe_id, write_json
 from theraskill_agent.indexing.knowledge import _field
+from theraskill_agent.indexing.supervision import UNIT_FORMAT, is_profile
 from theraskill_agent.paths import data_root
 
 EDITABLE_FIELDS = ('canonical_label', 'summary', 'applicable_context', 'evidence_source',
                    'allowed_use', 'forbidden_use', 'contraindications')
+# Scope, translations and evidence policy are authored with the catalog.
+# A generic evidence drawer may edit only the two indexed prose fields.
+SUPERVISION_FIELDS = ('canonical_label', 'summary')
 MAX_FIELD_CHARS = 100_000
 SMALL_SOURCE_BYTES = 2 * 1024 * 1024
 _LABELS = {'canonical_label': 'Title', 'summary': 'Summary', 'applicable_context': 'Applicable context',
@@ -54,6 +58,26 @@ def _sections(record: dict[str, Any] | None, values: Mapping[str, Any]) -> list[
     result = [{'key': k, 'label': _LABELS[k], 'value': values[k]}
               for k in EDITABLE_FIELDS if values.get(k) not in (None, '', [])]
     if record:
+        profile = record.get('supervision')
+        if isinstance(profile, dict) and profile.get('schema') == UNIT_FORMAT:
+            steps = [f"{link['id']} · {link['step']} · {link['move']}" for link in profile['skill_links']]
+            for key, label, value in (
+                ('search_en', 'English search description', profile['search_en']),
+                ('paired_tags', 'Bilingual tags', [f'{zh} · {en}' for zh, en in
+                                                   zip(profile['tags_zh'], profile['tags_en'], strict=True)]),
+                ('topic', 'Topic', f"{profile['area_zh']} · {profile['area']}"),
+                ('linked_steps', 'Linked Skill steps (reference only)', steps),
+                ('scenario_count', 'Scenario keys (search only)', len(profile['situations'])),
+                ('allowed_use', 'Allowed use', profile['allowed_use']),
+                ('forbidden_use', 'Boundaries', profile['forbidden_use']),
+            ):
+                if value != [] and not values.get(key):
+                    result.append({'key': f'supervision.{key}', 'label': label, 'value': value})
+            # Keep the full set of scenario queries and editorial prompts out
+            # of the evidence drawer. Their only role is to locate a principle.
+            record = {**record, 'supervision': {k: profile[k] for k in (
+                'code', 'schema', 'audience', 'risk_scope', 'synonyms', 'catalog_sha256'
+            )}}
         content = record.get('content') if isinstance(record.get('content'), dict) else record
         registry = content.get('registry_fields') if isinstance(content.get('registry_fields'), dict) else {}
         for group, source in [('content', content), ('registry', registry)]:
@@ -259,6 +283,13 @@ class KnowledgeEditor:
         row, manifest, directory, active_id = self._row(identifier, index_id)
         source, record = self._source(manifest, directory, row['release_unit_id'])
         indexed = source_values(record, (manifest.get('input') or {}).get('mapping') or {}, row)
+        if not record and is_profile(manifest):
+            # A portable index may have been installed without the editable
+            # JSONL. Its verified snapshot still contains the paired metadata.
+            from theraskill_agent.indexing.supervision.search import open_corpus
+            corpus = open_corpus(directory, manifest)
+            profile = corpus.units[corpus.lookup[row['release_unit_id']]][1]
+            record = {'content': {}, 'supervision': profile}
         edit = self._edit(manifest, row['release_unit_id']); values = {**indexed, **(edit.get('fields') or {})}
         job = self._job(edit); revision = int(edit.get('revision') or 0)
         index_status = 'active' if manifest.get('index_id') == active_id else 'inactive'
@@ -276,7 +307,8 @@ class KnowledgeEditor:
                 'source_type': row.get('dedup_family'), 'source': source,
                 'indexed_passage': row['retrieval_text'], 'evidence_spans': [row['retrieval_text']] if row['retrieval_text'] else [],
                 'indexed_values': indexed, 'indexed_sections': _sections(record, indexed), 'sections': _sections(record, values),
-                'edited_fields': sorted((edit.get('fields') or {}).keys()), 'editable_fields': list(EDITABLE_FIELDS),
+                'edited_fields': sorted((edit.get('fields') or {}).keys()), 'editable_fields': list(
+                    SUPERVISION_FIELDS if is_profile(manifest) else EDITABLE_FIELDS),
                 'revision': revision, 'updated_at': edit.get('updated_at'), 'index_id': manifest['index_id'],
                 'active_index_id': active_id, 'mode': mode, 'index_mode': mode, 'index_status': index_status,
                 'can_edit': can_edit, 'can_reindex': can_edit and mode in {'lexical', 'hybrid'},
@@ -295,7 +327,9 @@ class KnowledgeEditor:
 
     def update(self, identifier, values, *, expected_revision, expected_index_id):
         row, manifest, directory, active_id = self._row(identifier, expected_index_id)
-        unknown = set(values) - set(EDITABLE_FIELDS)
+        unknown = set(values) - set(SUPERVISION_FIELDS if is_profile(manifest) else EDITABLE_FIELDS)
+        if is_profile(manifest) and 'summary' in values and not str(values['summary']).strip():
+            raise ValueError('Supervision summary cannot be empty')
         if unknown: raise ValueError('unsupported knowledge fields: ' + ', '.join(sorted(unknown)))
         cleaned = {}
         for key, value in values.items():

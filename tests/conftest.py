@@ -159,6 +159,20 @@ _CREDENTIAL_NAMES = frozenset({
 })
 
 
+@pytest.fixture
+def synthetic_embeddings(monkeypatch):
+    """Keep hybrid indexing real, with deterministic vectors for synthetic test rows."""
+    import hashlib
+    from domains.theraskill.theraskill_llm import OpenAICompatibleEmbeddingClient
+
+    def embed(client, texts):
+        dimension = client.dimensions or 16
+        return [[(byte - 127.5) / 128 for byte in hashlib.shake_256(text.encode()).digest(dimension)]
+                for text in texts]
+
+    monkeypatch.setattr(OpenAICompatibleEmbeddingClient, "embed", embed)
+
+
 def _looks_like_credential(name: str) -> bool:
     """True if env var name matches a credential-shaped pattern."""
     if name in _CREDENTIAL_NAMES:
@@ -339,6 +353,11 @@ def _hermetic_environment(tmp_path, monkeypatch):
 
     # 2. Blank behavioral HERMES_* vars that could change test semantics.
     for name in _HERMES_BEHAVIORAL_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+    # A deployed workspace or reranker must not leak into software-only tests.
+    for name in ("THERASKILL_AGENT_ROOT", "THERASKILL_SUPERVISION_RERANK_PORT",
+                 "THERASKILL_SUPERVISION_CONTEXT", "THERASKILL_V8_DIR"):
         monkeypatch.delenv(name, raising=False)
 
     # 3. Redirect HERMES_HOME to a per-test tempdir. Code that reads

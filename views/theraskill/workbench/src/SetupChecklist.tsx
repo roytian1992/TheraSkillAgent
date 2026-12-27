@@ -6,7 +6,7 @@ type Readiness = {
   llm: { model?: string; status?: string }
   embedding: { model?: string; status?: string }
   index: { ready: boolean; id?: string }
-  support_v8?: { ready: boolean; release_id?: string; model?: string; examples?: number; cards?: number }
+  support_supervision?: { ready: boolean; release_id?: string; model?: string; reranking?: boolean; context_check?: boolean; cards?: number; principles?: number; scenarios?: number; tags?: number; error?: string }
   simulation: { ready: boolean }
   skills: Array<{ ready: boolean }>
   text_policy: { max_chars: number; overlap: number }
@@ -62,9 +62,14 @@ export default function SetupChecklist({ locale }: { locale: 'zh' | 'en' }) {
         </article>
         <article>
           <h3>{t('支持助手知识', 'Support Assistant knowledge')}</h3>
-          <p>{data.support_v8?.ready ? t('RC3 支持资源已就绪', 'RC3 support resource is ready') : t('尚未安装支持资源', 'Support resource is not installed')}</p>
-          {data.support_v8?.ready && <small>{data.support_v8.examples?.toLocaleString() || 0} {t('条示例 ·', 'examples ·')} {data.support_v8.cards || 0} {t('张 Skill 卡片', 'Skill cards')}</small>}
-          {!data.support_v8?.ready && <a href="/?workspace=knowledge">{t('安装支持资源', 'Install support resources')}</a>}
+          <p>{data.support_supervision?.ready ? t('支持资源已就绪', 'Support resource is ready') : data.support_supervision?.principles ? t('请核对混合索引和 BGE-M3 配置', 'Check the hybrid index and BGE-M3 settings') : t('尚未安装支持资源', 'Support resource is not installed')}</p>
+          {data.support_supervision?.ready && <small>
+            {t(`${data.support_supervision.principles} 条原则 · ${data.support_supervision.tags} 对双语标签`, `${data.support_supervision.principles} principles · ${data.support_supervision.tags} bilingual tags`)}
+            {' · '}{data.support_supervision.cards || 0} {t('张 Skill 卡片', 'Skill cards')}
+            {' · '}{data.support_supervision.reranking ? t('本地重排', 'Local reranking') : t('快速检索', 'Fast search')}
+            {data.support_supervision.context_check && t(' · 严格情境筛选', ' · Strict context check')}
+          </small>}
+          {!data.support_supervision?.ready && <a href="/?workspace=knowledge">{t('安装支持资源', 'Install support resources')}</a>}
         </article>
         <article>
           <h3>{t('模拟情景', 'Simulation scenarios')}</h3>

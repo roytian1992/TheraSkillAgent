@@ -1,0 +1,365 @@
+# code|area|skill.step (0 = no direct link)|English search description
+A1|action|26.1|Someone will give a suggestion a try but doubts it will make a difference. Check what they agreed to.
+A2|session|12.2|A client wants a relationship to improve. What would be useful to accomplish in today's session?
+A3|relationships|1.2|They say they cannot get along with someone and give no example. Invite one recent interaction.
+A4|relationships|1.1|There is a difference between two people they find intolerable. Clarify what is hard to accept without assigning blame.
+A5|interpretation|33.2|A strong gut feeling seems conclusive. Separate what was noticed from what is still uncertain.
+A6|relationships|13.3|They want a partner to understand them. What would the partner actually do that would feel supportive?
+A7|session|24.2|Several problems arrive at once. Let the client choose what to talk about first.
+A8|relationships|25.1|Torn between leaving and staying in a relationship after investing so much. Reflect both sides.
+A9|relationships|38.1|An argument escalates quickly. Replay the exchange slowly to find each person's next move.
+A10|assessment|7.1|Two emotional changes seem connected. Find out which started first before drawing a conclusion.
+A11|interpretation|29.2|A story mixes a relative's opinion with the speaker's own view. Check whose description it is.
+A12|action|23.1|A client intends to do something and cannot follow through. Locate the step that gets in the way.
+A13|expectations|14.2|Compare the hoped-for experience and what actually happened in the same setting.
+A14|emotion|32.1|Attempts to communicate leave someone feeling lonely, distant or misunderstood. Reflect the hurt.
+A15|communication|11.2|They talk every day. Check whether the specific issue has ever come up between them.
+A16|services|0|Before explaining a counseling method, clarify what the client wants to know about its fit.
+A17|family|1.1|A conflict is described in terms of a family role. Identify the behavior that actually caused trouble.
+A19|emotion|20.2|After explaining what an event meant, the person may want to explore how it felt at the time.
+A20|agency|62.2|An offer of help depends on another person. Distinguish what the speaker can do from the other person's part.
+A21|identity|41.2|A harsh self-label or a sweeping judgment about character hides a specific concern. Ask what the word means.
+A22|assessment|9.2|The speaker describes intense low mood. How has their day-to-day routine changed?
+A23|loss|39.1|A sudden loss or separation needs room for grieving and telling the story at the speaker's pace.
+A24|expectations|36.2|A feared chain of future events feels certain. Identify the particular outcome the person anticipates.
+A25|family|33.1|A stereotype about family background or social identity is taken as proof of how someone will behave.
+A26|action|51.2|Several attempts have failed. Compare what stayed the same and what was tried differently before suggesting another attempt.
+A27|relationships|0|Someone in a relationship wants to be left alone. Clarify whose wish for distance is being described.
+A28|session|48.2|The client says the counselor's response is unhelpful. Acknowledge the objection without defending the intervention.
+A29|coping|10.2|Repeated reassurance seeking and double checking bring brief relief. Trace what changes before and after checking.
+A30|work|30.1|A career choice involves trade-offs between job options. Ask what matters to the person making the decision.
+A31|session|22.2|The client corrects a word the counselor used. Adopt the client's own wording and meaning.
+B1|experience|2.2|A person wants to share a dream. Let them select a fragment and offer their own associations.
+B2|experience|2.1|After a nightmare, check whether they want to talk about the dream itself or life after waking.
+B3|experience|2.3|A dream seems to reveal a real event or another person's intentions. Keep dream content separate from waking evidence.
+B4|experience|40.1|Invite the creator to describe a drawing, sand tray or artwork in their own way.
+B5|experience|17.2|An experiential exercise has been offered. Check understanding and willingness before starting.
+B6|family|0|A parent explains a child's thoughts on their behalf. Leave the child's own point of view open.
+B7|coping|10.2|Several ways of coping are grouped together as failures. Ask what each one actually did.
+B8|assessment|27.1|The client reports feeling better. Clarify which part improved, by how much and when.
+C1|emotion|3.2|Anxiety seems to come out of nowhere. Locate one episode and its immediate context.
+C2|emotion|32.2|A trainee reassures someone that everyone feels this way. Acknowledge the distress and helplessness they describe.
+C3|support|0|A request for practical advice is broad. Identify the immediate need before offering a single option.
+C4|session|26.2|The client agrees with the explanation but says they still feel stuck. Follow the difficulty after the agreement.
+C5|agency|21.2|Doubts about competence are global. Check confidence about one concrete task.
+C6|action|51.1|The client says a strategy did not help. Explore what they hoped would change before trying again.
+C7|boundaries|0|A physical change occurs alongside emotional distress. Avoid concluding that one caused the other.
+C8|support|44.2|Someone has been told to talk to a friend. Check who is actually available and reachable.
+C9|experience|0|An exercise is making someone uncomfortable or upset. Restore their choice to pause or stop the activity.
+C10|assessment|9.3|Someone fears their functioning may suffer. Clarify which parts of daily life have already been affected.
+C11|action|18.2|The person has chosen a direction and is ready to begin. Translate the goal into a feasible first action.
+C12|coping|34.2|The reason for distress is unclear but intensity varies. Compare an easier time with a more difficult one.
+C13|support|45.1|It is unclear whether the speaker wants to be heard or wants help finding solutions. Ask which would help now.
+C14|study|36.2|Before an exam, distinguish fear of a poor grade from fear of how others will judge the result.
+C15|experience|46.1|At a moment of strong emotion, ask what went through the person's mind right then.
+C16|agency|62.1|Pressure reflects a real lack of time, money or resources. Identify the practical constraint.
+C17|communication|6.1|The speaker changes forms of address during role play. Check whether a conversation is being rehearsed or reported.
+C18|assessment|8.1|Sleep has been difficult. Clarify how long the pattern has lasted and the impact during the day.
+C19|expectations|41.2|Performance is judged against a perfectionistic standard. Explore what counts as good enough for this person.
+C20|boundaries|0|At intake, a trainee requests personal details before establishing their relevance. Limit questions to the present task.
+C21|study|0|While studying, attention wanders and worry follows. Separate the lapse in concentration from worry about it.
+C22|action|25.1|The same action is attractive and costly. Reflect the competing motives behind hesitation.
+C23|experience|41.2|The client uses a metaphor to describe a feeling. Invite their own explanation of the image.
+C24|coping|10.1|Before suggesting a coping technique, find out what the person has already tried.
+C25|communication|36.2|Fear of being judged makes it hard to speak. Distinguish anticipated reactions from feedback actually received.
+C26|assessment|34.2|A supposed trigger does not always bring the same reaction. Examine when it happens and when it does not.
+C27|boundaries|0|Someone asks what a psychological test score means. Explain the limits of interpretation and avoid inferring a diagnosis.
+C28|action|0|A personal interest may be difficult to pursue. Check time, access and resources for doing it.
+C29|emotion|0|A report of anger is treated as an account of behavior. Distinguish feeling angry from words and actions.
+C30|interpretation|33.2|A trainee links present difficulties to childhood. Invite the client to check whether the proposed connection fits.
+D1|services|43.1|The person is reluctant to seek professional help. Invite the question or concern behind the hesitation.
+D2|work|0|Differences in workplace authority affect whether it is safe to speak up or decline a request.
+D3|action|23.1|Avoidance and distraction interrupt a task. Pinpoint the moment engagement drops away.
+D4|coping|0|Someone goes over a worry again and again. Explore whether the repeated thinking leads to a decision or leaves them stuck.
+D5|loss|36.2|Fear of separation is described as a loss. Check what has happened and what remains a possibility.
+D6|study|32.1|Exam pressure includes guilt about not repaying the family's sacrifices. Reflect the sense of owing them.
+D7|family|0|A child wants closeness with a parent and feels afraid of them. Allow both experiences to be heard.
+D8|boundaries|37.1|A friend seeks help on someone else's behalf. Check permission and limit the private information requested.
+D9|experience|0|A scene imagined during an exercise suggests safety or danger. Keep interpretation within what was actually described.
+D10|loss|39.1|Someone grieving a death feels sad but cannot cry. Make room for the person's own way of mourning.
+D11|agency|62.2|Adjusting to a difficult environment may require negotiation. Check which conditions can realistically change.
+D12|communication|4.1|The person wants to start a conversation and fears the listener's judgment. Locate what makes opening hard.
+D13|communication|0|An invitation to someone newly met should leave the other person free to decline or disengage.
+D14|services|43.1|Unfamiliar counseling arrangements raise privacy concerns. Identify what to ask the service before deciding.
+D15|services|0|When choosing a therapist, distinguish a good first impression from how it feels to work through a disagreement together.
+D16|communication|23.2|People cannot connect because of schedules or messaging channels. Check when and how both are available.
+D17|relationships|0|Routine greetings in a long-distance relationship leave little to say. Look for a small opening for mutual sharing.
+E1|communication|5.2|Someone wants help wording a message. Express a feeling in the first person and make a distinct request.
+E2|communication|0|In a disagreement, separate making one's meaning clear from persuading the listener to agree.
+E3|communication|4.2|Writing may help a person prepare privately for a conversation. A draft can remain unsent.
+E4|session|0|A trainee offers vague praise. Anchor encouragement in a specific effort the client described.
+E5|study|5.2|A student wants to give a teacher feedback. Turn a complaint about a practice into a negotiable request.
+E6|boundaries|0|Loneliness and shame make disclosure difficult. Let the speaker decide how much they wish to share.
+E7|emotion|32.1|A trainee uses a stronger or different feeling word. Reflect the emotion in the client's own terms.
+E8|identity|15.3|A person names a strength or achievement. Find a specific action they could draw on again.
+E9|identity|0|Attraction to someone raises a question of identity. Leave the personal meaning of those feelings to the speaker.
+E10|relationships|38.1|Both people wait for the other to text first. Explore what initiating contact would demonstrate to each.
+E11|interpretation|0|Two accounts of a disagreement give conflicting labels. Compare what each person described at the same moment.
+E12|coping|10.2|A checking habit repeatedly captures attention. Trace where attention goes once the check is complete.
+E13|agency|62.2|Regret over a mistake is intense. Distinguish what can still be repaired from what has already passed.
+F1|study|18.2|A student wants a workable study plan. Start with one bottleneck in the actual schedule.
+F2|action|27.2|A familiar setting or program is ending. Identify a change that might continue in the next setting.
+F3|action|23.1|Several duties compete with rest. Locate the time window where the workload collides.
+F4|action|0|Perfectionism makes it hard to finish or stop revising. Include a stopping criterion in the plan.
+F5|study|0|After losing focus a student blames themselves. Rejoining the current task and catching up on missed material are separate needs.
+F6|action|0|Plans fell apart when circumstances changed. Identify the preparation that remains useful.
+F7|boundaries|0|Concern for someone prompts a desire to investigate them. Separate caring thoughts from actions that intrude on privacy.
+F8|assessment|0|Late nights, lateness and stress feed each other. Trace the sequence across two consecutive days.
+F9|assessment|9.2|A consuming activity takes up much of the day. Explore both what it provides and what it crowds out.
+F10|identity|16.2|The person cannot name an interest. Recall a small moment when they wanted to linger a little longer.
+F11|family|40.1|A child was sent to counseling at an adult's request. Invite a starting point of their own.
+F12|emotion|0|The client appears unemotional. Check whether feelings have faded or simply are not expressed outwardly.
+G1|work|36.2|Rumors about a layoff or job change affect future plans. Clarify what is confirmed and what remains uncertain.
+G2|emotion|32.1|Life looks good and a hoped-for change has come, yet the person feels empty or disappointed.
+G3|agency|0|An unwanted feeling seems to conflict with personal values. Explore how the person would like to act while feeling it.
+G4|family|36.2|A long process of divorce feels overwhelming. Narrow future concerns to near-term living arrangements.
+G5|assessment|7.1|An enjoyable interest has become a burden. Locate when it changed and what was expected then.
+G6|relationships|62.2|A personal habit affects a shared space. Clarify private preferences and what needs coordination.
+G7|family|52.2|A couple faces a choice involving parents or elders. Check what partners need to decide together and who else has a role.
+G8|relationships|13.2|Partners have different plans for the future. Separate each person's wishes from external pressures.
+G9|family|0|A change in roles makes unpaid care or housework invisible. Identify the labor and its value to the person.
+G10|family|27.1|Contact with relatives has become less frequent. Check what actually changed after creating more distance.
+G11|relationships|33.2|A change in physical intimacy is treated as proof about the relationship. Check the facts behind the inference.
+G12|boundaries|0|People living together disagree over routines or personal belongings. Define a concrete household boundary.
+H1|interpretation|0|A past decision looks wrong in hindsight. Reconstruct what information was available when it was made.
+H2|relationships|36.2|Previous exclusion by peers fuels fear of being hurt again. Check the present situation separately.
+H3|boundaries|0|Before revisiting a painful memory, ask how far the person wants to go in this conversation.
+H4|relationships|62.2|After a partner's betrayal the person blames themselves. Separate self-reflection from responsibility for the partner's choices.
+H5|relationships|34.1|An ongoing silent treatment has sometimes ended. Find an occasion when someone managed to speak again.
+H6|work|0|A supervisor sounds upset while giving instructions. Clarify which tasks and priorities actually need confirming.
+H7|session|0|Someone worries about becoming dependent on their therapist. Explore decisions made between appointments.
+H8|family|32.1|A child blames themselves for an adult leaving or a parental separation. Reflect the guilt without endorsing responsibility.
+I1|relationships|13.2|Someone has shown romantic interest. First clarify what kind of closeness the recipient wants.
+I2|relationships|52.2|Rebuilding trust depends on a promise. Identify observable actions and whether they continue over time.
+I3|relationships|52.2|A partner expects reciprocity for what they give. Check what the two actually agreed to.
+I4|family|52.2|Shared caregiving requires more than informing the other person. Identify a specific decision that needs agreement.
+I5|boundaries|0|A person needs a break from helping someone else. Clarify which commitment is on hold and for how long.
+I6|interpretation|33.1|A delayed, short or missing reply to a message is taken as a verdict on the relationship. Preserve uncertainty.
+I8|communication|51.2|An earlier attempt to talk went nowhere. Identify where listening broke down before reopening the conversation.
+I9|boundaries|0|Someone wants closure after a breakup. Distinguish wanting an explanation from permission to resume contact.
+I10|relationships|62.2|One person wants to apologize. Making amends cannot require the other person to forgive or reconcile.
+I11|boundaries|0|Satisfaction with a relationship does not imply consent to a particular form of physical contact.
+I12|family|62.2|Relatives keep asking about having children. Separate personal reproductive wishes from what to tell others.
+I13|session|29.2|A summary combines two goals or ideas. Give the client a chance to correct how they were put together.
+I14|loss|0|After a breakup someone needs an explanation. Explore what knowing the reason would change for them.
+I15|relationships|0|A person describes what they want in a partner. Distinguish preferences from nonnegotiable limits.
+I16|communication|6.3|Offer a private rehearsal of words the person held back. Saying them here leaves real-world delivery optional.
+J1|relationships|52.2|A commitment has become hard to keep. Clarify the changed circumstances and what needs renegotiation.
+J2|family|0|In a parenting disagreement, past sacrifices are invoked to shut down the issue currently being raised.
+J3|session|0|A child or parent has just disclosed something important. Check whether the trainee moves to another topic too quickly.
+J4|relationships|55.1|Someone cannot let go of a relationship. Listen for the part they still value or the future they imagined.
+J5|work|0|Gratitude to someone who helped conflicts with a career choice. Explore appreciation and personal direction separately.
+J6|relationships|38.1|A friendship seems to depend on requests for favors. Examine who initiates contact outside occasions of help.
+J7|communication|0|A well-intended remark lands badly. Locate the gap between intention and what the recipient heard.
+J8|relationships|51.2|Thinking of getting back together with an ex. Check whether anything has changed about the original conflict.
+J9|support|37.1|A person wants to support a friend or relative. Ask what kind of help that person would welcome.
+J10|family|34.1|A child seldom opens up. Find an occasion when the adult's listening helped them keep talking.
+J11|relationships|52.2|An expression of current intent sounds like a promise. Check whether both people made a commitment.
+J12|identity|0|Others' expectations about gender are confused with the person's own experience of gender identity.
+J13|agency|56.2|The person sees only two bleak outcomes. Invite other possibilities without choosing on their behalf.
+J14|support|0|A great deal of effort goes into helping, yet the need remains. Compare the support offered with the support wanted.
+J15|family|24.2|Marriage, living together and parenthood are treated as a single decision. Give each question its own space.
+J16|family|33.1|A parent makes a broad claim about a child's behavior. Clarify the change they directly witnessed.
+J17|family|0|A parent wants to compensate for past absence. Listen to what the child presently wants.
+J18|boundaries|0|Someone suspects a family member faces financial risk. Establish what is known and avoid conclusions about unverified events.
+K1|study|0|A single grade is treated as a measure of personal worth. Examine how the task was approached.
+K2|expectations|0|The bar for success keeps moving after the work is finished. Compare the standard before and after completion.
+K3|identity|15.3|Work at home or on the job goes unrecognized. Identify a specific contribution the person made.
+K4|work|0|Salary differences are used to judge ability. Check the basis and limits of a comparison with peers.
+K5|identity|15.2|A person struggles to name a strength. Reduce the pressure to prove something positive about themselves.
+K6|assessment|27.1|Someone says they have grown. Identify one recent thing they can do that used to be difficult.
+K7|expectations|0|A need to prove one's ability feels urgent. Find out whose recognition is sought and what it would mean.
+K8|identity|0|An activity with peers was enjoyable. Explore whether the whole activity or only one part held their interest.
+K9|work|0|Career interests and capabilities are treated as interchangeable. Check willingness and ability independently.
+K10|action|61.2|Review a previously agreed homework task, including what was left undone and any extra burden it created.
+K11|agency|35.1|A decision is due soon. Check the actual deadline and which missing facts matter before choosing.
+K12|identity|0|Someone enjoys sharing creative work. Explore interest in making it and hopes for a reaction from peers.
+K13|agency|0|The person imagines an ideal future. Keep an aspiration open before turning it into a list of tasks.
+K14|study|9.2|A child does not feel like going to school. Check whether attendance has actually changed.
+K15|support|44.2|A student feels uncomfortable with a particular helper at school. Identify an alternative person or channel.
+K16|study|52.2|Family members disagree about study, rest and hobbies. Discuss a trial arrangement that can be reviewed together.
+K17|work|0|An institutional task carries extra expectations. Distinguish explicit requirements from additions made later.
+K18|study|23.1|Concentration is broken by noise or lingering worries. Distinguish an outside interruption from an occupied mind.
+K19|expectations|0|A valued goal is pursued in a rigid way. Preserve what matters while exploring flexibility in how to reach it.
+K20|relationships|0|A student wants to decline one invitation without rejecting a classmate or damaging future contact.
+K21|study|9.2|Gaming brings short-term relief from academic pressure. Trace the later cost for studying and the return of stress.
+K22|work|0|An idealized career is appealing. Compare that picture with an ordinary day doing the job.
+K23|family|0|Parent and child read together. Make space for the child's choices during a shared activity.
+K24|family|62.2|The family expects the person to shoulder practical or financial support. Check the request against their actual resources.
+K25|assessment|0|Behavior looks different at home and at school. Compare similar activities in the two settings.
+K26|study|7.1|A student wants to transfer schools or change living arrangements. Listen for when and why the wish emerged.
+K27|expectations|36.2|The possibility of success or wholehearted effort is frightening. Explore the anticipated consequences.
+K28|action|0|The person can start but loses momentum. Locate what makes sustained effort different from getting going.
+L1|loss|24.2|A death leaves both grief and urgent practical arrangements. Let the person decide which needs attention first.
+L2|action|0|The person agrees to try something but several possibilities were mentioned. Clarify which one before planning.
+L3|action|23.2|Another practice assignment would overload the person. Identify what could be reduced or left out.
+L4|agency|0|Direction is still unclear. Identify a question worth exploring before committing to a trial plan.
+L5|loss|0|Someone regrets what they could not do at the time. Acknowledge both past limitations and present sorrow.
+L6|communication|0|The same phrase lands differently on different occasions. Compare the relationship context in which it was spoken.
+L7|communication|0|Waiting for a reply blocks a task and raises fears about the relationship. Clarify the two concerns.
+L8|study|0|Results are pending. Identify preparation that remains useful across possible outcomes.
+L9|work|9.2|A person feels productive working late at night. Check whether deadline pressure comes with the apparent efficiency.
+L10|emotion|0|The practical problem is resolved but a sense of unfair treatment remains. Hear the hurt about the process.
+L11|communication|0|Someone regrets the wording of a message just sent. Check whether a misunderstanding actually occurred.
+L12|action|23.2|The person asks to change a suggested method. Identify which aspect is a poor fit.
+L13|assessment|0|Loss of interest may reflect a shift to other activities. Clarify whether enjoyment has faded across many areas.
+L14|action|23.1|It is hard to put the phone down. Distinguish reaching for it initially from repeatedly reopening an app.
+L15|study|0|Mistakes during rehearsal feel unacceptable. Identify which errors can be corrected through practice.
+M1|services|0|A client describes difficulty with a different counselor. Clarify their wishes about feedback or ending that service.
+M2|communication|0|A disagreement takes time to put into words. Leave room to think before responding.
+M3|interpretation|0|Sweeping criticism of the whole person is taken to heart. Identify a specific part that can be checked.
+M4|relationships|31.1|An argument is heating up. Find the earliest warning sign when a pause is still possible.
+M5|relationships|31.2|Someone asks for a break in an argument. Clarify whether and when both have agreed to resume.
+M6|relationships|38.1|A breakup is mentioned in the heat of a fight. Explore what saying it meant in that exchange.
+M7|session|39.1|The speaker explicitly asks to be heard without advice. Leave room to tell the story before offering suggestions.
+M8|session|29.2|Checking the counselor's understanding feels sensitive. Agree how the client can confirm or correct what was heard.
+M9|relationships|25.1|The person is considering ending a relationship and still cares deeply. Allow affection and the decision to coexist.
+M10|session|48.2|A client questions a method or the therapist's authority. Make space for disagreement and hear the concern.
+M12|boundaries|0|A helper feels uneasy about the client's dependence. Bring the helper's own discomfort and service boundaries to supervision.
+M13|session|28.1|The client says thank you near a transition. Check whether they wish to finish or have more to say.
+M14|services|0|An appointment is already booked. Address nervousness about the first meeting and how to prepare.
+M15|boundaries|0|Others keep asking for the outcome. Leave the timing and extent of disclosure to the person concerned.
+M16|communication|4.2|There is an impulse to send a message immediately. Leave time to reread the draft before deciding.
+N1|family|0|Parent and child attend together. Identify who is speaking and whose experience is being described.
+N2|action|23.2|Someone worries about forgetting a new habit. Place a reminder at a time when they can actually act.
+N3|agency|30.1|Compare everyday choices by checking how easy each decision would be to reverse.
+N4|family|62.2|A person is drawn into a family dispute as mediator. Clarify the role they are prepared to take.
+N5|boundaries|49.2|Someone wants to discuss a new relationship but explicitly declines to discuss the backstory. Honor the limit.
+N6|family|0|Sibling favoritism is alleged. Compare specific opportunities for support before drawing a conclusion.
+N7|study|0|Scores vary widely from one task to another. Examine the conditions under which performance was assessed.
+N8|session|12.2|The client may be curious rather than seeking change. Clarify whether the aim is understanding or action.
+N9|agency|0|A decision has multiple unknown factors. Sort them by when reliable information could become available.
+N10|session|57.2|The conversation has helped in some respects and left other concerns open. Invite feedback on both.
+N11|work|62.2|A coworker asks for help. Distinguish showing how to do a task once from doing it for them.
+N12|boundaries|0|A friend asks for professional expertise. Separate personal support from taking on a professional role.
+N13|support|44.2|Before confiding in a friend or relative, check whether they have time and are willing to listen.
+N14|session|59.2|The client tells the counselor how they would prefer to talk. Make the requested change in the next response.
+N15|support|37.1|A loved one declines to explain the details. Keep a way open for them to request help on their terms.
+N16|session|0|There is a silence in session. Allow time and a choice about continuing instead of filling the gap.
+N17|boundaries|0|Someone repeatedly asks to borrow money or possessions. Express and maintain a refusal across repeated requests.
+N18|relationships|52.2|Partners disagree about shared expenses. Discuss the arrangement without treating payment as proof of affection.
+N19|boundaries|49.2|The client declines to revisit the past and wants to focus on the present. Continue within that scope.
+N20|relationships|23.1|A person struggles to say they want to end a relationship. Clarify whether the decision is made and what prevents expression.
+N21|services|0|Relatives object to professional help. Identify what practical obstacle their opposition creates for the person.
+N22|support|44.1|A previous attempt to open up left the speaker feeling misunderstood. Hear the disappointment before looking for other support.
+N23|work|0|Listening to a colleague vent is taking up work time. Preserve limits on availability at work.
+N24|work|0|Someone feels singled out or repeatedly obstructed at work. Reconstruct one episode and what can be documented.
+O1|action|58.1|Before trying an exercise, agree who will judge whether it helps and what sign they will look for.
+O2|session|0|A trainee thinks empathy requires feeling exactly the same way. Acknowledge the client's experience in its own terms.
+O3|safeguarding|0|Supervisory review of possible restrictions on freedom to leave a relationship. Exclude from ordinary negotiation practice.
+O4|work|0|An employee is thinking about a resignation conversation. Identify what they want to discuss with the manager.
+O5|relationships|0|One partner wants to intervene with the other's family. Check how much involvement the other actually wants.
+O6|boundaries|5.2|Someone regrets their tone when asking for privacy. Apologize for the tone while retaining the boundary.
+O8|family|38.1|A parent says their child never listens to advice. Distinguish hearing a suggestion from following it.
+O9|interpretation|33.1|A report of gossip is used to infer motives. Trace what was witnessed, relayed and inferred.
+O10|support|44.2|A boarding student feels alone after hanging up the phone. Explore support between calls home.
+O11|family|0|Comparison between siblings conceals a particular request. Identify the concrete change the child is asking for.
+O12|family|23.1|Getting a child up in the morning is difficult. Trace the steps from hearing the alarm to leaving bed.
+O13|study|35.1|An academic advisor's opinion is treated as an official ruling. Identify the formal decision and how to verify it.
+O14|family|1.1|Caregivers disagree over parenting. Distinguish a difference of opinion from feeling belittled by someone's tone.
+P1|communication|0|Starting a topic and keeping a conversation going are different difficulties. Locate where the exchange stalls.
+P2|communication|34.2|Someone speaks freely online but freezes in person. Identify what makes conversation easier in one setting.
+P3|communication|46.1|The speaker makes a joke at their own expense before others can react. Explore what they expected at that moment.
+P4|work|23.1|Speaking up at work feels difficult. Separate disagreeing with the message from reluctance to speak in public.
+P5|coping|0|A motivational saying may become another demand. Check what the self-reminder actually did in that moment.
+P6|emotion|32.1|After a setback, self-blame adds another layer of pain. Reflect both the disappointment and the inner criticism.
+P7|identity|0|Family comparisons overshadow an achievement. Explore what the accomplishment means personally.
+P8|communication|0|The listener signals that they heard the words. Clarify whether they also want to keep listening.
+P9|support|45.1|The person asks where to turn. Identify the missing kind of support before naming a channel.
+P10|support|53.1|Someone wants company without explaining why. Respect the wish for closeness and privacy together.
+P11|support|0|The person doubts their ability to ask for help despite already taking one step. Identify the next difficulty.
+P12|boundaries|0|A request for continued contact after the session calls for clarity about the support actually available.
+P13|session|40.1|At the beginning, the client cannot put the problem into words. Invite a small starting point.
+P14|boundaries|0|A person wants to share a private experience with peers. Distinguish telling a personal story from giving others guidance.
+P15|action|0|Someone predicts that an approach will fail. Clarify whether it has been tried or the failure is anticipated.
+P16|boundaries|52.3|A favor granted once has become a standing expectation. Check the scope of the original agreement.
+P17|relationships|0|A third party has already been asked to persuade someone. Review the effect on privacy and the relationship.
+P18|communication|0|Looking back on an awkward social exchange, the person wants to try saying one line differently.
+Q1|communication|33.2|A difference of opinion is described as a misunderstanding. Check if the listener understood and still disagreed.
+Q2|assessment|9.2|Social encounters look effortless to others. Ask what the person expends or sacrifices to manage them.
+Q3|agency|0|The person relies on others for decisions. Find their own initial preference before seeking advice.
+Q4|services|43.2|A support group has been located. Check eligibility and the practical conditions for attending.
+Q5|relationships|34.2|Confidence in being loved fluctuates. Compare moments of trust and doubt and what each was based on.
+Q6|expectations|41.2|Someone says they believe in the person. Explore whether that feels like support or a demand to perform.
+Q7|boundaries|34.2|Questions meant to show concern feel intrusive. Compare ways of asking that preserve privacy and choice.
+Q8|identity|0|A person criticizes their entire self. Reword one self-critical statement about a particular experience.
+Q9|relationships|0|A dating conversation touches on chores. Distinguish current habits from an agreement about future responsibilities.
+Q10|assessment|9.2|Low motivation makes it hard to get moving. Check the effects on ordinary self-care and daily activities.
+Q11|relationships|0|Paid work and housework are valued differently by partners. Explore how each contribution is recognized.
+Q12|relationships|0|Unmet needs and guilt coexist in a relationship. Leave space for needs and responsibility for one's actions.
+Q14|study|23.1|A student is struggling to begin. Clarify whether the direction is missing or starting a chosen task is difficult.
+Q15|agency|62.2|Money is tight. Separate exploring a possibility from committing funds to it.
+Q16|family|0|The client notices being the person everyone relies on, just as in childhood. Follow the connection they made.
+Q17|safeguarding|0|Ambiguous signs of immediate danger call for safeguarding review outside routine skills practice.
+R1|services|43.2|Counseling fees may make help unaffordable. Check the actual cost and access conditions.
+R2|support|44.2|A caregiver needs time for themselves. Identify someone who could take over a specific duty.
+R3|relationships|0|A need for someone to lean on feels like attraction. Explore the wish to spend time with this particular person.
+R4|identity|0|Questions about clothing and gender expression arise. Ask which aspect of the preference feels confusing.
+R5|session|0|A couple attends together. Identify who proposed the shared goal and whether both endorse it.
+R7|relationships|34.1|Someone struggles to fit in. Recall one moment of belonging and how the interaction unfolded.
+R8|identity|34.2|A personality trait is described as a flaw. Compare how the same quality works in different situations.
+R9|family|0|Pressure from relatives about having a child obscures what the person actually wants for themselves.
+R10|agency|0|Saving money brings self-criticism. Examine one purchase the person chose to forgo and its meaning for the budget.
+R11|expectations|41.2|A birthday or calendar milestone triggers comparison with an expected timeline for life achievements.
+R12|family|0|After a family argument someone feels guilty. Review harsh words separately from the right to disagree.
+R13|family|0|A warm family memory is part of a complicated history. Let the positive moment keep its limited meaning.
+R14|support|45.1|An exhausted parent may want hands-on relief, spontaneous recognition of the work or both.
+R15|family|0|A parent was quick to criticize a child about school. Reopen space for the child's concerns.
+R16|session|48.2|Several attempts to seek help were disappointing. Respond first to the specific criticism of the present conversation.
+R17|work|0|After a job interview setback, review particular answers separately from suitability for the position.
+R18|work|23.1|Returning to work after unemployment is frightening. Identify which stage of the job search feels most difficult.
+R19|identity|0|Fear of discrimination affects coming out. Explore personal identity separately from deciding whom to tell.
+R20|support|45.1|Living alone is hard. Distinguish practical difficulties managing daily needs from a wish for company.
+R21|boundaries|0|A social media post might invite judgment. Clarify the purpose of sharing and who can see it.
+R22|relationships|0|Someone wants to remain single. Allow for postponing dating now or choosing long-term singlehood.
+S1|support|0|The person enjoys solitude but feels lonely at particular times. Ask when companionship is wanted.
+S2|services|43.2|Preparing for a first counseling appointment. Separate topics to discuss from paperwork or items the service requires.
+S3|relationships|0|Going out with others is expensive. Separate the actual cost of meeting from fears of social judgment.
+S4|work|0|At a work dinner, pressure to drink may reflect the consequences of declining someone in authority.
+S5|relationships|13.2|Two people get along easily. Explore how close a friendship the person actually wants.
+S7|family|0|A parent wants siblings to be close. Separate emotional closeness from basic rules for living together.
+S8|session|0|A client asks how the counselor could know that. State the basis for the reflection and invite correction.
+S9|work|0|An employee wants to stay but finds the allocation of duties unfair. Focus on specific responsibilities.
+S10|work|30.1|When changing jobs, consider both what to leave behind and what to carry into the next role.
+S12|work|0|A teammate's style is frustrating. Identify specific behavior affecting cooperation and shared tasks.
+S13|work|52.2|A handover was mentioned during a workplace dispute. Check whether anyone agreed to an actual transition.
+S14|study|58.1|A child is about to try a study technique. Agree to watch both learning outcomes and the burden of using it.
+S16|session|58.1|The goal is to reach a decision in session. Establish what useful progress would look like by the end.
+S17|work|52.2|Job hunting feels pressured by family. Separate the search schedule from an agreement to report progress.
+S18|services|0|Counseling seems less helpful than before. Locate what changed in the process before considering switching providers.
+S19|boundaries|0|A remark felt offensive only in hindsight. The person still has choices about whether to respond later.
+S20|relationships|34.2|Friends get along in pairs but feel left out as a trio. Compare one-on-one and group interactions.
+S21|work|0|Reporting an unmanageable workload feels like admitting incompetence. Clarify the resources needed for the work.
+T1|family|20.2|A child witnessed an adult's emotional outburst. Invite the child's experience of that moment.
+T2|session|42.1|The client did not understand a professional term the trainee just used. Rephrase in familiar language.
+T3|assessment|7.2|An exact start date is hard to recall. Anchor the onset of one change to a remembered period.
+T4|session|47.2|The client explicitly requests a new topic. Set the previous thread aside and follow their new question.
+T5|session|0|The trainee changes topics without responding to an important part of the previous turn. Identify the omission.
+T6|assessment|8.1|The duration of a recurring difficulty and which activities it interrupts are both unclear. Check each in turn.
+T7|experience|54.1|Someone wants to know how an activity works before deciding. Explain the process and leave participation open.
+T8|communication|0|Group jargon is confusing. Explore whether unfamiliar words or feeling excluded from participation is the concern.
+T9|family|13.2|Parents only ask about school results. Clarify whether the child wants a different tone or different topics.
+T10|relationships|24.2|One event involves several relationships. Establish which person or relationship the speaker wants to discuss first.
+T11|family|0|Reconciliation with a relative is being considered. Explore what reconciliation means and what contact it might involve.
+T12|agency|62.2|A trainee encourages independent choice before understanding power differences and real restrictions on the person's options.
+T13|relationships|0|A partner's other relationship has just come to light. Attend to the initial shock of discovery.
+T14|experience|0|A drawing or picture card invites interpretation. Keep a metaphor within the meaning the creator supplied.
+T15|experience|0|Words are hard to find. Offer optional creative ways of expressing the experience without requiring any single format.
+T16|emotion|0|The person feels awful and cannot identify a cause. Allow uncertainty about whether there was a specific trigger.
+T17|support|0|Before encouraging disclosure to someone else, check whether that listener and setting feel appropriate and private.
+T18|boundaries|0|The title someone uses implies a professional role the helper does not hold. Clarify the actual role and its limits.
+T19|communication|34.1|Conversations are usually strained. Look for one unusually smooth exchange and what was different about it.
+T20|session|50.1|Separate a direction the client came up with from a technique the trainee added. Check whose proposal is being considered.
+T21|identity|0|A person worries about their appearance and how others see them. Explore the concern without rating attractiveness.
+T22|identity|0|A single self-description covers several different feelings. Ask what experiences the speaker includes under that label.
+T23|work|0|A manager repeats task instructions. Check whether the extra explanation helps or limits the worker's autonomy.
+T24|boundaries|0|A person feels obliged to reveal personal information to earn trust. Retain the option to keep some details private.
+T25|interpretation|0|Acknowledging one helpful action need not change an assessment of other experiences with the same person.
+T26|boundaries|0|Peers repeatedly make demeaning jokes at someone's expense. Identify the limit the person wants to express.
+T27|emotion|0|Anger is manageable outside the home but escalates with family. Compare two specific episodes.
+T28|family|0|A young child struggles at preschool drop-off. Locate the hardest point in the morning separation.
+T29|family|0|A family opposes a personal decision. Listen to their concerns and the individual's own wishes separately.
+T30|family|0|A parent fears doing too much for a child. Trace which steps the child actually takes part in.
+T31|support|0|Peer exclusion is affecting everyday school life. Clarify available support and any concern requiring further review.
+T32|family|0|Gratitude to parents and a continuing wish for their care and understanding can coexist.
+T33|agency|0|Peer pressure makes participation feel like agreement. Find room for an individual opinion during a group activity.

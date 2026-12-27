@@ -19,8 +19,8 @@ embedding:
   enabled: true
   provider: openai-compatible
   name: bge-m3
-  base_url: http://127.0.0.1:8081
+  base_url: http://127.0.0.1:18193
   api_key_env: THERASKILL_EMBEDDING_API_KEY
-  endpoint: http://127.0.0.1:8081/v1/embeddings
+  endpoint: http://127.0.0.1:18193/v1/embeddings
   timeout_seconds: 120
   batch_size: 32

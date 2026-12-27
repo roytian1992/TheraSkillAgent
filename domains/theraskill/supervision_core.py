@@ -23,7 +23,7 @@ def local_embeddings(texts):
     from domains.theraskill.theraskill_llm import OpenAICompatibleEmbeddingClient
     from theraskill_agent.indexing.embedding import resolve
     cfg = resolve()
-    if cfg["name"] != "bge-m3" or cfg["endpoint"] != "http://127.0.0.1:8081/v1/embeddings":
+    if cfg["name"] != "bge-m3" or cfg["endpoint"] != "http://127.0.0.1:18193/v1/embeddings":
         raise ValueError("The supervision library uses only the pinned local BGE-M3 service")
     matrix = normalized(OpenAICompatibleEmbeddingClient(cfg).embed(texts))
     if len(matrix) != len(texts):

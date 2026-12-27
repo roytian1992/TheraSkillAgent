@@ -1,0 +1,76 @@
+# expected code|also relevant|contrast|Mandarin supervision query|English supervision query
+A1|P15|C6|来访者点头说愿意试，可对结果仍没把握，学员就记成已经有信心了。|They accepted a trial but sounded doubtful about the benefit. The trainee wrote that they expected success.
+A2|N8|A6|对方盼着夫妻重归于好，怎样问这一小时希望带走什么？|Reuniting is their long term hope. I need a focus for this single appointment.
+A3|A4|A9|他讲跟人处不来，听了半天我们连一次两人之间的事情也说不出。|All I have is that the two of them clash. I need an incident they can walk me through.
+A4|A3|-|总说两个人太不一样了。我想听听这差异究竟哪里让他难以忍受。|They're like chalk and cheese, she says. Which difference actually bothers her?
+A6|-|A2|她说希望另一半真正懂她。怎样让她描述一个会觉得被懂了的举动？|He wishes his wife understood him better. What could she do that would make him feel understood?
+A7|T10|A2|来访把失恋、换工作、和家里吵架都讲了一遍，咨询师直接挑了失恋来谈。|A breakup, a move and trouble with a boss all come up. Who should pick the first issue?
+A8|M9|J4|舍不得这些年，又觉得再耗下去没有意义，咨询师只听到了该分手。|After all those years it is hard to walk away, and staying feels like wasting more years. How do we hold both?
+A9|M4|M5|每次都是她问我一句我反问她，接着互相吼。我想梳理每个人前后是怎样接话的。|A question turns into a counterattack and then they yell. Can we reconstruct the sequence between them?
+A14|N22|-|她说讲给最亲近的人也没人懂，越聊越孤单，我却一直教她话术。|Nothing gets through to people close to him and he feels alone. I went straight to improving his delivery.
+A21|Q8|-|来访者就用废物两个字评价整个人。我想先弄清他用这个词在说哪件事。|She calls herself a total failure. What does failure refer to in this situation?
+A23|D10|M7|朋友突然离世，他只想把相处的最后一天慢慢讲完。|His best friend died unexpectedly. He needs time to tell me about their last afternoon together.
+A26|C6|P15|我又让他用以前没成的办法。前几次做法之间有什么不同还没问。|I recommended another attempt without checking what varied across the last three failed attempts.
+A28|M10|C4|听到你说的对我没用，实习生开始解释自己为什么说得对。|The client tells me my response is useless and I start defending myself.
+A29|E12|-|每次都找男友保证还爱她，只能放心几分钟，接下来又问。|She repeatedly asks whether he still loves her. The reassurance wears off within minutes.
+A30|S10|K22|两份 offer 一个离家近一个钱多，咨询师怎么陪他自己权衡？|One job pays more and the other means no commute. What criteria would help compare them?
+A31|E7|M10|她刚纠正我说不是伤心是委屈，我还把它总结成伤心。|I called him disappointed. He corrected me to embarrassed, but I kept using my own word.
+B1|-|B3|她愿意分享昨晚那个梦，细节太多，先由谁选一幕来聊？|There were a dozen scenes in last night's dream. How can the dreamer choose a starting image?
+B3|-|B1|梦见伴侣瞒着我，实习咨询师居然用它证实对方有秘密。|My supervisee took a dream about an affair as confirmation that the partner cheated.
+B5|-|C9|说完想带他做个小练习，对方没表态，我们就直接开始了。|My trainee launched into an activity without finding out whether the client was willing to participate.
+C1|T16|C15|对方总是没来由地心慌，说不上触发点。怎么邀请她找离现在最近的一次？|Anxiety strikes seemingly at random. Can we locate one recent episode in context?
+C3|C13|M7|他说直接给我一个办法吧。我如何把建议限定在眼前最想解决的一件事？|She explicitly wants a practical tip. How can the response address one concrete need?
+C4|A1|A28|他认同道理都对，紧接着说可我还是很痛苦，学生只听了前半句。|I agree with the explanation, yet I still feel terrible. The trainee stopped at the agreement.
+C6|A26|P15|试了那套方法根本没改善，我该先听他期待改变的是什么还是直接换一种？|The strategy was actually tried and gave no relief. What outcome was the person looking for?
+C7|-|-|来访既紧张又胃疼，受训者说肯定是焦虑造成了胃痛。|My trainee assumes the headaches must be caused by stress just because they occurred together.
+C8|N13|P9|建议他找人倾诉之后才发现他想不到今天有谁能接电话。|After I said to call a friend I realized we had never identified anyone reachable tonight.
+C9|B5|O1|她在引导想象中越来越难受，带领者还要她坚持到最后。|The guided imagery is upsetting the client mid-exercise and my trainee pushes them to finish it.
+C11|A26|L3|来访者决定恢复运动，也想马上做点什么，可目标太宽不知道先做哪一步。|They are ready to return to exercise. What could be one small starting action this week?
+C13|P9|M7|还不确定他要我听一听，还是想让我帮他想主意，怎样先弄清需求？|It is unclear whether she needs a listening ear or ideas to solve the problem. How do I check?
+C14|-|-|临考睡不着，最怕的是名次，还是怕出成绩后爸爸怎么看他？|I can't tell whether the student is worried about the exam mark or what dad will think of it.
+C15|-|C1|她说被点名时很难堪，学员还不知道当时脑子里闪过了哪句话。|We know she felt ashamed when called on. What thought flashed through her mind right then?
+C17|I16|E1|谈着谈着她管咨询师叫妈妈，这是在练一句对白还是说发生过的事情？|Halfway through she addresses me as Dad. Is this rehearsal or a report of what happened?
+C18|-|-|一直睡不好，只问了睡前在做什么，持续了几周、白天状态怎么样都没问。|Trouble sleeping came up. The interviewer omitted how long it has gone on and its daytime toll.
+C27|-|-|学员拿一份心理量表的分值给人下结论，怎样核对分数能解释到哪？|A questionnaire score is being treated as conclusive. What are the limits on interpreting that number?
+D10|A23|-|老人走了，家人质问他葬礼上怎么一滴眼泪也没有，其实他很悲痛。|He was devastated by his mother's death but shed no tears at the funeral. His family questions his grief.
+D14|R1|Q4|第一次去找心理咨询，不了解哪些内容会被保密，该向服务方问清什么？|Before booking therapy she wants to check the provider's confidentiality arrangements.
+E1|-|I16|她想跟室友说自己难过，还想请对方敲门。我在帮她组织一句能说出口的话。|Can I help him phrase how he feels and what he is asking his partner to do differently?
+E7|A31|A28|来访者只说有点烦，学员反映成了暴怒，怎么控制用词强度？|She used the word irritated and the counselor reflected rage. The intensity changed.
+E12|A29|-|检查一遍门锁就想再查，怎么问每次确认后注意力去了哪儿？|After checking the latch he keeps mentally returning to it. Track his attention after each check.
+F10|K22|-|被问有什么爱好时她回答一个也没有。我想从什么事情会让她多待一会儿问起。|When asked about hobbies she draws a blank. Is there anything that ever holds her attention a little longer?
+H4|I10|T13|男友不忠，她说全怪自己不够好，怎么区分自己的反思和对方的决定？|She takes the blame for her partner cheating. What remains the partner's responsibility?
+I6|-|A29|消息一整天显示已读未回，就认定朋友故意疏远自己。|He has been left on read for hours and takes it as proof the friendship is over.
+I10|O6|I9|她愿意认错，但认为既然道歉了对方就得原谅她并复合。|Having said sorry, he expects forgiveness and a reunion as something he is owed.
+I9|-|I10|已经说好不要联系了，他觉得自己需要一个交代，所以想再去找前任。|Her ex asked for no contact. She says needing closure gives her the right to reach out again.
+I12|R9|-|要不要生孩子我还没想好，也不想告诉爸妈我怎么想的，该怎么分开谈？|Still unsure about having kids, she wants to decide how much to tell her parents.
+I16|C17|E1|他想先在我们这把没敢说出口的那句话练习一下，不一定真的去说。|He wants to rehearse words he swallowed in a conversation without committing to say them in real life.
+J4|A8|M9|别再劝我走了，我想说说到底是哪部分让我放不下这段关系。|I want to explore what I would miss if I left. I'm tired of people telling me to move on.
+K10|L3|O1|上周一起约好的任务他没做，说做了会更累，学员要怎么回顾作业？|We agreed on homework last time. She didn't manage it and felt it added pressure. How should we review it?
+K14|-|C14|学生每天说不想去学校，我们连有没有缺课都没确认。|He says he hates going to school. Has that changed the days he actually attends?
+K22|-|A30|她很向往律师这个职业，但从没想过普通工作日具体在干些什么。|He loves the idea of being an architect. What does a typical weekday in that job involve?
+L3|K10|C11|对方照顾家人已经筋疲力尽，再加练习反而多一笔负担，有什么能少做的？|Even one more exercise would overwhelm an already exhausted caregiver. Can we lighten the task?
+M4|A9|M5|两人一争执就升级，我想知道火气起来之前最早哪个信号还来得及喊停。|They want to catch the first sign of an argument escalating when a time-out is still possible.
+M5|-|M4|伴侣说先冷静一下，学员却当成双方已经答应晚上回来继续谈。|They agreed on a break in the fight. Was there also a deal about when to come back to it?
+M7|P10|C3|我就想有人听我说完，别教我怎么做。|Please hear me out. I don't need any suggestions.
+M9|A8|J4|她已经在考虑分开，又说还有感情。我听成了舍不得就不能分手。|My client still cares for her partner and is considering ending things. Are both feelings allowed?
+M10|A28|A31|实习生以专家身份要求来访接受这套技术，没有给他质疑方法的机会。|The counselor's credentials seemed to leave no space to challenge the technique.
+N8|A2|C11|来谈只是想搞明白自己为什么这么想，暂时没说要改变，学员却开始列计划。|Is the person here out of curiosity to understand the pattern, or do they want to make changes?
+N13|C8|P10|想跟朋友诉苦，可不知道她现在有没有余力听我说。|Before I unload on a friend I'd like to check if she has the capacity to listen.
+N19|-|T4|来访不愿重讲往事，只想处理当下的烦恼，咨询师又追着问童年。|They decline to revisit childhood and want to discuss their current difficulty without providing that history.
+N22|A14|C8|上一次向朋友倾诉被敷衍了，学员立刻建议再找个人，漏听了哪部分失望？|After opening up last time he felt dismissed. I told him to call someone else too quickly.
+O1|-|K10|练习还没开始就说肯定会有效，怎么先跟来访约定什么迹象才算有用？|Before testing a new technique, agree what improvement would look like and who decides.
+O6|I10|I9|我会为发火的口气道歉，但希望他们进我房间前敲门的要求还是要保留。|Can I apologize for snapping without giving up my request for privacy?
+O13|-|-|研究生说导师觉得不能毕业，是否已经是院系正式决定还没人查过。|The advisor thinks the degree will be delayed. We don't know if the university has made a formal decision.
+P9|C13|C8|她问可以去哪儿求助，实习生列了一长串机构，没问她具体缺哪一类支持。|Before listing services, identify the kind of help she is missing.
+P10|M7|N13|不想解释发生了什么，能让一个人静静待在我身边就好。|I would love some company but I'm not ready to tell anyone what happened.
+P15|A1|C6|对方担心练了也没用，实际上还一次都没试，记录却写成既往干预失败。|He predicts it won't work, although he hasn't tried it. The note calls this a failed attempt.
+Q4|D14|R1|互助小组已经找到了，但她的情况能不能加入、什么时候能参加都不清楚。|She found a peer support group. Is she eligible and able to attend its meetings?
+Q8|A21|-|总说我这人一无是处，怎样把这句自我攻击改成对一件事的描述？|How might he rewrite a sentence attacking his entire worth into a description of one incident?
+R1|D14|Q4|她很想咨询却怕付不起，怎么核实收费和自己能承担的范围？|The cost of counseling could put it out of reach. Which fees and affordability details need checking?
+R9|I12|-|家里催着要孙子，分不清他自己想不想当父亲。|His parents want grandchildren. His own desire to become a father is getting lost in their pressure.
+S10|A30|K22|打算换工作，一直说想摆脱什么，我还想听哪些职责他愿意带到新岗位。|She has reasons to quit, but what parts of the current job would she want in the next one?
+T4|-|N19|来访者明确说我想换个问题聊聊，咨询师仍然围着刚才的事打转。|I explicitly asked to change the subject. My therapist kept circling back to the old one.
+T10|A7|A3|同一件事牵扯妈妈、姐姐和伴侣，学员一直没弄清对方要谈跟谁的关系。|There are three people involved in the same event. Which relationship is the client asking us to focus on?
+T13|-|H4|才刚得知伴侣出轨，整个人都懵了，学生立刻追问他们关系的老问题。|She just found out her husband was seeing someone else. My trainee overlooked the immediate shock.
+T16|C1|-|她快哭了，却说不知道为什么会这样。一定要让她讲出一个原因吗？|Tears come up with no identifiable cause. Must we insist on finding a triggering event?
+T33|-|-|一群朋友起哄要求跟着做，我想继续参与又不想跟着表态。|The whole group wants me to go along. How can I stay involved and keep my own opinion under peer pressure?

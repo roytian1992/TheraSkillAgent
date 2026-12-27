@@ -1,10 +1,10 @@
 # TheraSkillAgent: Step-by-step user guide
 
-This guide follows a practical workflow for psychotherapy training and research: configure the model services, ask the Assistant for help, inspect a dialogue, search and curate knowledge, extract new evidence, create a simulated patient, design learning activities, and review the result. The screenshots were captured from an isolated project on 2026-10-27 while the interface was set to English. All examples are fictional and de-identified.
+This guide follows a practical workflow for psychotherapy training and research: configure the model services, ask the Assistant for help, inspect a dialogue, search and curate knowledge, extract new evidence, create a simulated patient, design learning activities, and review the result. Screenshots come from isolated workspaces. Bilingual search is shown in the current release. All examples are fictional and de-identified.
 
 For installation and provider configuration, see the [English deployment guide](deployment.en.md). For resource packages, see the [English resource installation guide](resource_installation.en.md).
 
-For support conversations, first unpack V8 using the [resource guide](resource_installation.en.md). The knowledge workspace below manages a separate general index.
+Install the bilingual supervision index using the [resource guide](resource_installation.en.md). Filter by tag, topic or Skill. Older screenshots may show different controls.
 
 ## 1. Open the workbench
 
@@ -21,13 +21,13 @@ The home page shows the Assistant as the main entry, followed by workspaces for 
 LLM and embedding are separate connections. The LLM is used for planning, generation, evaluation, and interaction. Embedding is used for semantic indexes and retrieval.
 
 1. Open **Models & connections**.
-2. Set the LLM model and connection details. Embedding uses local `bge-m3` at `http://127.0.0.1:8081/v1/embeddings` by default.
+2. Set the LLM model and connection details. Embedding uses local `bge-m3` at `http://127.0.0.1:18193/v1/embeddings` by default.
 3. Leave a masked key blank to keep the existing local key.
 4. Click **Test current values**. Save only after both checks are `ok`. **Test then save** combines the two actions. The next Assistant turn reads the saved configuration; a task already running keeps its original provider. Restart the application if another workspace still uses the previous connection.
 
 The local BGE-M3 connection test returns a 1024-dimensional vector.
 
-Simple deterministic text checks and fast lexical searches can run without a model request. Generation, semantic indexing, and model review still require the corresponding provider.
+Simple deterministic text checks and fast lexical searches can run without a model request. Bilingual retrieval uses the local BGE-M3 service. Generation and model review use the chat provider.
 The Assistant shows elapsed time after 15 seconds. Professional questions may need query planning, knowledge retrieval, and response generation, so they can take much longer than a connection test. After 30 seconds, **Check model connection** opens the provider settings; completed responses remain available in conversation history.
 
 ## 3. Ask the Assistant
@@ -64,6 +64,14 @@ The original text remains the reference. A model suggestion can flag a likely ty
 
 ## 5. Search existing knowledge
 
+### Bilingual supervision principles
+
+Describe the situation in English or Chinese in **Find knowledge**. Use **Bilingual tag** to restrict results. For example, type `listening` and choose the linked Skill `listening space`. Expand **Match details and linked steps** to inspect how the entry was found. See [tags, topics and Skill steps](knowledge_and_indexes.en.md).
+
+![An English query filtered by a bilingual tag and a linked Skill](images/user-guide/en/bilingual-search.png)
+
+### General knowledge from your own sources
+
 Search by purpose because support conversations, risk communication, scenario construction, and response review should not use the same knowledge scope.
 
 1. Open **Knowledge & indexes** and choose **Find knowledge**.
@@ -83,7 +91,9 @@ Reopening a saved search restores its question, skill, language filter, and sele
 
 ## 6. Install knowledge and build an index
 
-For a first test, use the small `examples/knowledge/demo.jsonl` package.
+For the paired resources, open **Add knowledge**. Select `tsa-supervision-zh-en.zip` in **Knowledge ZIP** and wait for completion. Select `tsa-supervision-bge-m3.zip` in **Index ZIP**. In **Manage versions**, find the entry with 362 principles, click **Verify** and then **Activate**. The supplied index already contains the vectors.
+
+For a general knowledge exercise, try `examples/knowledge/demo.jsonl` in a separate empty workspace.
 
 1. In **Knowledge & indexes**, choose **Add knowledge**.
 2. Upload a JSONL file or a resource ZIP. A resource ZIP is checked before it is installed.

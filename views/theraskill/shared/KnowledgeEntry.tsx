@@ -5,6 +5,10 @@ import { knowledgePreview } from './knowledgePresentation'
 import './knowledge.css'
 
 const labels: Record<string, [string, string]> = {
+  search_en: ['英文检索描述', 'English search description'], paired_tags: ['中英文标签', 'Bilingual tags'],
+  topic: ['主题', 'Topic'], linked_steps: ['关联 Skill 步骤（仅供参考）', 'Linked Skill steps (reference only)'],
+  scenario_count: ['场景入口数（仅用于查找）', 'Scenario keys (search only)'], synonyms: ['检索别名', 'Search aliases'],
+  supervision: ['督导知识元数据', 'Supervision metadata'],
   canonical_label: ['标题', 'Title'], summary: ['知识摘要', 'Summary'], applicable_context: ['适用情境', 'Applicable context'], evidence_source: ['证据来源', 'Evidence source'], allowed_use: ['可以用于', 'Allowed use'], forbidden_use: ['使用边界', 'Boundaries'], contraindications: ['禁忌或注意事项', 'Precautions'],
   release_unit_type: ['知识单元类型', 'Knowledge unit type'], dedup_family: ['知识分类', 'Knowledge family'], canonical_knowledge_type: ['知识类型', 'Knowledge type'], language_distribution: ['语言分布', 'Language distribution'], dataset_distribution: ['数据集分布', 'Dataset distribution'], evidence_tier_distribution: ['证据层级分布', 'Evidence tier distribution'], knowledge_type_distribution: ['知识类型分布', 'Knowledge type distribution'], retrieval_eligible: ['可用于检索', 'Retrieval eligible'], embedding_eligible: ['可生成向量', 'Embedding eligible'], default_route: ['检索路径', 'Retrieval route'],
   source_faithfulness_notes: ['来源保真说明', 'Source faithfulness'], representative_text_ref: ['代表性来源', 'Representative source'], registry_fields: ['知识细节', 'Knowledge details'], dedup_text_preview: ['来源摘录', 'Source excerpt'], provenance: ['来源记录', 'Provenance'], quality: ['评审信息', 'Review information'], retrieval_policy: ['检索规则', 'Retrieval policy'],

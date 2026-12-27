@@ -10,6 +10,7 @@ from theraskill_agent.indexing import build_index, retrieve_index, search_index
 from theraskill_agent.query_understanding import understand_query
 
 
+pytestmark = pytest.mark.usefixtures('synthetic_embeddings')
 DEMO = Path(__file__).parents[1] / "examples/knowledge/demo.jsonl"
 
 

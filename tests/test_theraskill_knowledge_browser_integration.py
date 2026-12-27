@@ -1,6 +1,6 @@
 """Browser to real domain API/indexer, using isolated synthetic knowledge.
 
-Only the generated response and unrelated workspace APIs are fixtures. Knowledge
+The generated response, model vectors and unrelated workspace APIs are fixtures. Knowledge
 reads, draft writes, durable rebuilds and candidate verification use real code.
 No production files, model endpoints or embedding services are used.
 """
@@ -13,7 +13,7 @@ import time
 import pytest
 
 
-def test_citation_to_real_draft_rebuild_and_verification(tmp_path, monkeypatch):
+def test_citation_to_real_draft_rebuild_and_verification(tmp_path, monkeypatch, synthetic_embeddings):
     pw = pytest.importorskip('playwright.sync_api')
     uvicorn = pytest.importorskip('uvicorn')
     repo = Path(__file__).parents[1]

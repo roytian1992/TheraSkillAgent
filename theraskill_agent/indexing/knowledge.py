@@ -56,6 +56,11 @@ def project(row, line, mapping=None):
         if key in policy and not isinstance(policy[key], bool):
             raise ValueError(f'line {line}: {key} must be boolean')
     result = retrieval_row(row, line)
+    if 'supervision' in row or result.get('canonical_knowledge_type') == 'supervision_principle':
+        from .supervision import PROFILE, UNIT_FORMAT
+        if (row.get('supervision') or {}).get('schema') != UNIT_FORMAT:
+            raise ValueError(f'line {line}: invalid supervision schema')
+        result['index_profile'] = PROFILE
     if not result['retrieval_eligible']:
         result['embedding_eligible'] = False
     if result['retrieval_eligible'] and not result['retrieval_text']:

@@ -4,25 +4,55 @@
 
 | Goal | Resource | Action |
 |---|---|---|
-| Support conversations | V8 archive under `resources/` | Verify, unpack and set the resource directory |
+| Workbench search, teaching evidence and support | Both supervision ZIPs | Verify, install and select |
 | Search or edit general knowledge, or retrieve teaching references | A general JSONL file, knowledge ZIP or verified general index | Install or build, verify and activate in the workbench |
 | Practise a simulated session | Authored dossier, generated draft or separate scenario ZIP | Create and review a case in the [simulation console](simulated_patients.en.md) or install a package |
 
-## First-time setup for support conversations
 
-The Git checkout includes `resources/support-v8-rc3.tar.gz` and its `.sha256` file. For a wheel or offline installation, copy both into the writable project's `resources/` directory. Run these commands from the project root after installing the app. On macOS use `shasum -a 256 -c` for verification. For an upgrade, use an empty directory and keep the previous snapshot available for rollback.
+## Bilingual supervision setup
 
-```bash
-(cd resources && sha256sum -c support-v8-rc3.tar.gz.sha256)
-mkdir -p data/theraskill
-tar -xzkf resources/support-v8-rc3.tar.gz -C data/theraskill
-export THERASKILL_V8_DIR="$PWD/data/theraskill/support-v8"
-python -c 'from domains.theraskill.support_v8 import Library, resource_dir; lib = Library(resource_dir()); print(lib.identity, len(lib.docs), len(lib.cards), lib.matrix.shape)'
+Use both ZIPs in `resources/` and their SHA‑256 sidecars in a new workspace. The knowledge ZIP provides editable source content. The matching index already contains the vectors. New workspaces already use the settings below. For an existing workspace, check `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.yaml` and the adjacent `providers.local.yaml`. Local overrides take precedence. Queries check model, revision and endpoint.
+
+```yaml
+embedding:
+  model: bge-m3
+  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
+  base_url: http://127.0.0.1:18193/v1
+  endpoint: http://127.0.0.1:18193/v1/embeddings
+  encoding_format: base64
+  workers: 1
+  batch_size: 32
 ```
 
-Expect `v8-b9931b6e1360388e 3199 62 (3261, 1024)`. This check runs offline. The resource contains 3,199 selected Chinese response examples, including edited replies, and 62 candidate Skill cards with applicability conditions and steps. Vectors are precomputed. Queries use BGE-M3 at `http://127.0.0.1:8081/v1/embeddings`. Response generation requires an LLM.
+The paired encoder uses normalized 1,024-dimensional BGE-M3 vectors and CLS pooling. The revision suffix is the SHA‑256 of `pytorch_model.bin`. Store the weights locally. The CPU service below uses a separate Python environment with torch and sentence-transformers.
 
-Run `theraskill-agent ui` in the same environment. The project default is `data/theraskill/support-v8/`. An explicit `THERASKILL_V8_DIR` takes priority. Restart after changing the resource. The home page checks the general knowledge **Index** and support resources independently. The general ZIP installer and **Build searchable version** apply to the workbench index only.
+```bash
+python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+```
+
+In a separate terminal with the application environment, run the following. On macOS use `shasum -a 256` in place of `sha256sum`.
+
+```bash
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+theraskill-agent index search --index tsa-supervision-bge-m3 --runtime \
+  --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
+```
+
+Expect entry `T33` after the label resolves to 同伴压力 · peer pressure. The paired index ID is `idx_77cd0068762c4be64bc5ee22`. In an existing project, install and verify the candidate first. Switching an active version follows the project's comparison and review procedure.
+
+For a different endpoint, configure its real revision and address, install the knowledge ZIP and build a fresh index from it using the workbench or these commands.
+
+```bash
+theraskill-agent index plan --knowledge tsa-supervision-zh-en --mode hybrid
+theraskill-agent index build --knowledge tsa-supervision-zh-en --id supervision-local --mode hybrid --resume
+theraskill-agent index verify --index supervision-local
+```
+
+Search runs without the chat model. Dialogue and generation of formative feedback require an LLM. See [knowledge and indexes](knowledge_and_indexes.en.md) for reranking, strict mode and tags.
 
 ## General knowledge and simulation packages
 

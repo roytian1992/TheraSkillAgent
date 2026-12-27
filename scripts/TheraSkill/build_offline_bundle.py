@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import json
+import tomllib
 from pathlib import Path
 import shutil
 import subprocess
@@ -59,6 +59,20 @@ def copy_public_guides(staging: Path) -> None:
     shutil.copytree(ROOT / "docs/images/user-guide", staging / "docs/images/user-guide")
 
 
+def copy_retrieval_files(staging: Path) -> None:
+    """Ship only the two identified archives and the local model launchers."""
+    for slug in ("tsa-supervision-zh-en", "tsa-supervision-bge-m3"):
+        source = ROOT / "resources" / (slug + ".zip")
+        checksum = source.with_suffix(".zip.sha256")
+        if checksum.read_text(encoding="utf-8") != f"{sha256(source)}  {source.name}\n":
+            raise ValueError(f"Checksum mismatch for {source.name}")
+        for path in (source, checksum):
+            copy_file(path, staging / "resources" / path.name)
+    for launcher in ("serve_local_bge.py", "serve_m3_reranker.py"):
+        script = Path("scripts/TheraSkill") / launcher
+        copy_file(ROOT / script, staging / script)
+
+
 def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
     output = output.expanduser().resolve()
     runtime_archive = runtime_archive.expanduser().resolve()
@@ -84,6 +98,7 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
         run([sys.executable, "-m", "pip", "download", "--only-binary=:all:",
              "--disable-pip-version-check", "--dest", str(wheelhouse), *PINNED_DEPENDENCIES])
         copy_public_guides(staging)
+        copy_retrieval_files(staging)
         copy_file(ROOT / "scripts/TheraSkill/install_offline.sh", staging / "install_offline.sh")
         copy_file(ROOT / "scripts/TheraSkill/start_offline.sh", staging / "start_offline.sh")
         copy_file(ROOT / "configs/theraskill/providers.local.example.yaml",
@@ -95,14 +110,15 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
 
 This ZIP installs the application without network access or a preinstalled
 Python 3.11+ interpreter. It includes a relocatable Python runtime, its Linux
-shared libraries, all Python wheels, and the browser assets. It contains no
-model weights, knowledge data, or simulation data.
+shared libraries, Python wheels, four web apps, the paired bilingual knowledge
+and BGE-M3 index ZIPs, and the CPU model launchers. Supply model weights and a
+separate model environment. No simulation data or credentials are included.
 
-Run `./install_offline.sh` to install under `~/TheraSkillAgent`, then run
-`~/TheraSkillAgent/start_offline.sh --host 0.0.0.0 --port 5176`. In the
-workbench, open Models & connections to configure and test the existing
-LLM and embedding services. For support chat, copy the V8 archive and its
-checksum from Git. General knowledge and scenario ZIPs are optional.
+On Ubuntu 22.04 x86_64, run `sha256sum -c SHA256SUMS`, then
+`./install_offline.sh --target "$HOME/TheraSkill-bilingual"`.
+Follow the offline guide to install and activate both ZIPs from `resources/`
+in that new workspace. Start the UI using
+`"$HOME/TheraSkill-bilingual/start_offline.sh" --host 127.0.0.1 --port 5176`.
 
 See `docs/deployment_offline.en.md` or `docs/deployment_offline.zh.md`.
 The illustrated guides are `docs/user_guide.en.md` and `docs/user_guide.zh.md`.
@@ -130,6 +146,7 @@ The illustrated guides are `docs/user_guide.en.md` and `docs/user_guide.zh.md`.
         with (staging / "SHA256SUMS").open("w", encoding="utf-8") as checksums:
             for name, item in files.items():
                 checksums.write(f"{item['sha256']}  {name}\n")
+            checksums.write(f"{sha256(staging / 'bundle-manifest.json')}  bundle-manifest.json\n")
 
         with zipfile.ZipFile(output, "w", allowZip64=True) as archive:
             for path in sorted(staging.rglob("*")):
@@ -148,7 +165,8 @@ def main() -> int:
     parser.add_argument("--runtime-archive", type=Path,
                         default=ROOT / "artifacts/_build/theraskill-python-3.12.7-linux-x86_64.tar.gz",
                         help="conda-pack archive with Python 3.12.7 and Linux shared libraries")
-    parser.add_argument("--version", default="20261102")
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    parser.add_argument("--version", default=project["version"])
     args = parser.parse_args()
     build_bundle(args.output, args.runtime_archive, args.version)
     return 0

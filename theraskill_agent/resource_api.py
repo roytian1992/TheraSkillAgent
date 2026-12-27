@@ -140,45 +140,34 @@ def readiness():
     for kind in ['llm','embedding']:
         try:checks[kind]=check_provider(kind)
         except (ValueError,OSError) as exc:checks[kind]={'status':'error','error':str(exc)}
+    selected=None
     try:
         selected=active_index()
         checks['index']={'ready':bool(selected),'id':selected[1]['index_id'] if selected else None}
     except (ValueError,OSError) as exc:checks['index']={'ready':False,'error':str(exc)}
     checks['simulation']={'ready':(simulation_root()/'scenarios/scenario_registry.jsonl').is_file()}
-    # Support Assistant uses its governed support-v8 resource independently of
-    # the general-purpose active index.  Report it explicitly so the home page
-    # does not imply that support grounding is unavailable when only the broad
-    # workbench index is absent.
+    from .indexing.supervision import is_profile
+    from .indexing.supervision_context import enabled as strict_context
+    from .indexing.supervision.rerank import configured_port
+    status = dict(ready=False, release_id='supervision-unconfigured', cards=0, principles=0, tags=0)
     try:
-        from domains.theraskill.support_v8 import FILES, configured_release, digest, resource_dir
-        root = resource_dir()
-        manifest_path = root / 'manifest.json'
-        manifest = yaml.safe_load(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else None
-        manifest = manifest if isinstance(manifest, dict) else {}
-        files_present = all((root / name).is_file() for name in FILES)
-        files_verified = files_present and all(
-            manifest.get('files', {}).get(name) == digest(root / name)
-            for name in FILES
-        )
-        checks['support_v8'] = {
-            'ready': bool(
-                manifest.get('format') == 'support-v8-joint'
-                and manifest.get('model') == 'bge-m3'
-                and files_verified
-            ),
-            'release_id': configured_release() if manifest else 'support-v8-unconfigured',
-            'model': manifest.get('model'),
-            'examples': manifest.get('examples', 0),
-            'cards': 62 if files_present else 0,
-        }
-    except (OSError, ValueError, TypeError, yaml.YAMLError):
-        checks['support_v8'] = {
-            'ready': False,
-            'release_id': 'support-v8-invalid',
-            'model': None,
-            'examples': 0,
-            'cards': 0,
-        }
+        if selected and is_profile(selected[1]):
+            from .indexing.supervision.search import open_corpus
+            from .indexing.embedding import require_compatible, resolve
+            directory, manifest = selected
+            open_corpus(directory, manifest)
+            detail = manifest['supervision']
+            checks['index']['supervision'] = detail
+            status.update(release_id=manifest['index_id'], format=detail['schema'],
+                          model=(manifest.get('embedding') or {}).get('name'), cards=detail['skills'],
+                          principles=detail['principle_count'], scenarios=detail['situation_count'],
+                          tags=detail['tags'], context_check=strict_context(), reranking=bool(configured_port()))
+            require_compatible(manifest.get('embedding'), resolve())
+            status['ready'] = True
+    except (KeyError, TypeError, ValueError, OSError, ImportError):
+        status['error'] = 'Check supervision index integrity and BGE-M3 configuration'
+        checks['index']['ready'] = False
+    checks['support_supervision'] = status
     checks['skills']=[check_skill(s.name) for s in SkillManager().list_skills()]
     checks['text_policy']=text_policy()
     return checks
@@ -225,6 +214,11 @@ async def upload_knowledge_package(request: Request):
     return await _upload_package(request, 'knowledge')
 
 
+@router.post('/upload-index-package', status_code=202)
+async def upload_index_package(request: Request):
+    return await _upload_package(request, 'index')
+
+
 @router.post('/upload-simulation-package', status_code=202)
 async def upload_simulation_package(request: Request):
     return await _upload_package(request, 'simulation')
@@ -233,6 +227,38 @@ async def upload_simulation_package(request: Request):
 @router.get('')
 def list_resources():
     return {**resources.list_resources(), 'jobs': resource_jobs.list_jobs()}
+
+
+@router.get('/indexes/{index_id}/facets')
+def supervision_facets(index_id: str):
+    """Only expose controlled selectors and counts for installed resources."""
+    from collections import Counter
+    from .indexing.common import read_json, safe_id, safe_path
+    from .indexing.supervision import is_profile, AREAS
+    from .indexing.supervision.search import open_corpus
+
+    try:
+        root = safe_path(data_root() / 'indexes', safe_id(index_id))
+        manifest = read_json(root / 'manifest.json')
+        if not is_profile(manifest):
+            raise HTTPException(404, 'This index does not have bilingual supervision tags')
+        corpus = open_corpus(root, manifest)
+    except (ValueError, OSError, ImportError) as exc:
+        raise HTTPException(400, 'Cannot verify this bilingual index') from exc
+    topics = Counter(s['area'] for _, s in corpus.units)
+    skills = Counter(card for _, s in corpus.units for card in {link['id'] for link in s['skill_links']})
+    steps = Counter((link['id'], link['step'], link['move']) for _, s in corpus.units for link in s['skill_links'])
+    aliases = {zh: names for _, s in corpus.units for zh, names in s['synonyms'].items()}
+    return {
+        'index_id': manifest['index_id'],
+        'tags': [{'zh': zh, 'en': en, 'count': len(corpus.lexicon.parents[zh]), 'aliases': aliases[zh]}
+                 for zh, en in sorted(corpus.lexicon.names.items(), key=lambda x: x[1])],
+        'areas': [{'id': a, 'zh': AREAS[a], 'count': topics[a]} for a in sorted(topics)],
+        'skills': [{'id': c['id'], 'zh': c['title'], 'count': skills[c['id']],
+                    'steps': [{'step': step, 'move': move, 'count': total}
+                              for (key, step, move), total in sorted(steps.items()) if key == c['id']]}
+                   for c in corpus.cards if skills[c['id']]],
+    }
 
 
 @router.get('/providers')

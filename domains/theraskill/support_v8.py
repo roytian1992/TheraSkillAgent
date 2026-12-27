@@ -26,6 +26,10 @@ def release_identity(root):
 
 
 def configured_release():
+    from .supervision_support import selected_supervision
+    selected = selected_supervision()
+    if selected:
+        return selected[1]['index_id']
     root = resource_dir()
     return release_identity(root) if (root / 'manifest.json').is_file() else 'support-v8-unconfigured'
 

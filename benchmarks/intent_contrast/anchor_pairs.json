@@ -1,0 +1,70 @@
+{
+  "context": [
+    [
+      "想谈一谈最近的困扰，不知道该怎么办。",
+      "Something has been weighing on me lately and I am not sure what to do."
+    ],
+    [
+      "我想知道他为什么这样想、心里是什么感受。",
+      "Help me understand what this experience was like for that person."
+    ],
+    [
+      "学员怎样回应这段话才不会忽略来访者自己的需要？",
+      "How can a trainee counselor respond to what the person actually needs?"
+    ],
+    [
+      "我想问问下一步可以怎么和对方谈这件事。",
+      "How might I go about discussing this with them?"
+    ],
+    [
+      "我做了一些尝试，遇到困难又有点拿不准了。",
+      "I have tried to make a change but I am struggling to follow through."
+    ],
+    [
+      "学员在会谈中对来访者的理解是否有遗漏？",
+      "Is there anything the therapist missed in this conversation?"
+    ],
+    [
+      "他们的关系很难相处，怎么弄清哪里出了问题？",
+      "Things have become difficult between us. How can I make sense of it?"
+    ],
+    [
+      "发生的事和我的预期不一样，让我觉得无助。",
+      "I feel lost about a recent change in my life."
+    ]
+  ],
+  "task": [
+    [
+      "给出具体的操作说明和步骤。",
+      "Give me step by step instructions on how to use it."
+    ],
+    [
+      "请查一下这个事实的准确答案。",
+      "Please find the correct factual answer for me."
+    ],
+    [
+      "怎么算？把完整的计算过程列出来。",
+      "Calculate the answer and show your working."
+    ],
+    [
+      "请给出这个技术故障的解决方案。",
+      "How can I troubleshoot a technical issue?"
+    ],
+    [
+      "帮我写一份文档并调整格式。",
+      "Write a short document and format it."
+    ],
+    [
+      "给我解释一下这个术语的意思。",
+      "What does this term mean? Give a definition."
+    ],
+    [
+      "请找一下目前可用的服务与产品信息。",
+      "Look up the available products and services."
+    ],
+    [
+      "请处理这份数据，按我要求的形式输出。",
+      "Process the supplied data and output the requested format."
+    ]
+  ]
+}
