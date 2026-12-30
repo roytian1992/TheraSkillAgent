@@ -1,16 +1,16 @@
 # Courses, practice and evidence-based feedback
 
-Open **Courses and learning progress** from the workbench, or visit `/?workspace=learning`. This workspace connects course preparation, short exercises, simulated sessions and instructor feedback.
+Open **Courses & progress** from the workbench, or visit `/?workspace=learning`. This workspace connects course preparation, short exercises, simulated sessions and instructor feedback.
 
 ## Design a course with the Course Agent
 
-In **Courses and learning progress**, choose **Collaborative course design**. Give a goal and case count, for example “Help beginners practise emotional validation in three low-risk cases.” You can specify difficulty and risk separately.
+Set **Your view** to **Instructor** and open **Design & assign**. Under **Collaborative course design**, enter a goal and case count, for example “Help beginners practise emotional validation in three low-risk cases.” You can specify difficulty and risk separately.
 
 The Agent asks for any missing goal or case count, then shows a plan. **Confirm and create course draft** retrieves teaching references and creates editable objectives, observable behaviours, knowledge cards and micro-practices. Refine the constraints in conversation or open **Advanced editing**. Case generation, review, saving and assignment are separate instructor actions.
 
 ## Prepare and assign a course
 
-1. Choose **Instructor**, then **Course design**. Start with first-session foundations, risk and safety communication, or assessment and formulation. The interface language also determines the starter's teaching language.
+1. In **Instructor → Design & assign**, expand **Advanced editing**. Choose first-session foundations, risk and safety communication, or assessment and formulation. Click **Create course starter**. The starter uses the current interface language.
 2. Edit the objectives, observable behaviours and rating descriptions. Each starter includes knowledge cards and concrete client utterances for short practice. Edit the situation, task, hint and worked example as needed. Browser drafts save automatically, separately for English and Chinese.
 3. Inspect the retrieved teaching references. They are candidate materials for the course. Authored starter cards do not automatically claim support from every search result.
 4. Select approved cases, or generate a case batch using the current edited objectives. Difficulty and risk are separate choices. The batch plans cases, generates dossiers and reviews objective coverage; completed cases survive a retry.
@@ -58,7 +58,7 @@ The judge uses the application's current LLM configuration and the active knowle
 2. Search once with the `therapy-response-reviewer` knowledge policy, using the objectives and dialogue context. Retain knowledge IDs and index provenance.
 3. Call the configured LLM separately for each objective. Assess timing and observable choices against the rubric, and cover each relevant behaviour. Short exercises assess only their target behaviour.
 4. Validate the returned objective IDs, behaviour coverage, numeric bounds and citations. An observed score requires an exact quote from an actual learner turn. Every knowledge citation must match a supplied unit and original text. Unverifiable output gets one correction attempt; a remaining error produces a failed job without partial grades.
-5. Present strengths, next practice suggestions, dialogue evidence and knowledge evidence. Record model and prompt fingerprints, input hashes and retrieval provenance. Instructor decisions remain separate.
+5. Show observed behaviours, next practice suggestions, dialogue evidence and applicable knowledge excerpts. Record model and prompt fingerprints, input hashes and retrieval provenance. Instructor decisions remain separate.
 
 **Not observed** means there was insufficient opportunity or evidence; **not applicable** means the exercise did not call for that behaviour. Both have an empty score. An observable ineffective response can receive a low score with an explanation tied to what the learner actually said. The judge does not reward patient compliance or infer independence from a high score.
 

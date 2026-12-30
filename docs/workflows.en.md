@@ -2,7 +2,11 @@
 
 [中文](workflows.zh.md) · [Deployment](deployment.en.md)
 
-Run `theraskill-agent ui` and open <http://127.0.0.1:5176/>. The home page provides **Automated tasks**, **Pre-release checks**, and **Courses and learning progress**, alongside transcript, knowledge, support, simulation and expert workspaces. All business modules run in the same process and browser port, without additional runtime dependencies.
+Run `theraskill-agent ui` and open <http://127.0.0.1:5176/>. The eight workspaces share one application process.
+
+- For training and feedback, open **Simulation**, **Courses & progress**, **Transcript analysis** or **Expert studio**.
+- For source materials, use **Knowledge & indexes** and **Knowledge extraction**.
+- Start work in **Automated tasks** and compare candidates in **Pre-release checks**.
 
 ## Tasks & history
 
@@ -56,7 +60,7 @@ Choose knowledge extraction in Automated tasks:
 
 Sample and full runs have separate durable child jobs. Repeated dispatch uses stable request IDs. Source changes prevent continued extraction under the old plan. Governance, promotion and activation remain explicit actions.
 
-Knowledge and indexes also supports independent import, construction, verification and search. A device with no active index can bootstrap its first selection. Changing an existing selection requires a passing reviewed report through the UI, tasks and CLI. File integrity verification and behavioral evaluation are separate checks. Restoring the previous active selection does not create a new candidate.
+**Knowledge & indexes** also supports independent import, construction, verification and search. A device with no active index can bootstrap its first selection. Changing an existing selection requires a passing reviewed report through the UI, tasks and CLI. File integrity verification and behavioral evaluation are separate checks. Restoring the previous active selection does not create a new candidate.
 
 ```bash
 theraskill-agent knowledge activate --index CANDIDATE_DIRECTORY_ID \
@@ -75,7 +79,7 @@ A passing report requires complete cases, successful checks, dimension scores me
 
 Model judgments are machine opinions. High scores or no regression do not establish clinical efficacy or prove that a candidate skill is better. Human reviewers should inspect actual outputs and evidence.
 
-## Courses and learning progress
+## Courses & progress
 
 Start with a teaching template, adapt the behavioural rubric and exercises, then assign approved cases. Learners submit short responses, save reflection and request retrieval-grounded AI feedback; instructors record their own observations and decisions. Full case completion still uses actual session evidence and the configured review gate. Progress compares ratings only under comparable conditions.
 

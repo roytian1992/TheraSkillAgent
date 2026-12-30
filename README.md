@@ -38,61 +38,52 @@ Every step can be started from the browser workbench, CLI, or a skill. When a ta
 
 ## Main capabilities
 
-| Workspace | Input | Output |
+| Home page entry | Where to start | What you get |
 | --- | --- | --- |
-| **Transcript analysis** | TXT, Markdown, JSON, CSV, SRT, VTT, or pasted text | Normalized turns, speaker mapping, risk cues, quality reviews, and traceable analysis bundles |
-| **Knowledge extraction** | Conversation files, directories, JSONL, or registered source adapters | Extraction goals, editable schemas, sample results, evidence references, candidate packages, and governance tasks |
-| **Knowledge and indexes** | Approved JSONL knowledge | Lexical or hybrid indexes, manifests, retrieval results, activation, and rollback records |
-| **Simulated patients** | Training topic, patient dossier, recent events, and learning goals | Versioned patients, gradual-disclosure rules, reusable scenarios, and practice sessions |
-| **Skills and tasks** | A natural-language goal, skills, tools, and a knowledge scope | Durable tasks with clarification, tool traces, approvals, checkpoints, retry, and recovery |
-| **Expert review** | Therapist responses, conversations, knowledge candidates, or skill drafts | Structured evaluations, evidence citations, quality findings, duplicate checks, and release gates |
-| **Courses and evaluation** | Course goals, scenario sets, learner attempts, and instructor feedback | Batch scenarios, practice records, debriefs, behavioral evaluations, regression cases, and learning progress |
+| **Simulation** | Choose a fictional case or edit a simulated client profile | Resumable practice sessions, original dialogue and a debrief with quotations |
+| **Courses & progress** | Set objectives, select cases and assign work to a learner label | Knowledge cards, micro-practices, reflections, instructor reviews and progress records |
+| **Transcript analysis** | Paste text or import TXT, Markdown, JSON, CSV, SRT or VTT files | Speaker mapping, original and normalized turns, and downloadable analysis files |
+| **Expert studio** | Open a session or a response for review | A review draft linked to the transcript, revisions and exports |
+| **Knowledge & indexes** | Enter a question or filter by topic, tag, skill or step | Supervision principles, matching context and tools to build and verify a candidate index |
+| **Knowledge extraction** | Inspect de-identified material and fields, then run a sample | Candidate knowledge with source excerpts for review |
+| **Automated tasks** | Describe a goal and choose a skill or let the agent select one | Tool calls, pending decisions, saved progress and results |
+| **Pre-release checks** | Select a baseline, a candidate and a shared set of cases | A comparison report for review |
 
 ## From course preparation to practice
 
-In **Courses and learning progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue. See the [Course Agent design](docs/learning.en.md) for the interaction and confirmation flow.
+In **Courses & progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue. See the [Course Agent design](docs/learning.en.md) for the interaction and confirmation flow.
 
 The configured LLM judges one objective at a time using the course rubric and relevant retrieved knowledge. Source quotes are checked, unobserved behaviours remain unscored, and instructors record their decisions separately. Progress keeps track of support conditions, case difficulty and rubric versions. See the [teaching and learning guide](docs/learning.en.md).
 
-## Why an agent and skills are useful here
+## Task skills and supervision knowledge
 
-Psychotherapy training is not a one-shot text-generation problem:
+In **Automated tasks**, choose a task skill or let the agent select one for your goal. The runtime reads the instructions, calls registered tools and pauses when a decision or additional input is needed.
 
-- Risk review, response review, and simulated-patient generation require different knowledge scopes.
-- Conversation analysis often needs a speaker mapping, language choice, correction policy, and output schema before it can run.
-- Knowledge extraction needs sampling, human confirmation, and governance before a result becomes a release.
-- Simulated patients need a background, recent events, hidden concerns, disclosure levels, and an immutable case revision.
-- Evaluation needs the original input, tool calls, citations, provider settings, and scoring evidence for later review.
+| Purpose | Bundled task skills |
+| --- | --- |
+| Organize and review transcripts | `transcript-normalizer`, `transcript-evaluator`, `transcript-quality-reviewer` |
+| Extract and manage knowledge | `dynamic-knowledge-extraction`, `knowledge-index-manager` |
+| Prepare simulations | `simulated-patient-builder`, `synthetic-dialogue-builder` |
+| Guide evidence selection and decisions to leave ratings blank | `course-feedback-guidance` |
+| Review responses and provide support | `therapy-response-reviewer`, `emotional-support`, `cognitive-reframing-support`, `rebt-belief-work-support`, `risk-triage` |
+| Manage tasks | `theraskill-agent-operator` |
 
-A skill describes a task's purpose, inputs, outputs, tools, knowledge scope, and checks. The agent selects and executes the skill, then interacts with the user when a decision is needed. Built-in skills include:
+Supervision Skill cards in **Knowledge & indexes** describe a practice context, counseling action and sequence of steps. Open a match to inspect the linked step and check whether it fits the client's words.
 
-- **Conversation and text**: `transcript-normalizer`, `transcript-evaluator`, `transcript-quality-reviewer`
-- **Knowledge engineering**: `dynamic-knowledge-extraction`, `knowledge-index-manager`
-- **Simulation training**: `simulated-patient-builder`, `synthetic-dialogue-builder`
-- **Therapeutic response and support**: `therapy-response-reviewer`, `emotional-support`, `cognitive-reframing-support`, `rebt-belief-work-support`, `risk-triage`
-- **Runtime operations**: `theraskill-agent-operator`
+## Following a task
 
-## Skill, task, workspace, and runtime
+A workspace is where you start an activity. A skill describes how to handle it. The runtime calls the tools and saves each execution as a task.
 
-These four terms describe different layers of the product:
-
-| Layer | What it does | When you use it |
-| --- | --- | --- |
-| **Skill** | A reusable method that defines a goal, inputs and outputs, tools, knowledge scope, and checks | Install, inspect, or improve a capability such as transcript normalization, knowledge extraction, or simulated-patient construction |
-| **Task** | One durable execution instance with its inputs, plan, tool calls, approvals, checkpoints, and result | Start an extraction, evaluation, skill run, or batch generation and follow it in Tasks & history |
-| **Workspace** | A human-facing business entry point that organizes goals and results into an actionable page | Work in transcript analysis, knowledge extraction, simulation, expert review, and other domain screens |
-| **Runtime** | The execution foundation that selects skills, calls tools, persists state, waits for interaction, resumes, and audits | Usually used automatically; open **Agent task flows** when you need to inspect or control execution |
-
-The **Agent task flows** screen is therefore not another business workflow and not ordinary chat history. It is the runtime's operator view: create a Task from a goal, let the Agent choose or run a Skill, answer questions when it pauses, and inspect the full execution timeline. A workspace expresses *what needs to be done*, a Skill describes *how to do it*, and a Task records *what happened in this run*.
+Start in **Automated tasks**. To provide additional information or confirm a pending action, open the original record in **Tasks & history**. You can also inspect tool calls, reopen results, archive a record or restore it.
 
 ## Simulated patients and scenario training
 
-A simulated patient is an editable, reusable case revision rather than a fixed persona. A dossier can include:
+Instructors can edit simulated client profiles and save new versions of a scenario. A profile can include the following details.
 
-- background and current concerns;
-- life context and recent events;
-- patient goals, training goals, and hidden concerns;
-- communication style and disclosure preferences;
+- background and current concerns
+- life context and recent events
+- patient goals, training goals and hidden concerns
+- communication style and disclosure preferences
 - event timing, impact, stable IDs, and disclosure levels.
 
 During a session, the patient model receives only the facts allowed at the current interaction state. Instructors can create or edit a patient, fork it into a new scenario, save a new revision, and assign the scenario to a course. See the [simulated patient guide](docs/simulated_patients.en.md).
@@ -101,15 +92,12 @@ Complex design and review tasks use separate generation, evidence-checking and r
 
 ## Interface and runtime
 
-The unified workbench provides:
+- **Workspace** brings together the eight workspaces, items needing attention and resource status.
+- **Assistant** accepts de-identified excerpts for case discussions and response reviews.
+- **Tasks & history** lets you filter records, handle requests and reopen results.
+- **Models & connections** lets you configure and test the conversation model and BGE-M3 separately.
 
-- **Workspace**: professional work areas and runtime status;
-- **Tasks & history**: follow active skill, extraction, expert, and scenario-batch jobs; reopen results, filter history, and archive finished work. Related extraction steps are grouped under their workflow;
-- **Models & connections**: configure, test, and save LLM and embedding settings separately;
-- **Transcript, extraction, and knowledge workspaces**: process source material and indexes;
-- **Simulation Console, Expert Studio, and Support Assistant**: practice sessions, response review, and text-support tasks.
-
-All modules are managed by one local application process. Open `http://127.0.0.1:5176/`; the business modules do not need separate service startup commands.
+All modules are managed by one local application process. Open `http://127.0.0.1:5176/` to reach all the workspaces.
 
 ### Support responses and evidence
 
@@ -199,7 +187,7 @@ theraskill-agent index search --index demo-v1 --query uncertainty
 
 The [bilingual supervision resources](resources/README.md) contain 362 candidate principles, 1,842 scenario keys, 647 bilingual tag pairs and a matching BGE-M3 index. The app includes 62 candidate Skill cards. Training materials await expert review.
 
-Use the [knowledge workspace](docs/knowledge_and_indexes.en.md) to inspect matched tags and linked steps. The [simulation console](docs/simulated_patients.en.md) also supports direct authoring.
+Use the [knowledge workspace](docs/knowledge_and_indexes.en.md) to inspect matched tags and linked steps. The [Simulation workspace](docs/simulated_patients.en.md) also supports direct authoring.
 
 ## Development and validation
 
@@ -208,9 +196,7 @@ python -m pip install -e '.[dev,retrieval]'
 npm ci
 npm run build
 python scripts/release_source.py --check-git
-python -m pytest -q -o addopts='' \
-  tests/test_standalone_kernel.py tests/test_theraskill*.py \
-  --ignore=tests/test_theraskill_agent_regression.py
+python -m pytest -q -rs tests
 ```
 
 The repository contains the agent kernel, domain services, prompts, skills, index builders, and browser source. Model weights, original patient material, institutional data, and custom knowledge resources are supplied separately for each deployment.

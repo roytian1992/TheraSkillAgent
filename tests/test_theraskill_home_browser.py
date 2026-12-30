@@ -9,6 +9,20 @@ import threading
 import pytest
 
 
+def _check_public_navigation(page, locale):
+    """Check the entry names people see, including punctuation in English."""
+    root = Path(__file__).parents[1]
+    titles = page.locator(".tool-grid .tool-copy strong").all_inner_texts()
+    assert len(set(titles)) == 8
+    readme = root / ("README.zh.md" if locale == "zh" else "README.md")
+    for document in (readme, root / f"docs/user_guide.{locale}.md", root / f"docs/workflows.{locale}.md"):
+        content = document.read_text(encoding="utf-8")
+        assert not [title for title in titles if title not in content], document
+    intro = readme.read_text(encoding="utf-8")
+    for skill in (root / "plugins/theraskill/skills").glob("*/SKILL.md"):
+        assert f"`{skill.parent.name}`" in intro, (readme, skill)
+
+
 def test_home_makes_assistant_the_primary_entry_point(tmp_path):
     playwright = pytest.importorskip("playwright.sync_api")
     assets = Path(__file__).parents[1] / "views/theraskill/workbench/dist"
@@ -72,6 +86,7 @@ def test_home_makes_assistant_the_primary_entry_point(tmp_path):
             assert page.get_by_text("课程与学习进展", exact=True).is_visible()
             assert page.get_by_role("link", name="打开助手", exact=True).count() == 1
             assert page.locator(".tool-grid > *").count() == 8
+            _check_public_navigation(page, "zh")
             playwright.expect(page.locator(".setup-checklist article")).to_have_count(6)
             assert page.get_by_role("link", name="查看技能与依赖").get_attribute("href") == "/?workspace=workflow#skills"
             page.screenshot(path=str(tmp_path / "home-assistant-first.png"), full_page=True)
@@ -81,6 +96,7 @@ def test_home_makes_assistant_the_primary_entry_point(tmp_path):
             page.locator(".tool-grid").wait_for()
             page.locator(".language").click()
             assert page.locator("html").get_attribute("lang") == "en"
+            _check_public_navigation(page, "en")
             for width in (1024, 900, 768, 390, 320):
                 page.set_viewport_size({"width": width, "height": 844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
