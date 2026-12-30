@@ -126,7 +126,7 @@ For a new installation, use Python 3.11 or 3.12 and Node.js 22.12+. Build all fo
 [Source and wheel deployment](docs/deployment.en.md) · [Ubuntu 22.04 offline bundle](docs/deployment_offline.en.md) · [Resource installation and rebuild](docs/resource_installation.en.md)
 
 ```bash
-git clone --single-branch --branch feature/skill-grounding \
+git clone --single-branch --branch release/bilingual-retrieval \
   https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
 cd TheraSkillAgent-bilingual
 git rev-parse HEAD

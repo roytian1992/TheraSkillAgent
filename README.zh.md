@@ -126,7 +126,7 @@ Skill 描述任务目标、输入输出、工具、知识范围和检查要求�
 [源码与 wheel 部署](docs/deployment.zh.md) · [Ubuntu 22.04 离线包](docs/deployment_offline.zh.md) · [资源安装与重建](docs/resource_installation.zh.md)
 
 ```bash
-git clone --single-branch --branch feature/skill-grounding \
+git clone --single-branch --branch release/bilingual-retrieval \
   https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
 cd TheraSkillAgent-bilingual
 git rev-parse HEAD
