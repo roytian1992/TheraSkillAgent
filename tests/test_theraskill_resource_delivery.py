@@ -44,3 +44,27 @@ def test_resource_delivery_is_exactly_two_directly_installable_zips(tmp_path, mo
             assert manifest["files"]
         installed = resources.install_package(archive, expected_kind=kind)
         assert installed["kind"] == kind
+
+
+def test_demo_simulation_package_lists_and_opens_a_patient_dossier(tmp_path):
+    from fastapi.testclient import TestClient
+    from domains.theraskill.services.simulation_api.app import SimulationAPISettings, create_app
+
+    root = Path(__file__).resolve().parents[1]
+    registry = root / "examples/simulation/demo/scenarios/scenario_registry.jsonl"
+    app = create_app(SimulationAPISettings(
+        database_path=tmp_path / "sessions.sqlite",
+        scenario_registry_path=registry,
+        generated_scenario_registry_path=tmp_path / "generated.jsonl",
+        initialize_llm_engine=False,
+    ))
+    client = TestClient(app)
+    headers = {"X-Simulation-Role": "researcher"}
+    listed = client.get("/scenarios", headers=headers)
+    assert listed.status_code == 200
+    assert listed.json()["count"] == 1
+    scenario = listed.json()["scenarios"][0]
+    patient = client.get(f"/scenarios/{scenario['scenario_id']}/patient", headers=headers)
+    assert patient.status_code == 200
+    assert patient.json()["patient"]["presenting_concern"]
+    assert patient.json()["scenario"]["case_id"] == "demo_case_001"
