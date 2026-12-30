@@ -23,7 +23,14 @@ Choose **Learner**, enter the assigned label and load progress. Read a card, cho
 
 The submission retains the situation, objective, rubric, response and support conditions. It remains available after refresh. A worked example is available after submission for discussion; it is not the only acceptable answer and is excluded from the judge's input. Submit another response to practise again; previous attempts remain in the history.
 
-Use **Get AI feedback** to run an evaluation in the background. Leave or refresh the page and return to the saved job. If the model fails, your response remains saved; retry is bounded to three executions per unchanged input. Instructors can add their own rating and explanation to each submission, independently of model feedback. After changing the model, prompt version or knowledge index, requesting feedback creates a new assessment while retaining history. Repeated requests under unchanged settings reuse the saved result.
+Select **Get practice feedback** to start a background review. You can leave the page and reload progress later with the same learner label. Repeating a request with unchanged inputs and settings reuses the saved result.
+
+- **Waiting for feedback**　A queued task needs no further action. After the first minute of processing, the page shows the elapsed time.
+- **Incomplete**　Your response and instructor comments are saved separately. No score is issued if the feedback cannot be verified. Use **Retry feedback** to continue. Each task allows three runs including the initial attempt. Open **Show feedback task ID** if you need help.
+- **Assessment version**　If the model, guidance or index changes, select **Review current version**. The version menu retains previous assessments.
+- **Instructor review**　Write your comments before viewing model feedback if you want an independent review. **Reveal AI assessment and record exposure** records when the feedback is made visible. Both reviews are retained.
+
+The course workspace remembers the last section for each role in the current browser tab. Refreshing or changing the interface language keeps you in that section.
 
 ## Practise a full session
 
@@ -32,6 +39,8 @@ Open a case from the assignment. The session is linked to that assignment, and r
 AI feedback evaluates each course objective against actual dialogue turns. Instructor review records objective ratings, observed behaviours, support conditions, transfer context, comments and any issue needing supervision. A completed case requires the configured session review gate and instructor approval when required. A model rating or successful short exercise does not complete a full case.
 
 ## Rewrite a response from feedback
+
+Micro-practice citations distinguish the exercise context from the trainee response. Select **Show source IDs** to check the underlying identifiers. Compare each highlighted passage with the interpretation to distinguish a feeling the client expressed from one the model inferred.
 
 Open a dialogue citation on an objective or behaviour to see the original turn and its neighbours. Knowledge citations open the passage saved with the assessment. Instructors can agree, partly agree or revise an individual finding and give a reason. Learners can reopen both the original finding and the instructor's revision.
 

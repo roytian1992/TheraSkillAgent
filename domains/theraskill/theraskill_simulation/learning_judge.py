@@ -24,7 +24,7 @@ from domains.theraskill.theraskill_llm import chat_json_with_repair, prompt_budg
 from .session_analysis import _segments
 
 
-PROMPT_ID = "learning_judge_v2"
+PROMPT_ID = "learning_judge_v3"
 PROMPT_BUDGET = 16000
 EVIDENCE_PROMPT = """Select relevant dialogue evidence for the supplied training objective and its behaviors.
 Include contrasting or ineffective responses and the neighboring client cues that explain their timing.
@@ -36,6 +36,11 @@ MAX_REFERENCES = 12
 TRAINEE_ROLES = frozenset({"therapist", "counselor", "counsellor", "trainee", "learner",
                            "clinician", "doctor", "医师", "医生", "咨询师", "治疗师", "学员"})
 OBSERVATIONS = frozenset({"observed", "not_observed", "not_applicable"})
+OBSERVATION_FORMAT = (
+    'Both the root observation and EVERY behaviors[i].observation are status codes. '
+    'Use exactly one JSON string: "observed", "not_observed" or "not_applicable". '
+    'Do not translate these codes. Put descriptions and explanations in rationale.'
+)
 
 JUDGE_PROMPT = """You provide formative feedback on a psychological counselling TRAINING exercise.
 Evaluate only the supplied objective and all its listed observable behaviors.
@@ -50,14 +55,15 @@ Do not diagnose, certify competence, approve a course, or invent an interaction.
 Judge the trainee's observable choices and timing, not patient compliance, happiness, disclosure,
 or the outcome of a simulation. Cultural differences and valid alternatives are not errors.
 Only assess language visible in the transcript; no claims about facial expression or tone of voice.
-Use the requested output language. Quote evidence exactly in its ORIGINAL language.
+Use the requested language for human-readable feedback. Keep field names, status codes and
+IDs unchanged. Quote evidence exactly in its ORIGINAL language.
 
 Return one JSON object with:
 objective_id, observation, rating, rationale, transcript_evidence, knowledge_evidence,
 knowledge_note, behaviors, strengths (list of short strings), next_practice (list of short strings).
 Each behavior has behavior_id, observation, rating, rationale, transcript_evidence,
 knowledge_evidence, knowledge_note. Cover every behavior exactly once; no extra behaviors.
-observation is observed, not_observed, or not_applicable.
+The observation field has JSON schema {"type":"string","enum":["observed","not_observed","not_applicable"]}.
 Only observed may have a numeric rating, from 1 to 5. Others MUST have rating: null.
 1=an observable ineffective/inappropriate attempt; 2=needs substantial support;
 3=partly effective; 4=effective in this exercise; 5=effective and adaptively responsive here.
@@ -78,8 +84,8 @@ If no applicable reference supports a judgment, leave knowledge_evidence empty a
 that limitation in knowledge_note; use only the supplied rubric and transcript. Do not force
 irrelevant citations. Retrieved sources do not override the exercise rubric or constitute
 validated assessment instruments. Avoid universal 'correct response' claims.
-Explain reasoning briefly using observable evidence; give one or two feasible next practices.
-"""
+Explain reasoning briefly using observable evidence. Give one or two feasible next practices.
+Check the JSON before returning it. """ + OBSERVATION_FORMAT
 
 
 # The editable skill occupies one section of the frozen evaluator contract.
@@ -261,8 +267,8 @@ def _judgment(row: Any, *, turns: dict, knowledge: dict) -> dict[str, Any]:
     if not isinstance(row, dict):
         raise ValueError("Judgment must be an object")
     observation = row.get("observation")
-    if observation not in OBSERVATIONS:
-        raise ValueError("Judgment requires a supported observation status")
+    if not isinstance(observation, str) or observation not in OBSERVATIONS:
+        raise ValueError(OBSERVATION_FORMAT)
     if "rating" not in row:
         raise ValueError("Every judgment must explicitly supply a rating or null")
     rating = row["rating"]
@@ -665,10 +671,17 @@ class LearningJudge:
                 raw = checkpoint("objective", [prompt, payload], score)
                 validate(raw)
                 results.append(_validate_result(raw, objective, turns, knowledge))
-            except Exception:
+            except Exception as exc:
                 # Return no partial grades when a later objective fails. The caller
                 # persists a failed attempt or offers a retry, never a fake score.
-                raise LearningJudgeError(f"Learning judge could not verify complete feedback for objective {objective['objective_id']}.") from None
+                # Expose a fixed description of a known format violation only.
+                # Other exceptions can contain provider text or dialogue material.
+                detail = ""
+                if isinstance(exc, ValueError) and str(exc) in (OBSERVATION_FORMAT, f"ValueError: {OBSERVATION_FORMAT}"):
+                    detail = " Invalid observation status."
+                raise LearningJudgeError(
+                    f"Learning judge could not verify complete feedback for objective {objective['objective_id']}.{detail}"
+                ) from None
         grounded = any(row["knowledge_evidence"] for item in results for row in [item, *item["behaviors"]])
         partly_grounded = any(not row["knowledge_evidence"] for item in results for row in [item, *item["behaviors"]])
         english = language == "en"

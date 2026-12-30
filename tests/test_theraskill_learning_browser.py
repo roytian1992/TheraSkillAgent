@@ -226,6 +226,8 @@ def test_course_draft_micro_feedback_and_isolated_reflection(tmp_path):
             page.get_by_role('button',name='重试未完成的反馈',exact=True).click()
             page.get_by_text('回应具体反映了担忧',exact=True).wait_for()
             page.get_by_role('button',name='EN',exact=True).click()
+            assert page.get_by_role('button',name='Learn & practise',exact=True).get_attribute('aria-current') == 'page'
+            page.get_by_role('button',name='Design & assign',exact=True).click()
             page.get_by_text('Advanced editing: templates, objectives, cards and micro-practices', exact=True).click()
             page.get_by_role('button',name='Create course starter',exact=True).click()
             page.get_by_label('What should the learner be able to do?',exact=True).wait_for()

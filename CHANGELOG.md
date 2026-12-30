@@ -9,6 +9,9 @@
 - Test chat and embedding services separately, keep endpoint defaults in sync, and configure assistant timeouts independently.
 - Show the detected speaker roles, preserve original turns in exported bundles, and display normalized text separately.
 - Open saved tasks at the relevant step or result, with tool calls and execution details available for inspection.
+- Fit knowledge tabs on 320-pixel screens across Chromium, Firefox and WebKit. Show assessment versions, elapsed time and retry options in both languages.
+- Keep each role's course tab open across refreshes, label the speakers in feedback, show full source identifiers on demand, and remove repeated practice suggestions.
+- Version the training feedback prompt as `learning_judge_v3`. Require explicit observation codes at the objective and behaviour level, with targeted repair instructions and unchanged checks for verbatim evidence.
 - Include bilingual illustrated guides and a checksum for the offline ZIP.
 
 ## 0.6.0rc4.dev4

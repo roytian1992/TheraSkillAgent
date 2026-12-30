@@ -312,6 +312,47 @@
   .studio-editor .input-sources button,.studio-editor .input-sources .file-picker { font-size: 13px; padding: 8px 5px; }
   .workspace-page .large-action { width: 100%; }
 }
+@media (max-width: 360px) {
+  .knowledge-simple .knowledge-tabs button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 3px;
+  }
+}
+
+.learning-feedback .feedback-warning { color: #71451b; background: #fff3d9; }
+.learning-feedback .feedback-incomplete {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 3px solid #ae702d;
+  border-radius: 4px 10px 10px 4px;
+  background: #fff9ed;
+  color: #624117;
+}
+.learning-feedback .feedback-incomplete p { margin: 0; color: inherit; }
+.learning-feedback .feedback-incomplete > * + * { margin-top: 10px; }
+.learning-feedback .feedback-job-id { margin-top: 10px; color: var(--muted); }
+.learning-feedback .feedback-job-id summary { cursor: pointer; padding-block: 5px; }
+.learning-feedback .feedback-job-id code { overflow-wrap: anywhere; }
+.learning-submission, .learning-feedback, .learning-human-feedback { overflow-wrap: anywhere; }
+.learning-evidence :is(button, fieldset, details), .learning-feedback select { min-width: 0; max-width: 100%; }
+.learning-evidence fieldset { margin: 10px 0; padding: 12px; border: 1px solid #cbded6; border-radius: 9px; }
+.learning-evidence fieldset legend { white-space: normal; max-width: 100%; }
+.learning-evidence button { white-space: normal; text-align: start; line-height: 1.5; }
+.learning-evidence button + button { margin-inline-start: 6px; margin-block-start: 6px; }
+.learning-evidence .evidence-context { margin-top: 14px; padding: 14px; border-radius: 10px; background: #fff; border: 1px solid #d6e5de; }
+.evidence-context h5 { font-size: 14px; color: #144e45; margin: 0; }
+.evidence-context p { white-space: pre-wrap; margin: 10px 0 0; }
+.evidence-context p strong { display: block; color: #3a5e55; font-size: 13px; }
+.learning-evidence mark { color: #183e36; background: #ffe8a2; }
+.learning-evidence .evidence-ids { margin: 3px 0 10px; }
+.learning-evidence .evidence-ids code { display: block; white-space: pre-wrap; color: #465e58; font-size: 12px; }
+.learning-feedback .practice-tips { padding-inline-start: 1.25em; }
+@media (max-width: 500px) {
+  .learning-studio :is(.learning-feedback, .learning-behavior-result, .learning-evidence fieldset, .learning-evidence blockquote, .evidence-context) { padding: 10px; }
+  .learning-evidence fieldset :is(input, select, textarea) { min-width: 0; }
+  .learning-assessment-meta>div { grid-template-columns: minmax(0,1fr); gap: 1px; }
+}
 
 .tag-alternative { padding: 16px; background: #eef6f1; color: var(--muted); font-size: 14px; border-radius: 10px; }
 .tag-alternative p { margin: 0 0 10px; }

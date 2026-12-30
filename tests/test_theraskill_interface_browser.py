@@ -366,6 +366,163 @@ def test_transcript_preserves_recognized_roles_and_raw_text_in_both_languages(br
     _fits(page)
 
 
+def test_narrow_knowledge_actions_fit_in_both_languages(browser_page):
+    page, expect = browser_page
+
+    def forward(route, url):
+        return route.fulfill(json={"indexes": [], "knowledge": [], "simulation": [], "jobs": [], "reports": []})
+
+    page.set_viewport_size({"width": 320, "height": 680})
+    _mount(page, "workbench", "/", forward, query="?workspace=knowledge")
+    buttons = page.locator(".knowledge-tabs button")
+    for labels in (["查找知识", "添加知识", "管理版本"],
+                   ["Find knowledge", "Add knowledge", "Manage versions"]):
+        expect(buttons).to_have_text(labels)
+        for label in labels:
+            current = page.locator(".knowledge-tabs").get_by_role("button", name=label)
+            current.click()
+            expect(current).to_have_attribute("aria-current", "page")
+            assert buttons.evaluate_all(
+                "(buttons) => buttons.every(b => b.scrollWidth <= b.clientWidth && b.clientHeight >= 44)"
+            )
+            _fits(page)
+        page.locator(".language").click()
+
+
+def test_practice_failure_keeps_instructor_review_and_exposes_only_valid_actions(browser_page):
+    page, expect = browser_page
+    page.set_viewport_size({"width": 320, "height": 680})
+    page.add_init_script("""
+      sessionStorage.setItem('theraskill-learning-role','human_therapist')
+      sessionStorage.setItem('theraskill-learning-label','demo')
+    """)
+    exercise = {"practice_id": "m", "title": "Example", "prompt": "Respond", "target_behavior": "Reflect"}
+    row = {"assignment": {"assignment_id": "a", "assignee": "demo", "title": "Course", "scenario_ids": []},
+           "course": {"learning_units": {"micro_practices": [exercise]}}, "attempts": [],
+           "completion": {"completed": 0, "required": 0}, "completed_scenarios": []}
+    job = {"job_id": "review-" + "a" * 80, "status": "failed", "source_current": True, "retry_allowed": True,
+           "error": "LearningJudgeError: Learning judge could not verify complete feedback for objective demo."}
+    submission = {"submission_id": "s", "practice_id": "m", "response_text": "Preserved response",
+                  "latest_judge_job": job, "created_at": "2026-01-01T01:00:00Z",
+                  "human_reviews": [{"decision": "approved", "reviewer": "demo", "comment": "Saved note"}]}
+    requests = []
+
+    def forward(route, url):
+        if url.path.endswith("/learning/report"):
+            return route.fulfill(json={"assignments": [row], "trends": []})
+        if url.path.endswith("/micro-practices"):
+            return route.fulfill(json={"exercises": [exercise], "submissions": [submission]})
+        if route.request.method == "POST":
+            requests.append(url.path)
+            return route.fulfill(json={**job, "status": "queued", "error": None, "retry_allowed": False})
+        return route.fulfill(json={"scenarios": [], "courses": []})
+
+    _mount(page, "workbench", "/", forward, query="?workspace=learning")
+    card = page.locator(".learning-submission")
+    expect(card.locator('[role="alert"]')).to_contain_text("未生成评分")
+    expect(card).to_contain_text("Saved note")
+    expect(card).not_to_contain_text("LearningJudgeError")
+    expect(card.get_by_role("button", name="获取练习反馈")).to_have_count(0)
+    card.get_by_text("查看反馈任务编号").click()
+    expect(card.locator("code")).to_have_text(job["job_id"])
+    _fits(page)
+    page.locator(".language").click()
+    expect(card.get_by_role("alert")).to_contain_text("No score was issued")
+    card.get_by_role("button", name="Retry feedback").click()
+    expect(card).to_contain_text("You can leave")
+    expect(card).to_contain_text("Preserved response")
+    expect(card.get_by_role("button", name="Retry feedback")).to_have_count(0)
+    assert requests == ["/api/simulation/learning/judge-jobs/" + job["job_id"] + "/retry"]
+    job["retry_allowed"] = False
+    page.reload()
+    expect(card).to_contain_text("retry limit")
+    expect(card.get_by_role("button")).to_have_count(0)
+    job["source_current"] = False
+    page.reload()
+    expect(card.get_by_role("button", name="Review current version")).to_be_visible()
+    expect(card).not_to_contain_text("retry limit")
+    expect(card).to_contain_text("Saved note")
+    next_job = {**job, "job_id": "review-new", "source_current": True, "retry_allowed": True,
+                "created_at": "2026-01-01T02:00:00Z", "guidance_version": "shared-guidance-hash",
+                "error": job["error"] + " Invalid observation status."}
+    submission.update(judge_jobs=[job, next_job], latest_judge_job=next_job)
+    page.reload()
+    versions = card.get_by_label("Assessment version")
+    expect(versions).to_have_value("review-new")
+    expect(card.get_by_role("alert")).to_contain_text("target behaviour")
+    assert versions.locator("option").last.inner_text().startswith("V2 · ")
+    assert "shared-guidance-hash" not in versions.inner_text()
+    versions.select_option(job["job_id"])
+    expect(card).to_contain_text("previous record")
+    expect(card.get_by_role("button", name="Retry feedback")).to_have_count(0)
+    versions.select_option("review-new")
+    expect(card.get_by_role("button", name="Retry feedback")).to_be_visible()
+    expect(card).to_contain_text("Saved note")
+    _fits(page)
+
+
+def test_cited_practice_feedback_fits_small_screens_and_preserves_original_ids(browser_page):
+    page, expect = browser_page
+    page.set_viewport_size({"width": 320, "height": 680})
+    exercise = {"practice_id": "m", "title": "Example", "prompt": "Respond", "target_behavior": "Reflect"}
+    row = {"assignment": {"assignment_id": "a", "assignee": "demo", "title": "Practice", "scenario_ids": []},
+           "course": {"learning_units": {"micro_practices": [exercise]}}, "attempts": [],
+           "completion": {"completed": 0, "required": 0}, "completed_scenarios": []}
+    stem = "submission_" + "b" * 40
+    turn_id = "submission:" + stem
+    unit_id = "principle_" + "c" * 42
+    sources = [{"unit_id": unit_id, "canonical_label": "核实感受", "source_index_id": "idx_" + "d" * 32,
+                "text": "反映当下的感受。"}]
+    turns = [{"turn_id": "stimulus:" + stem, "role": "exercise_context", "text": "有些担心。"},
+             {"turn_id": turn_id, "role": "trainee", "text": "听起来有些担心，对吗？"}]
+    goal = {"objective_id": "reflect", "observation": "observed", "rating": 3,
+            "rationale": "用试探句核实", "next_practice": ["留下停顿"],
+            "knowledge_evidence": [{"unit_id": unit_id, "quote": "当下的感受"}],
+            "transcript_evidence": [{"turn_id": turn_id, "quote": "有些担心，对吗？"}]}
+    job = {"job_id": "fixture", "status": "completed", "source_current": True,
+           "result": {"objectives": [goal], "references": sources, "evidence_mode": "knowledge_grounded",
+                      "next_practice": ["留下停顿", "稍后再核对"]}}
+    submission = {"submission_id": stem, "practice_id": "m", "response_text": turns[1]["text"],
+                  "latest_judge_job": job, "created_at": "2026-01-01T01:00:00Z"}
+
+    def forward(route, url):
+        if url.path.endswith("/learning/report"):
+            return route.fulfill(json={"assignments": [row], "trends": []})
+        if url.path.endswith("/micro-practices"):
+            return route.fulfill(json={"exercises": [exercise], "submissions": [submission]})
+        if url.path.endswith("/context"):
+            return route.fulfill(json={"transcript": turns, "references": sources, "actions": []})
+        return route.fulfill(json={"scenarios": [], "courses": []})
+
+    _mount(page, "workbench", "/", forward, query="?workspace=learning")
+    page.get_by_role("button", name="学习与练习", exact=True).click()
+    panel = page.locator(".learning-feedback")
+    reveal = panel.get_by_role("button", name="查看 AI 原评并记录已阅")
+    expect(reveal).to_be_visible()
+    expect(panel.locator(".learning-finding")).to_have_count(0)
+    reveal.click()
+    expect(panel.locator(".practice-tips li")).to_have_text(["留下停顿", "稍后再核对"])
+    page.reload()
+    expect(page.locator(".learning-tabs button[aria-current=page]")).to_have_text("学习与练习")
+    panel.get_by_role("button", name="对话依据 · 学员回应").click()
+    expect(panel.locator("mark")).to_have_text("有些担心，对吗？")
+    assert stem not in panel.inner_text()
+    panel.get_by_text("查看来源编号").click()
+    expect(panel.locator(".evidence-ids code")).to_have_text(["stimulus:" + stem, turn_id])
+    _fits(page)
+    panel.get_by_role("button", name="知识依据 · 核实感受").click()
+    expect(panel.locator("mark")).to_have_text("当下的感受")
+    expect(panel.locator(".evidence-ids code").first).not_to_be_visible()
+    panel.get_by_text("查看来源编号").click()
+    expect(panel.locator(".evidence-ids code").first).to_have_text(unit_id)
+    _fits(page)
+    page.locator(".language").click()
+    expect(page.locator(".learning-tabs button[aria-current=page]")).to_have_text("Learn & practise")
+    panel.get_by_role("button", name="Dialogue evidence · Trainee response").click()
+    expect(panel.locator("mark")).to_have_text("有些担心，对吗？")
+    _fits(page)
+
+
 def test_mobile_skill_structure_report_stays_in_selected_card(browser_page):
     page, expect = browser_page
     name = "therapy-response-reviewer"

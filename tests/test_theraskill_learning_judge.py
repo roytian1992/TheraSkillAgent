@@ -176,6 +176,43 @@ def test_one_retry_can_recover_a_bad_citation(tmp_path):
     assert result["status"] == "complete" and len(client.calls) == 2
 
 
+@pytest.mark.parametrize("nested", [False, True])
+def test_explanatory_text_in_observation_gets_precise_retry_instructions(tmp_path, nested):
+    def malformed_first_time(row, count):
+        if count == 1:
+            target = row["behaviors"][0] if nested else row
+            target["observation"] = "尝试反映情绪，保留更正空间。"
+
+    client = Client(malformed_first_time)
+    result = judge(tmp_path, client).evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT)
+    assert len(client.calls) == 2
+    first_prompt, first_input, _ = client.calls[0]
+    _, retry_input, options = client.calls[1]
+    assert first_input == retry_input
+    assert result["provenance"]["prompt_id"] == "learning_judge_v3"
+    assert result["objectives"][0]["observation"] == "observed"
+    for instructions in (first_prompt, options["extra_user_instruction"]):
+        assert "behaviors[i].observation" in instructions
+        assert "rationale" in instructions
+        assert "尝试反映情绪" not in instructions
+        for code in ("observed", "not_observed", "not_applicable"):
+            assert f'"{code}"' in instructions
+
+
+@pytest.mark.parametrize("invalid", ["反映感受", "已观察到", True, None, ["observed"]])
+def test_valid_rating_and_quotes_cannot_replace_an_explicit_status(tmp_path, invalid):
+    def invalid_status(row, _):
+        row["behaviors"][0]["observation"] = invalid
+
+    client = Client(invalid_status)
+    with pytest.raises(LearningJudgeError, match="Invalid observation status") as failure:
+        judge(tmp_path, client).evaluate(objectives=OBJECTIVES, transcript=TRANSCRIPT,
+                                         references=[REFERENCE], checkpoint_dir=tmp_path / "checks")
+    assert str(invalid) not in str(failure.value)
+    assert len(client.calls) == 2
+    assert not list((tmp_path / "checks").glob("objective-*.json"))
+
+
 def test_reference_conflicts_do_not_overwrite_course_pinned_text(tmp_path):
     altered = {**REFERENCE, "text": "Different revision of the knowledge unit."}
     result = judge(tmp_path, retrieve=lambda *_args, **_kwargs: {"matches": [altered]}).evaluate(

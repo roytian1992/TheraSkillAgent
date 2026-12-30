@@ -53,6 +53,21 @@ export default function FeedbackEvidence({job, finding, objectiveId, locale, ins
   const index = turns.findIndex(turn => turn.turn_id === selection?.turn_id)
   const turn = turns[index]
   const reference = context?.references?.find((r: Row) => selection?.unit_id && r.unit_id === selection.unit_id)
+  const speaker = (role: string) => ({
+    exercise_context: t('练习情境', 'Exercise context'),
+    trainee: t('学员回应', 'Trainee response'),
+    client: t('来访者', 'Client'), patient: t('来访者', 'Client'),
+    therapist: t('咨询师', 'Therapist'), counselor: t('咨询师', 'Counselor'),
+  } as Record<string, string>)[role] || role
+  const turnLabel = (id: string, position: number) => {
+    if (id.startsWith('stimulus:')) return speaker('exercise_context')
+    if (id.startsWith('submission:')) return speaker('trainee')
+    return id.length > 28 ? t('摘录', 'Excerpt') + ' ' + (position + 1) : id
+  }
+  const sourceTitle = (item: Row) => item?.canonical_label || item?.label
+  const referenceLabel = (id: string, position: number) =>
+    sourceTitle(job.result?.references?.find((r: Row) => r.unit_id === id)) ||
+      (id.length > 28 ? t('条目', 'Entry') + ' ' + (position + 1) : id)
   const actions: Row[] = (context?.actions || []).filter((a: Row) => a.objective_id === objectiveId && a.behavior_id === target.behavior_id)
   const corrections = actions.filter(a => a.kind === 'correction')
   const edits: Row = draft.turns || {}
@@ -76,13 +91,25 @@ export default function FeedbackEvidence({job, finding, objectiveId, locale, ins
     else save({})
   })
   return <section className="learning-evidence">
-    {!composing && <>{(finding.transcript_evidence || []).map((q: Row, i: number) => <blockquote key={'t'+i}><button disabled={busy} onClick={() => void inspect(q)}>{t('对话依据', 'Dialogue evidence')} · {q.turn_id}</button><p>{q.quote}</p></blockquote>)}
-    {(finding.knowledge_evidence || []).map((q: Row, i: number) => <blockquote key={'k'+i}><button disabled={busy} onClick={() => void inspect(q)}>{t('知识依据', 'Knowledge evidence')} · {q.unit_id}</button><p>{q.quote}</p></blockquote>)}
+    {!composing && <>{(finding.transcript_evidence || []).map((q: Row, i: number) => <blockquote key={'t'+i}><button disabled={busy} onClick={() => void inspect(q)}>{t('对话依据', 'Dialogue evidence')} · {turnLabel(q.turn_id, i)}</button><p>{q.quote}</p></blockquote>)}
+    {(finding.knowledge_evidence || []).map((q: Row, i: number) => <blockquote key={'k'+i}><button disabled={busy} onClick={() => void inspect(q)}>{t('知识依据', 'Knowledge evidence')} · {referenceLabel(q.unit_id, i)}</button><p>{q.quote}</p></blockquote>)}
     <button disabled={busy} onClick={() => void inspect({})}>{t('查看逐条复核', 'Review this finding')}</button></>}
     {error && <p role="alert">{error}</p>}
     {selection && context && <div>
-      {turn && !composing && <><h5>{t('原对话上下文', 'Original context')}</h5>{turns.slice(Math.max(index-1, 0), index+2).map(row => <p key={row.turn_id}><strong>{row.turn_id} · {row.role} </strong>{row === turn ? highlight(row.text, selection.quote) : row.text}</p>)}</>}
-      {selection.unit_id && <blockquote><strong>{reference?.source_index_id || job.result?.retrieval?.index_id} · {selection.unit_id}</strong><p>{highlight(reference?.text || selection.quote, selection.quote)}</p></blockquote>}
+      {turn && !composing && <section className="evidence-context">
+        <h5>{t('原对话上下文', 'Original context')}</h5>
+        {turns.slice(Math.max(index-1, 0), index+2).map(row =>
+          <p key={row.turn_id}><strong>{speaker(row.role)}</strong>{row === turn ? highlight(row.text, selection.quote) : row.text}</p>)}
+      </section>}
+      {selection.unit_id && <blockquote>
+        <strong>{sourceTitle(reference) || t('知识原文', 'Knowledge source')}</strong>
+        <p>{highlight(reference?.text || selection.quote, selection.quote)}</p>
+      </blockquote>}
+      {!composing && (turn || selection.unit_id) && <details className="evidence-ids" key={turn?.turn_id || selection.unit_id}>
+        <summary>{t('查看来源编号', 'Show source IDs')}</summary>
+        {turn ? turns.slice(Math.max(index-1, 0), index+2).map(row => <p key={row.turn_id}>{speaker(row.role)} <code>{row.turn_id}</code></p>)
+          : <><code>{selection.unit_id}</code><code>{reference?.source_index_id || job.result?.retrieval?.index_id}</code></>}
+      </details>}
       {instructor && <fieldset><legend>{t('教师复核这条判断', 'Instructor review of this finding')}</legend>
         <input aria-label={t('复核人', 'Reviewer')} value={draft.reviewer || ''} onChange={e => save({...draft, reviewer:e.target.value, request_id:undefined})}/>
         <select aria-label={t('判断', 'Decision')} value={draft.decision || 'agree'} onChange={e => save({...draft, decision:e.target.value, request_id:undefined})}>
@@ -105,7 +132,7 @@ export default function FeedbackEvidence({job, finding, objectiveId, locale, ins
         setComposing(true)
       }}>{t('从这里再试', 'Try again from here')}</button>}
       {composing && turn && <fieldset><legend>{t('从这里再试','Try again from here')}</legend>
-        {turns.slice(0,index).map(row => <p key={row.turn_id}>{row.role} · {row.text}</p>)}
+        {turns.slice(0,index).map(row => <p key={row.turn_id}>{speaker(row.role)} · {row.text}</p>)}
         {hint && <details><summary onClick={() => remember('hint')}>{t('查看提示','Show hint')}</summary>{hint}</details>}
         {example && <details><summary onClick={() => remember('example')}>{t('查看示范','Show example')}</summary>{example}</details>}
         <textarea aria-label={t('重写回应','Rewrite response')} value={rewrite.text || ''} onChange={e => patchRewrite({text:e.target.value})}/>

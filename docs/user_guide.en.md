@@ -196,8 +196,10 @@ Switch to **Learner** and enter the same label used for assignment. Click **Load
 ![A learner’s assigned course and knowledge cards](images/user-guide/en/learner.png)
 
 1. Identify the target behavior. Read the knowledge card and decide which client words would make a response appropriate.
-2. Complete a micro-practice and open the full case. If you have an existing practice record, follow the prompt to link it.
-3. Return to the course to check submissions and instructor feedback. If a course is missing, verify the workspace and label.
+2. Enter your response and reflection, then click **Submit micro-practice**. Use **Get practice feedback** for AI feedback. Instructor comments are saved separately.
+3. If the review is **Incomplete**, use **Retry feedback**. Your response is saved. Use **Show feedback task ID** to identify the task.
+4. Select **Dialogue evidence** or **Knowledge evidence** to see the highlighted passage. Use **Show source IDs** to check the source.
+5. Open the full case or link an existing session. If the course is missing, check the workspace and learner label.
 
 The course page records assignments, submissions and feedback. Assessing learning outcomes requires a corresponding educational evaluation.
 
