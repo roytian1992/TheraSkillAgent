@@ -90,6 +90,29 @@ def test_simulation_runtime_failure_is_a_retryable_json_response(tmp_path) -> No
     assert 'Synthetic upstream disconnect' in response.json()['detail']
 
 
+def test_registry_only_simulation_reports_missing_case_bundle_as_client_error(tmp_path) -> None:
+    from domains.theraskill.services.simulation_api.app import SimulationAPISettings, create_app
+
+    registry = tmp_path / 'scenarios.jsonl'
+    registry.write_text(
+        '{"scenario_id":"catalog-only","scenario_family":"supportive_exploration",'
+        '"scenario_brief":"A catalog entry without a patient dossier.","language":"zh"}\n',
+        encoding='utf-8',
+    )
+    app = create_app(SimulationAPISettings(
+        database_path=tmp_path / 'session.sqlite',
+        scenario_registry_path=registry,
+        generated_scenario_registry_path=tmp_path / 'generated.jsonl',
+        initialize_llm_engine=False,
+    ))
+    response = TestClient(app).get(
+        '/scenarios/catalog-only/patient',
+        headers={'X-Simulation-Role': 'researcher'},
+    )
+    assert response.status_code == 422
+    assert 'case bundle' in response.json()['detail']
+
+
 def test_extraction_retry_reprocesses_failures_and_keeps_successful_checkpoint(tmp_path, monkeypatch) -> None:
     from pathlib import Path
     import time

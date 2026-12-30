@@ -6,6 +6,28 @@ For installation and provider configuration, see the [English deployment guide](
 
 Install the bilingual supervision index using the [resource guide](resource_installation.en.md). Filter by tag, topic or Skill. Older screenshots may show different controls.
 
+## Manual acceptance in this release
+
+The current release was exercised in an isolated project using complete user paths. All 35 API and browser checks passed. Readiness took about 0.9 seconds and the Skill registry about 0.3 seconds. Transcript inspection took about 11 ms, deterministic analysis 2 ms, the multi-skill review plan 62 ms, and bundle packaging 14 ms. The main pages opened in about 0.57–0.98 seconds and the bilingual knowledge search took about 0.83 seconds. Retrieval used the local BGE-M3 service. Initial model loading is excluded from the per-request page timings.
+
+The acceptance project had no separate simulation package installed, so the Training Studio correctly showed zero available scenarios. Simulation resources are installed separately from knowledge and index resources. Install a scenario ZIP and restart the workbench before starting practice. A registry-only entry without its case bundle may be listed for catalog work, but opening its patient dossier now returns an actionable installation message instead of an internal server error.
+
+![Manual acceptance: workbench](images/user-guide/manual-home-20261230.png)
+
+![Manual acceptance: knowledge search](images/user-guide/manual-knowledge-search-20261230.png)
+
+![Manual acceptance: transcript workspace](images/user-guide/manual-transcript-20261230.png)
+
+![Manual acceptance: knowledge extraction workspace](images/user-guide/manual-extraction-20261230.png)
+
+![Manual acceptance: tasks and history](images/user-guide/manual-tasks-20261230.png)
+
+![Manual acceptance: support assistant](images/user-guide/manual-support-20261230.png)
+
+![Manual acceptance: Training Studio](images/user-guide/manual-simulation-empty-20261230.png)
+
+![Manual acceptance: Expert Studio](images/user-guide/manual-expert-20261230.png)
+
 ## 1. Open the workbench
 
 1. Start `theraskill-agent ui` and open `http://127.0.0.1:5176/`. The browser workbench and the business APIs share this one entry point.
@@ -159,6 +181,8 @@ The real trial generated fields for strategy, therapist response, client context
 4. Add recent events, timing, impact, hidden concerns, and disclosure levels. These details make the patient reusable across sessions without changing the old case revision.
 5. Open **View and edit patient profile**, save a new revision, and review retrieved knowledge sources. A source entry can expand into its readable content and link back to the knowledge editor.
 6. Start a role-play. Review the session and debrief afterwards. High-risk scenarios still require human supervision.
+
+If the scenario library is empty, install a separate simulation package using the [resource installation guide](resource_installation.en.md). The knowledge ZIP and BGE-M3 index do not include patient case dossiers.
 
 ![English simulation library](images/user-guide/en/en-11-simulation.png)
 

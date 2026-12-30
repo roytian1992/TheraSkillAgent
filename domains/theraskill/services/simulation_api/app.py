@@ -860,7 +860,20 @@ def create_app(
         if role not in {ActorRole.INSTRUCTOR, ActorRole.RESEARCHER, ActorRole.SYSTEM}:
             raise HTTPException(status_code=403, detail="patient design contains private case facts")
         row = registry.get(scenario_id)
-        bundle, _, _ = service._load_case_bundle(row, language=row.get("language") or "zh")
+        try:
+            bundle, _, _ = service._load_case_bundle(row, language=row.get("language") or "zh")
+        except (KeyError, OSError, ValueError) as exc:
+            # A registry-only package is useful for cataloguing a scenario, but
+            # it cannot expose a patient dossier until its case bundle is
+            # installed. Return an actionable client error instead of leaking
+            # a server-side 500 from a missing case_bundle_path.
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"scenario {scenario_id!r} has no usable case bundle. "
+                    "Install the scenario's case and patient assets before opening the dossier."
+                ),
+            ) from exc
         return {"scenario": scenario_public_digest(row, include_review_details=True), "revision": row.get("revision") or 1,
                 "patient": dossier_from_bundle(bundle, row).model_dump(mode="json"),
                 "grounding": (bundle.get("provenance") or {}).get("knowledge_grounding", {"status": "not_requested"}),
