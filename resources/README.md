@@ -2,12 +2,13 @@
 
 ## 中文
 
-本目录供心理咨询技能训练与督导研究的本地开发使用。两份 ZIP 共享同一个知识源摘要。先按[安装说明](../docs/resource_installation.zh.md)配置 BGE‑M3，再在新的工作区安装。知识与索引均可通过工作台或命令行验证。
+本目录供心理咨询技能训练与督导研究的本地开发使用。知识和索引两份 ZIP 共享同一个知识源摘要。先按[安装说明](../docs/resource_installation.zh.md)配置 BGE‑M3，再在新的工作区安装。知识与索引均可通过工作台或命令行验证。
 
 | 文件 | 内容 |
 |---|---|
 | `tsa-supervision-zh-en.zip` | 362 条中文督导原则及英文检索描述，647 对双语标签，1,726 个检索别名，1,842 个场景入口 |
 | `tsa-supervision-bge-m3.zip` | 2,690 个 1,024 维向量，含原则、英文描述、场景和双语 Skill 入口，附词法检索所需快照 |
+| `tsa-simulation-demo-v2.zip` | 独立的虚构练习场景。提供中英文档案，解压前校验，安装后重新打开情景训练即可使用 |
 | `*.zip.sha256` | 对应下载文件的完整性校验值 |
 
 原始资料涉及 CPsyCounD、SoulChatCorpus 和 PsyQA。编辑过程把 3,199 条候选材料按用途审阅并汇总，将可用于训练的描述改写为学习者可以观察、询问或检查的会谈行为。源数据集名称仅用于追溯。可检索知识正文由标题和原则构成。场景帮助定位所属原则，不能作为案例证据。两条需要保护复核的原则及各自的场景均在包外。
@@ -18,7 +19,9 @@
 
 ## English
 
-These two ZIPs are paired local development resources for psychotherapy training and supervision research. Follow the [installation guide](../docs/resource_installation.en.md) for a fresh workspace. Each archive has a SHA‑256 sidecar.
+The knowledge and index ZIPs are paired local development resources for psychotherapy training and supervision research. Follow the [installation guide](../docs/resource_installation.en.md) for a fresh workspace. Each archive has a SHA‑256 sidecar.
+
+The optional `tsa-simulation-demo-v2.zip` provides one fictional teaching case in both languages. Open Simulation again after installing it.
 
 The knowledge archive contains 362 Chinese principles with English search descriptions, 647 paired tags, 1,726 aliases and 1,842 scenario keys. The BGE‑M3 index provides 2,690 vectors of dimension 1,024. The application supplies 62 candidate Skill cards with 166 steps. Explicit references connect 208 principles to 82 steps in 60 cards. A link does not authorize progression.
 

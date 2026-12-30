@@ -185,6 +185,8 @@ class SupportTurnJob(ContractModel):
     session_id: str
     user_message_id: str
     status: JobStatus = JobStatus.PENDING
+    worker_pid: int | None = Field(default=None, gt=0)
+    worker_host: str | None = None
     attempts: int = Field(default=1, ge=1)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)

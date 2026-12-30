@@ -40,6 +40,9 @@ def test_extraction_workbench_can_upload_and_inspect_source(tmp_path) -> None:
     inspected = client.post("/v1/extraction/inspect", headers=headers, json={"path": body["path"]})
     assert inspected.status_code == 200
     assert inspected.json()["source"]["format"] == "jsonl"
+    assert body["samples"] == inspected.json()["samples"]
+    assert body["samples"][0]["payload"]["text"] == "demo"
+    assert body["sample_limit"] == 5
 
 
 def test_browser_and_cli_share_json_srt_adapters_and_preserve_original(tmp_path) -> None:

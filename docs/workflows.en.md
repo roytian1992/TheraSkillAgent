@@ -2,7 +2,7 @@
 
 [中文](workflows.zh.md) · [Deployment](deployment.en.md)
 
-Run `theraskill-agent ui` and open <http://127.0.0.1:5176/>. The home page provides **Skill workflows**, **Behavioral evaluations**, and **Courses and learning progress**, alongside transcript, knowledge, support, simulation and expert workspaces. All business modules run in the same process and browser port, without additional runtime dependencies.
+Run `theraskill-agent ui` and open <http://127.0.0.1:5176/>. The home page provides **Automated tasks**, **Pre-release checks**, and **Courses and learning progress**, alongside transcript, knowledge, support, simulation and expert workspaces. All business modules run in the same process and browser port, without additional runtime dependencies.
 
 ## Tasks & history
 
@@ -20,7 +20,7 @@ Automated tests use temporary directories and synthetic API responses. For manua
 
 ## Interactive skill tasks
 
-Open Skill workflows, describe a goal and supply text, a local path or an uploaded file. Select an installed skill or let the model select from the catalog. The executor reads the complete `SKILL.md` and asks the model to choose a registered tool, ask a question or finish. Reference files can be read through a tool.
+Open Automated tasks, describe a goal and supply text, a local path or an uploaded file. Select an installed skill or let the model select from the catalog. The executor reads the complete `SKILL.md` and asks the model to choose a registered tool, ask a question or finish. Reference files can be read through a tool.
 
 Questions pause execution in a form. Submit an answer to continue the same task. Tools that change data show their arguments and require confirmation; rejecting the request prevents execution. Task history, decisions, results and answers are saved. Refreshing or reopening the task URL restores the view. Interrupted workers require an explicit resume, failed stages retain successful checkpoints, and cancellation reaches child jobs.
 
@@ -44,7 +44,7 @@ Creation and resume commands run until completion, failure or a pause for intera
 
 ## Source to active knowledge
 
-Choose knowledge extraction in Skill workflows:
+Choose knowledge extraction in Automated tasks:
 
 1. Inspect and sample the source. The model proposes task-specific fields, evidence fields and rules from the actual samples.
 2. Edit the schema/plan and confirm a sample run.
@@ -65,9 +65,9 @@ theraskill-agent skill install /path/to/candidate --overwrite \
   --behavior-report REVIEWED_REPORT_ID
 ```
 
-## Behavioral evaluations and gates
+## Pre-release checks and gates
 
-Establish a baseline in Behavioral evaluations, then run identical cases and rubrics against a preview release, candidate index or skill directory. Each case runs its installed skill through the production TaskEngine, including tools and scripted clarification answers, then calls a model to judge relevance, grounding, task completion, language and boundaries. Mutation and script approvals are never granted automatically by the evaluator.
+Establish a baseline in Pre-release checks, then run identical cases and rubrics against a preview release, candidate index or skill directory. Each case runs its installed skill through the production TaskEngine, including tools and scripted clarification answers, then calls a model to judge relevance, grounding, task completion, language and boundaries. Mutation and script approvals are never granted automatically by the evaluator.
 
 The interface shows engineering checks, actual answers, citations, score explanations, fingerprints, baseline changes and human decisions. The editable default suite is `configs/theraskill/evaluations/behavior.json`. Its 12 cases execute the same production TaskEngine, tool registry, checkpoints and interactive questions as user tasks. They provide bounded functional checks; production evaluation needs cases representing the intended tasks, users and boundary conditions.
 

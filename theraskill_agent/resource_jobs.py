@@ -272,6 +272,12 @@ def run_operation(operation, parameters, *, progress=None, cancel=None):
     if operation == 'verify':
         return verify_index(resources.index_path(p['index']), scratch_root=p.get('scratch_root'), progress=progress)
     if operation == 'search':
+        if p.get('browse_filters') is True:
+            if p.get('query', '') != '':
+                raise ValueError('Filter browsing cannot replace question search')
+            from .indexing.supervision_lookup import browse_filtered
+            return browse_filtered(resources.index_path(p['index']), filters=p.get('filters'),
+                                   skill=p.get('skill'), limit=p.get('limit', 20), offset=p.get('offset', 0))
         if p.get('production'):
             from .resources import using_index
             from plugins.theraskill.retrieval import search_managed_knowledge

@@ -106,11 +106,13 @@ class SimulationSessionService:
         self.runtime_version = runtime_version
         self.knowledge_release_id = knowledge_release_id or active_release_id()
         self._role_card_cache: dict[str, tuple[int, dict[str, Any]]] = {}
-        self.persona_dir = Path(persona_dir).resolve() if persona_dir else (
-            self.scenario_registry.registry_path.parent.parent / "personas" / "v2"
-        )
+        self._persona_dir = Path(persona_dir).resolve() if persona_dir else None
         self.review_job_stale_seconds = max(30.0, float(review_job_stale_seconds))
         self.repository.recover_stale_review_jobs(self.review_job_stale_seconds)
+
+    @property
+    def persona_dir(self) -> Path:
+        return self._persona_dir or self.scenario_registry.registry_path.parent.parent / "personas" / "v2"
 
     def _resolve_case_bundle_path(self, value: Any) -> Path:
         path = Path(str(value))
@@ -270,7 +272,7 @@ class SimulationSessionService:
         return "65岁及以上"
 
     def learner_role_card_for_case(self, case_id: str, scenario_row: dict[str, Any] | None = None) -> dict[str, Any]:
-        if scenario_row and scenario_row.get("generated") and scenario_row.get("learner_role_card"):
+        if scenario_row and scenario_row.get("learner_role_card"):
             return dict(scenario_row["learner_role_card"])
         persona_path = self.persona_dir / f"{case_id}.json"
         if not persona_path.exists():
@@ -1943,12 +1945,23 @@ class SimulationSessionService:
 
     def _mark_review_failed(self, snapshot: SessionSnapshot, *, error: str) -> None:
         now = utc_now()
+        # Raw adapter exceptions can contain local paths and model output.
+        # Keep those in the job log, away from learner transcripts and case drafts.
+        reason = error.lower()
+        if any(token in reason for token in ("source_evidence", "source evidence", "evidence quote",
+                                              "quoted turn evidence", "evidence requires turn_id")):
+            failure = {"code": "review_evidence_invalid", "message": "The review lacks verifiable transcript quotes."}
+        elif any(token in reason for token in ("timed out", "timeout", "connection refused",
+                                                "connecterror", "connection reset", "server disconnected")):
+            failure = {"code": "review_service_unavailable", "message": "Check the model connection before retrying."}
+        else:
+            failure = {"code": "review_generation_failed", "message": "The review could not be generated."}
         public = snapshot.public_view.model_copy(
             update={
                 "review": ReviewPublicView(
                     status="failed",
                     summary={},
-                    findings=[{"code": "review_generation_failed", "message": error[:1000]}],
+                    findings=[failure],
                 ),
                 "updated_at": now,
             }
@@ -1960,7 +1973,7 @@ class SimulationSessionService:
                     **snapshot.session.metadata,
                     "review_generation": {
                         "status": "failed",
-                        "error": error[:1000],
+                        "error": failure["code"],
                     },
                 },
             }

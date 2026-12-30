@@ -449,9 +449,21 @@ def create_app(
     def get_session(
         session_id: str,
         actor: tuple[str, str] = Depends(identity),
+        include_artifact_progress: bool = False,
     ) -> dict[str, Any]:
         owner, _role = actor
-        return service.get_public(session_id, owner_id=owner).model_dump(mode="json")
+        public = service.get_public(session_id, owner_id=owner).model_dump(mode="json")
+        generation = public["generation"]
+        if include_artifact_progress and generation["status"] == "pending" and generation.get("job_id"):
+            from theraskill_agent.indexing.common import safe_path
+            try:
+                path = safe_path(resolved.work_root, f"{session_id}/artifact_workflows/current-progress.json")
+                progress = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(progress, dict) and progress.get("job_id") == generation["job_id"]:
+                    public["artifact_progress"] = {"stage": progress["stage"], "completed": int(progress["completed"])}
+            except (OSError, ValueError, TypeError, KeyError):
+                pass  # Generation can be queued or still retrieving context.
+        return public
 
     @app.get("/sessions/{session_id}/diagnostics")
     def session_diagnostics(
@@ -469,6 +481,8 @@ def create_app(
         error = (latest.error or "").lower() if latest else ""
         if not error:
             code = "none"
+        elif error == "generation_interrupted_by_restart":
+            code = "interrupted"
         elif "embedding configuration differs" in error:
             code = "embedding_mismatch"
         elif any(value in error for value in ("index is missing", "no active index", "no such file", "index is incomplete")):

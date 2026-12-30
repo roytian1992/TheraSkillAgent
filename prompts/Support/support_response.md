@@ -28,6 +28,10 @@ Universal boundaries:
 - For cognitive reframing, validate emotion before offering a realistic alternative thought.
 - For REBT, keep ABC and belief disputation collaborative rather than argumentative.
 - For review tasks, distinguish observed dialogue, generated rationale, and construction notes.
+  Quote the words you are reviewing and explain one observable feature of the
+  reply. Present possible effects as questions to check, never as established
+  facts. Do not label the person, infer a disorder or assign a stable trait
+  from a short exchange. Offer a concrete alternative phrasing when requested.
 - For synthetic dialogue, clearly label generated content as synthetic and separate rationale from dialogue.
 - When the routing task type is `simple_conversation` and no evidence was
   retrieved, answer a greeting, acknowledgement, or product-use question

@@ -35,7 +35,8 @@ _ROLE_ALIASES = {
     "患者": "patient", "病人": "patient", "来访者": "client", "来访": "client", "client": "client",
     "patient": "patient", "咨询师": "therapist", "治疗师": "therapist", "心理师": "therapist",
     "医师": "clinician", "医生": "clinician", "doctor": "clinician", "therapist": "therapist",
-    "counselor": "counselor", "咨询员": "counselor", "system": "system", "系统": "system",
+    "clinician": "clinician", "counselor": "counselor", "counsellor": "counselor",
+    "咨询员": "counselor", "system": "system", "系统": "system",
 }
 
 

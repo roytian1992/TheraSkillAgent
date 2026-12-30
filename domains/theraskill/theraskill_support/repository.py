@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import socket
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -204,7 +206,10 @@ class SQLiteSupportRepository:
             if row is None:
                 return None
             current = SupportTurnJob.model_validate_json(row["job_json"])
-            claimed = current.model_copy(update={"status": JobStatus.RUNNING, "updated_at": utc_now()})
+            claimed = current.model_copy(update={
+                "status": JobStatus.RUNNING, "updated_at": utc_now(),
+                "worker_pid": os.getpid(), "worker_host": socket.gethostname(),
+            })
             updated = connection.execute(
                 "UPDATE support_jobs SET status=?, job_json=?, updated_at=? WHERE job_id=? AND status=?",
                 (

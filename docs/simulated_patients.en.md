@@ -1,5 +1,7 @@
 # Building reusable simulated patients
 
+For a first exercise, select `resources/tsa-simulation-demo-v2.zip` under **Knowledge & indexes → Add knowledge → Simulation scenarios**. Reopen **Simulation** to see Lin. Both language views describe the same fictional case. Instructors can edit a copy and check its public information in the learner view.
+
 Open the simulation workspace and select Researcher or Instructor. **Build a
 simulated patient** accepts a theme for model generation or an authored dossier
 that can be saved without a model call. No simulation resource pack, extra server

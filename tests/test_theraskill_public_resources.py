@@ -69,6 +69,28 @@ def test_offline_bundle_supplies_both_packages_and_local_launchers(tmp_path):
         assert (tmp_path / path).read_bytes() == (ROOT / path).read_bytes()
 
 
+def test_offline_bundle_writes_the_outer_checksum_used_by_install_guide(tmp_path, monkeypatch):
+    from scripts.TheraSkill import build_offline_bundle as builder
+
+    def fake_run(command, **kwargs):
+        if "--wheel" in command:
+            out = Path(command[command.index("--outdir") + 1])
+            (out / "theraskill_agent-test.whl").write_bytes(b"test")
+
+    monkeypatch.setattr(builder, "run", fake_run)
+    monkeypatch.setattr(builder, "copy_public_guides", lambda _: None)
+    monkeypatch.setattr(builder, "copy_retrieval_files", lambda _: None)
+    runtime = tmp_path / "runtime.tar.gz"
+    runtime.write_bytes(b"runtime")
+    bundle = builder.build_bundle(tmp_path / "demo.zip", runtime, "test")
+    checksum = tmp_path / "demo.zip.sha256"
+    assert checksum.read_text() == f"{hashlib.sha256(bundle.read_bytes()).hexdigest()}  demo.zip\n"
+    bundle.unlink()
+    with pytest.raises(ValueError, match="demo.zip.sha256"):
+        builder.build_bundle(bundle, runtime, "test")
+    assert not bundle.exists()
+
+
 def test_public_docs_and_offline_guides_resolve_local_links(tmp_path):
     config = json.loads((ROOT / "releases/source-allowlist.json").read_text())
     public = [Path(name) for name in config["include"] if name.startswith("docs/") and name.endswith(".md")]
@@ -201,3 +223,21 @@ def test_task_context_is_opt_in_versioned_and_skips_exact_lookups(monkeypatch):
     monkeypatch.setenv('THERASKILL_SUPERVISION_CONTEXT', 'unrecognized')
     with pytest.raises(ValueError, match='0 or 1'):
         context.enabled()
+
+
+def test_packaged_demo_exactly_matches_bilingual_source(tmp_path):
+    from scripts.release_source import DEMO_PACKAGE
+    copy_retrieval_files(tmp_path)
+    example = ROOT / 'examples/simulation/demo'
+    for name, sha in DEMO_PACKAGE.items():
+        archive = tmp_path / name
+        assert hashlib.sha256(archive.read_bytes()).hexdigest() == sha
+        assert archive.with_suffix('.zip.sha256').read_text() == f"{sha}  {archive.name}\n"
+        with zipfile.ZipFile(archive) as z:
+            expected = {p.relative_to(example).as_posix() for p in example.rglob('*') if p.is_file()}
+            assert set(z.namelist()) == expected | {'package.json'}
+            for relative in expected:
+                assert z.read(relative) == (example / relative).read_bytes()
+            for registry in ['scenarios/scenario_registry.jsonl', 'locales/en/scenarios.pilot.jsonl']:
+                row = json.loads(z.read(registry))
+                assert hashlib.sha256(z.read(row['case_bundle_path'])).hexdigest() == row['bundle_sha256']

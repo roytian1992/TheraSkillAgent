@@ -55,6 +55,25 @@ def build_session_payload(session: dict[str, Any], *, summary: dict[str, Any] | 
     }
     if summary is not None:
         payload["session_longitudinal_summary"] = (summary.get("result") or {}).get("session_longitudinal_summary") or {}
+    # A learner sees only the dialogue and the public brief. Do not let the
+    # simulator's private persona, state or hypotheses become review evidence.
+    platform = "theraskill_simulation_platform_runtime_export_v1"
+    if platform in (session.get("source_schema_version"), session.get("schema_version")):
+        scenario = session.get("scenario") or {}
+        card = scenario.get("learner_role_card") or {}
+        goals = card.get("training_objectives") or []
+        if not isinstance(goals, list):
+            goals = [goals]
+        payload["practice_context"] = {
+            "brief": scenario.get("scenario_brief") or "",
+            "training_objectives": [goal for goal in goals if isinstance(goal, str) and goal.strip()],
+        }
+        for key in ("final_patient_state_memory", "final_therapist_case_memory"):
+            payload.pop(key, None)
+        continuation = payload.get("therapist_continuation") or {}
+        payload["therapist_continuation"] = {
+            key: continuation[key] for key in ("therapist_utterance",) if key in continuation
+        }
     return payload
 
 
@@ -102,9 +121,14 @@ def validate_citations(value: dict[str, Any], transcript: list[dict[str, Any]], 
             raise ValueError("Evidence requires turn_id and an exact nonempty quote")
         if not any(row["turn_id"] == item.get("turn_id") and item["quote"] in row["text"] for row in transcript):
             raise ValueError("Evidence quote does not match the supplied transcript turn")
+    if not isinstance(value, dict):
+        raise ValueError("Session analysis must return a JSON object")
     evidence = value.get("source_evidence")
     if not isinstance(evidence, list) or (any(row["text"].strip() for row in transcript) and not evidence):
-        raise ValueError("Analysis must cite supplied source evidence")
+        raise ValueError(
+            'Analysis must cite supplied source evidence. Include a top-level "source_evidence" array '
+            'containing {"turn_id": "exact transcript ID", "quote": "exact text from that turn"}.'
+        )
     for item in evidence:
         citation(item)
     if mode == "summary":
@@ -113,7 +137,7 @@ def validate_citations(value: dict[str, Any], transcript: list[dict[str, Any]], 
             raise ValueError("Session summary requires all list fields in its schema")
     else:
         gate = value.get("review_gate") or {}
-        if gate.get("gate_status") not in {"pass", "soft_warning", "fail"}:
+        if not isinstance(gate, dict) or gate.get("gate_status") not in {"pass", "soft_warning", "fail"}:
             raise ValueError("Invalid review gate status")
         if any(gate.get(key) not in {"pass", "warning", "fail", "unknown"} for key in GATE_FIELDS):
             raise ValueError("Incomplete review dimensions")
@@ -148,6 +172,15 @@ def run_session_analysis(client: Any, prompt: str, payload: dict[str, Any], *, m
                          max_prompt_tokens: int, parse_retries: int = 1,
                          checkpoint_dir: Path | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     prompt = prompt + EVIDENCE_INSTRUCTION
+    if "practice_context" in payload:
+        prompt += (
+            "\nThis is a practice exercise. Use the public training objectives as the focus, "
+            "never as evidence. Identify a specific move in the dialogue that helps or hinders "
+            "an objective. Do not expect a particular technique outside these objectives. "
+            "Draw no conclusions about private state or a long-term pattern. A brief exchange "
+            "can leave questions open. Evaluate risk only from explicit transcript cues. "
+            "If the summary goes beyond the words, disregard the unsupported inference."
+        )
     if mode == "summary":
         prompt += "\nReturn session_longitudinal_summary with these list fields: " + ", ".join(SUMMARY_FIELDS)
     segments = _segments(prompt, payload, max_prompt_tokens)

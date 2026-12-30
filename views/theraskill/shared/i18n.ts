@@ -1,4 +1,4 @@
-import {useSyncExternalStore} from 'react'
+import {useEffect, useSyncExternalStore} from 'react'
 import catalog from './catalog.json'
 export type Locale='zh'|'en'
 const KEY='theraskill-locale'
@@ -15,6 +15,9 @@ export function tr(value:string):string {
 export function useTranslationSubscription(){return useSyncExternalStore(subscribe,current,()=> 'zh' as Locale)}
 export function useLocale(){
   const locale=useTranslationSubscription()
+  useEffect(() => {
+    document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN'
+  }, [locale])
   const setLocale=(value:Locale)=>{window.localStorage.setItem(KEY,value);document.documentElement.lang=value==='en'?'en':'zh-CN';window.dispatchEvent(new Event(EVENT))}
   return {locale,setLocale,toggleLocale:()=>setLocale(locale==='zh'?'en':'zh')}
 }

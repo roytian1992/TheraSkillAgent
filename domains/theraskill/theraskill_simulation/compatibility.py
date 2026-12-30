@@ -11,9 +11,9 @@ def build_reviewer_runtime_report(snapshot: SessionSnapshot) -> dict[str, Any]:
     """Project a platform snapshot into the runtime shape accepted by current reviewer tools."""
     transcript = [
         {
+            **turn.metadata,
             "role": turn.role,
             "text": turn.text,
-            **turn.metadata,
             "turn_id": turn.turn_id,
             "turn_index": turn.turn_index,
         }

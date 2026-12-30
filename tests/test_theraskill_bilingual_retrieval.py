@@ -296,3 +296,36 @@ def test_catalog_integrity_on_fixed_candidates():
     assert len(catalog) == 62 and sum(len(c['steps']) for c in catalog) == 166
     assert [c['id'] for c in catalog] == list(STEPS)
     assert all(c['enter_en'] and 'links' not in c for c in catalog)
+
+
+def test_browse_by_skill_step_without_rank_or_generation(lexical, monkeypatch):
+    from theraskill_agent.resource_jobs import run_operation
+
+    def browse(filters, **kwargs):
+        return run_operation('search', {'index': 'fixture', 'browse_filters': True,
+                                         'skill': 'emotional-support', 'filters': filters, **kwargs})
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Browsing must never call the embedding provider")
+
+    monkeypatch.setattr(OpenAICompatibleEmbeddingClient, 'embed', forbidden)
+    sample = browse({'skill_id': 'assent-outcome', 'skill_step': 'assent-outcome.1'})
+    assert sample['count'] == sample['total'] == 1
+    assert sample['retrieval_mode'] == 'supervision_metadata'
+    hit = sample['matches'][0]
+    assert hit['code'] == 'A1' and hit['skill_links'][0]['step'] == 1
+    assert 'relevance_score' not in hit and 'score' not in hit
+    assert 'prompt-must-never-appear' not in json.dumps(sample)
+    assert browse({'tags_all': ['peer influence', '行动']})['matches'][0]['code'] == 'B2'
+    assert browse({'tag': 'peer influence', 'skill_id': 'assent-outcome'})['warnings'] == ['empty_filter_scope']
+    for i, code in enumerate(('A1', 'B2')):
+        page = browse({'area': 'action'}, offset=i, limit=1)
+        assert page['total'] == 2 and page['count'] == 1
+        assert page['matches'][0]['code'] == code
+    assert not browse({'area': 'action'}, skill='risk-triage')['matches']
+    with pytest.raises(ValueError):
+        browse({'area': 'action'}, query='An actual question')
+    for bad in ({}, {'skill_step': 'a.1'}, {'skill_id': 'a', 'skill_step': 'b.1'},
+                {'tag': ''}, {'unknown': 'action'}):
+        with pytest.raises(ValueError):
+            browse(bad)

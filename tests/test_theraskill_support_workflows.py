@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 
+import pytest
 from fastapi.testclient import TestClient
 
 from domains.theraskill.services.support_api.app import SupportAPISettings, create_app
@@ -71,7 +72,8 @@ def test_saved_provider_changes_reach_the_next_assistant_turn(tmp_path: Path, mo
             assert current["messages"][-1]["text"] == version
 
 
-def test_assistant_caps_interactive_provider_waits(tmp_path: Path, monkeypatch) -> None:
+@pytest.mark.parametrize("override, expected", [({}, 60), ({"timeout_seconds": 12}, 12), ({"assistant_timeout_seconds": 900}, 900)])
+def test_assistant_caps_interactive_provider_waits(tmp_path: Path, monkeypatch, override, expected) -> None:
     from domains.theraskill.theraskill_support.engine import LLMSupportEngine
     import domains.theraskill.theraskill_llm as llm
 
@@ -79,6 +81,7 @@ def test_assistant_caps_interactive_provider_waits(tmp_path: Path, monkeypatch) 
     monkeypatch.setattr(llm, "merged_model_config", lambda *_args: {
         "name": "test-model", "base_url": "http://127.0.0.1:1/v1",
         "timeout_seconds": 600, "retry_attempts": 2,
+        **override,
     })
     extraction_config = tmp_path / "extraction.yaml"
     model_config = tmp_path / "retrieval.yaml"
@@ -91,7 +94,7 @@ def test_assistant_caps_interactive_provider_waits(tmp_path: Path, monkeypatch) 
         work_root=tmp_path / "runtime",
         knowledge_release_id="test",
     )
-    assert engine.client.timeout_seconds == 60
+    assert engine.client.timeout_seconds == expected
     assert engine.client.retry_attempts == 0
 
 
@@ -285,6 +288,40 @@ def test_persisted_worker_claim_is_single_and_processes_pending_job(tmp_path: Pa
 
     # A second execution path cannot claim the same persisted job again.
     assert service.repository.claim_job(submitted.job_id) is None
+
+
+def test_worker_restart_preserves_queue_and_recovers_only_dead_owner(tmp_path, monkeypatch) -> None:
+    import os
+    import domains.theraskill.theraskill_support.service as module
+    service = _service(tmp_path)
+    session = service.create_session(owner_id="user-1")
+    submitted = service.submit_message(session.session_id, text="保存这一轮练习",
+                                       owner_id="user-1", idempotency_key="recover")
+    # Queued work is still eligible for the first claim, even if delayed.
+    service.stale_job_seconds = 0
+    assert service.recover_pending_jobs() == 0
+    running = service.repository.claim_job(submitted.job_id)
+    assert running.worker_pid == os.getpid()
+    assert service.recover_pending_jobs() == 0
+    service.stale_job_seconds = 900
+    with monkeypatch.context() as patch:
+        def missing(pid, signal):
+            assert pid == running.worker_pid and signal == 0
+            raise ProcessLookupError
+
+        patch.setattr(module.os, "kill", missing)
+        service._next_recovery = 0
+        assert not service.process_one_pending_job()
+    recovered = service.get_public(session.session_id, owner_id="user-1")
+    assert recovered.generation.status == "failed" and recovered.generation.retryable
+    assert service.recover_pending_jobs() == 0
+    _, retry = service.retry_response(session.session_id, owner_id="user-1")
+    assert service.repository.get_job(retry).worker_pid is None
+    assert service.process_one_pending_job()
+    final = service.get_public(session.session_id, owner_id="user-1")
+    assert final.generation.status == "idle"
+    assert [message.role for message in final.messages] == ["user", "assistant"]
+    assert final.messages[0].text == "保存这一轮练习"
 
 
 def test_support_api_exposes_safety_resources_plan_and_check_in(tmp_path: Path) -> None:

@@ -21,9 +21,11 @@ def local_host(tmp_path, monkeypatch):
     from domains.theraskill.services.expert_api.app import create_app as expert
     from domains.theraskill.services.extraction_api.app import create_app as extraction
     from domains.theraskill.services.transcript_api.app import create_app as transcript
+    from pathlib import Path
+    demo = Path(__file__).resolve().parents[1] / 'examples/simulation/demo/scenarios/scenario_registry.jsonl'
     host = LocalServices({
         'support': lambda: support(SupportAPISettings(initialize_llm_engine=False)),
-        'simulation': lambda: simulation(SimulationAPISettings(initialize_llm_engine=False)),
+        'simulation': lambda: simulation(SimulationAPISettings(initialize_llm_engine=False, scenario_registry_path=demo)),
         'expert': expert, 'contribution': contribution, 'extraction': extraction, 'transcript': transcript,
     })
     set_services(host)
@@ -164,3 +166,51 @@ def test_startup_failure_closes_already_started_modules():
             host.start()
     finally:host.close()
     assert events == ['start','stop']
+
+
+def test_expert_import_from_training_and_job_cleanup_in_process(local_host):
+    headers = {'X-Expert-Role': 'expert'}
+    with service_client('inprocess://simulation', headers={'X-Simulation-Role': 'human_therapist'}) as sim, \
+         service_client('inprocess://expert', headers=headers) as expert:
+        scenario = sim.get('/scenarios', params={'language': 'zh'}).json()['scenarios'][0]
+        session = sim.post('/sessions', json={'scenario_id': scenario['scenario_id'], 'language': 'zh',
+                                             'mode': 'human_therapist_vs_patient'})
+        assert session.is_success, session.text
+        sid = session.json()['session_id']
+        data = {'session_id': sid, 'title': 'Fictional exercise'}
+        assert expert.post('/cases/import', json=data).status_code == 409
+        assert sim.post('/sessions/' + sid + '/complete').is_success
+        draft = expert.post('/cases/import', json=data)
+        assert draft.status_code == 201, draft.text
+        assert draft.json()['public_view']['session_id'] == sid
+        assert 'private_patient_state' not in draft.json()
+        assert expert.get('/cases').json()['cases'][0]['title'] == 'Fictional exercise'
+        assert expert.post('/cases/import', json=dict(data, session_id='missing')).status_code == 404
+        job = expert.post('/jobs', json={'workflow': 'response_review', 'payload': {'text': 'fictional'}})
+        assert job.status_code == 202
+        job_url = '/jobs/' + job.json()['job_id']
+        assert expert.post(job_url + '/versions', json={'content': {'note': 'example'}}).status_code == 201
+        assert expert.get(job_url).json()['versions'][0]['content']['note'] == 'example'
+        assert expert.post(job_url + '/versions', json={'content': {'text': 'My revision'}}).status_code == 201
+        export = expert.get(job_url + '/export?format=markdown')
+        assert 'Model draft' in export.text and 'Expert revision 2' in export.text
+        assert 'My revision' in export.text
+        assert expert.delete(job_url).status_code == 204
+        assert expert.get(job_url).status_code == 404
+
+
+def test_expert_markdown_distinguishes_transcript_evidence_and_retrieved_candidates():
+    from domains.theraskill.services.expert_api.app import review_references
+
+    result = {
+        "structured_content": {"review_segments": [{"observations": [
+            {"evidence_id": "e2", "quote": "First line\nSecond line"},
+        ]}]},
+        "evidence_summary": [{"source_id": "principle_demo", "label": "Worry"}],
+    }
+    exported = review_references(result, zh=False)
+    assert "Transcript quotations" in exported and "> Second line" in exported
+    assert "e2" in exported and "Retrieved candidates for relevance review" in exported
+    assert "principle_demo" in exported and "Worry" in exported
+    assert "适用性待复核" in review_references(result, zh=True)
+    assert review_references({}, zh=True) == ""

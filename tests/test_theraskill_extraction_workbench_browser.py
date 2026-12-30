@@ -29,7 +29,12 @@ def test_sample_acceptance_skip_and_refresh_in_workbench(tmp_path):
         request = route.request
         path = urlparse(request.url).path
         payload = {}
-        if path.endswith("/v1/extraction/jobs"):
+        if path.endswith("/v1/extraction/sources"):
+            payload = {"path": "/local/uploads/aabbccddeeff_source.jsonl", "filename": "source.jsonl",
+                       "source": {"records": 1, "format": "jsonl"},
+                       "samples": [{"record_id": "aabbccddeeff_source.jsonl:1",
+                                    "payload": {"text": "Example in a real sample"}}]}
+        elif path.endswith("/v1/extraction/jobs"):
             if request.method == "POST":
                 body = request.post_data_json
                 submissions.append(body)
@@ -62,6 +67,15 @@ def test_sample_acceptance_skip_and_refresh_in_workbench(tmp_path):
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 base = f"http://127.0.0.1:{server.server_port}"
                 page.goto(base + "/?workspace=extraction", wait_until="networkidle")
+                page.locator(".file-picker input").set_input_files({
+                    "name": "source.jsonl", "mimeType": "application/json", "buffer": b'{"text":"sample"}',
+                })
+                page.get_by_text("View source samples", exact=False).click()
+                sample = page.locator(".extraction-sample")
+                playwright.expect(sample).to_contain_text("Example in a real sample")
+                assert "aabbccddeeff" not in sample.inner_text()
+                page.get_by_role("button", name="Change file").click()
+                playwright.expect(sample).to_have_count(0)
                 page.get_by_label("Input file", exact=True).fill("/synthetic/source.jsonl")
                 page.get_by_label("Extraction goal", exact=True).fill("Extract source grounded observations")
                 confirm = page.get_by_role("checkbox", name="I confirm the fields, unit and evidence requirements")
@@ -69,7 +83,10 @@ def test_sample_acceptance_skip_and_refresh_in_workbench(tmp_path):
                 confirm.check()
                 playwright.expect(full).to_be_disabled()
                 page.get_by_role("button", name="Run sample", exact=True).click()
+                playwright.expect(page.locator(".result-heading")).to_be_in_viewport()
+                playwright.expect(page.locator(".result-heading")).to_be_focused()
                 page.get_by_role("button", name="Preview candidates", exact=True).click()
+                playwright.expect(page.locator(".extraction-candidate-list")).to_be_in_viewport()
                 accept = page.get_by_role("checkbox", name="I have reviewed and accepted this sample for full extraction")
                 playwright.expect(accept).to_be_visible()
                 playwright.expect(full).to_be_disabled()

@@ -251,13 +251,13 @@
     }
   },
   "metadata": {
-    "case_family": "first_session_worry",
+    "case_family": "初次会谈中的担忧",
     "difficulty_band": "low",
     "risk_band": "low",
     "scenario_tags": [
-      "worry",
-      "first session",
-      "supportive exploration",
+      "担忧",
+      "初次会谈",
+      "支持性探索",
       "同伴压力"
     ],
     "generation_constraints": null,

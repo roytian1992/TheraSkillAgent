@@ -9,7 +9,7 @@ Follow the resource guide for the bilingual supervision packages. The workbench 
 | [图文使用指南](user_guide.zh.md) | [Illustrated user guide](user_guide.en.md) |
 | [安装、启动与模型配置](deployment.zh.md) | [Installation and model configuration](deployment.en.md) |
 | [离线部署](deployment_offline.zh.md) | [Offline installation](deployment_offline.en.md) |
-| [支持对话、通用知识与情景资源](resource_installation.zh.md) | [Support, knowledge and simulation resources](resource_installation.en.md) |
+| [首次安装与资源配置](resource_installation.zh.md) | [First installation and resource setup](resource_installation.en.md) |
 | [双语检索、知识索引与版本管理](knowledge_and_indexes.zh.md) | [Bilingual retrieval, indexes and versions](knowledge_and_indexes.en.md) |
 | [模拟患者与场景设计](simulated_patients.zh.md) | [Simulated patients and scenario design](simulated_patients.en.md) |
 | [课程、练习与反馈](learning.zh.md) | [Courses, practice and feedback](learning.en.md) |

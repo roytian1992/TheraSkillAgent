@@ -88,7 +88,9 @@ config.yaml
 # Pinned bilingual supervision candidate packages only.
 /resources/*.zip
 /resources/*.zip.sha256
+!/resources/tsa-simulation-demo-v2.zip.sha256
 !/resources/tsa-supervision-zh-en.zip.sha256
 !/resources/tsa-supervision-bge-m3.zip.sha256
+!/resources/tsa-simulation-demo-v2.zip
 !/resources/tsa-supervision-zh-en.zip
 !/resources/tsa-supervision-bge-m3.zip

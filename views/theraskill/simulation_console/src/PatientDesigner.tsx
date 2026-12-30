@@ -32,11 +32,11 @@ export function PatientDesigner({ scenario, role, onSaved }: { scenario: Scenari
   async function run(action: 'inspect' | 'save' | 'fork') {
     setBusy(true); setError(''); setNotice('')
     try {
-      if (action === 'inspect') setDesign(await inspectPatient(role, scenario.scenario_id))
-      if (action === 'fork') { const result = await forkPatient(role, scenario.scenario_id); onSaved(result.scenario) }
+      if (action === 'inspect') setDesign(await inspectPatient(role, scenario.scenario_id, scenario.language))
+      if (action === 'fork') { const result = await forkPatient(role, scenario.scenario_id, scenario.language); onSaved(result.scenario) }
       if (action === 'save' && design) {
         const result = await updateGeneratedScenario(role, scenario.scenario_id, { patient: cleanPatient(design.patient), expected_revision: design.revision })
-        onSaved(result.scenario); setDesign(await inspectPatient(role, scenario.scenario_id))
+        onSaved(result.scenario); setDesign(await inspectPatient(role, scenario.scenario_id, scenario.language))
         setNotice(tr('已保存新版本；已有会话继续使用原版本。'))
       }
     } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setBusy(false) }

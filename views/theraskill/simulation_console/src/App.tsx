@@ -1,6 +1,7 @@
 import { tr, useTranslationSubscription } from '../../shared/i18n'
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   Archive,
   ArrowLeft,
   BookOpenText,
@@ -91,6 +92,24 @@ function familyLabel(value: string) {
   return tr(FAMILY_LABELS[value] || value)
 }
 
+function riskLabel(band?: string) {
+  switch (band) {
+    case 'low': return tr('低风险')
+    case 'elevated': return tr('需关注')
+    case 'high': return tr('高风险')
+    default: return band?.trim() || tr('未标注')
+  }
+}
+
+function difficultyLabel(band?: string) {
+  switch (band) {
+    case 'low': return tr('低')
+    case 'medium': return tr('中')
+    case 'high': return tr('高')
+    default: return band?.trim() || tr('未标注')
+  }
+}
+
 function statusLabel(value: string) {
   return {
     active: tr('进行中'),
@@ -99,6 +118,16 @@ function statusLabel(value: string) {
     terminated: tr('已终止'),
     failed: tr('失败'),
   }[value] || value
+}
+
+function reviewText(value: unknown): string {
+  if (value == null) return ''
+  if (Array.isArray(value)) return value.map(reviewText).filter(Boolean).join(' · ')
+  if (typeof value === 'object') {
+    return Object.entries(value).map(([key, field]) =>
+      key.replaceAll('_', ' ') + ' · ' + reviewText(field)).join(' / ')
+  }
+  return String(value)
 }
 
 export default function App() {
@@ -110,7 +139,17 @@ export default function App() {
   const [view, setView] = useState<'scenarios' | 'history'>(() => (
     new URLSearchParams(window.location.search).get('view') === 'history' ? 'history' : 'scenarios'
   ))
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 800)
+  const [sidebarOpen, setSidebarOpen] = useState(() => new URLSearchParams(location.search).get('view') === 'history' && window.matchMedia('(max-width: 900px)').matches)
+  const inspectorRef = useRef<HTMLElement>(null)
+  const reviewRef = useRef<HTMLElement>(null)
+  const lastCitation = useRef<HTMLButtonElement | null>(null)
+  const previousSession = useRef<string | null>(null)
+  const [citedTurn, setCitedTurn] = useState('')
+  const sessionHeaderRef = useRef<HTMLDivElement>(null)
+  const sidebarButton = useRef<HTMLButtonElement>(null)
+  const scenarioRequest = useRef(0)
+  const historyRequest = useRef(0)
+  const [loadingScenarios, setLoadingScenarios] = useState(true)
   const [scenarios, setScenarios] = useState<Scenario[]>([])
   const [historyRows, setHistoryRows] = useState<SessionView[]>([])
   const [selected, setSelected] = useState<Scenario | null>(null)
@@ -178,8 +217,32 @@ export default function App() {
   const annotationLoadRef = useRef(0)
   const canGenerateOnline = role === 'researcher' || role === 'instructor'
   const canGovernGenerated = canGenerateOnline
+  const filtered = Boolean(family || risk || difficulty || searchText.trim())
+
+  useEffect(() => {
+    const narrow = window.matchMedia('(max-width: 900px)')
+    const close = () => setSidebarOpen(false)
+    narrow.addEventListener('change', close)
+    return () => narrow.removeEventListener('change', close)
+  }, [])
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    document.querySelector<HTMLButtonElement>('#scenario-sidebar .sidebar-tabs .active')?.focus()
+    const dismiss = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setSidebarOpen(false); sidebarButton.current?.focus() }
+    }
+    window.addEventListener('keydown', dismiss)
+    return () => window.removeEventListener('keydown', dismiss)
+  }, [sidebarOpen])
+
+  function clearFilters() {
+    setFamily(''); setRisk(''); setDifficulty(''); setSearchText('')
+  }
 
   const loadScenarios = useCallback(async () => {
+    const requestId = ++scenarioRequest.current
+    setLoadingScenarios(true)
     setError('')
     try {
       const rows = await listScenarios(role, {
@@ -189,32 +252,52 @@ export default function App() {
         search: searchText.trim() || undefined,
         language: locale,
       })
-      const generatedRows = canGenerateOnline && !family && !risk && !difficulty && !searchText.trim()
+      if (requestId !== scenarioRequest.current) return
+      const generatedRows = canGenerateOnline && !filtered
         ? await listGeneratedScenarios(role, locale)
         : []
+      if (requestId !== scenarioRequest.current) return
       const visibleRows = Array.from(new Map([...generatedRows, ...rows].map((row) => [row.scenario_id, row])).values())
       setScenarios(visibleRows)
-      if ((!selected || (!selected.generated && !visibleRows.some((row) => row.scenario_id === selected.scenario_id))) && visibleRows.length) {
-        setSelected(visibleRows[0])
-      }
+      setSelected(current => visibleRows.find(row => row.scenario_id === current?.scenario_id) || visibleRows[0] || null)
     } catch (err) {
+      if (requestId !== scenarioRequest.current) return
+      setScenarios([]); setSelected(null)
       setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      if (requestId === scenarioRequest.current) setLoadingScenarios(false)
     }
-  }, [canGenerateOnline, difficulty, family, locale, risk, role, searchText, selected])
+  }, [canGenerateOnline, difficulty, family, filtered, locale, risk, role, searchText])
 
   const loadHistory = useCallback(async () => {
+    const requestId = ++historyRequest.current
     try {
-      setHistoryRows(await listSessions(role))
+      const rows = await listSessions(role)
+      if (requestId === historyRequest.current) setHistoryRows(rows)
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (requestId === historyRequest.current) setError(err instanceof Error ? err.message : String(err))
     }
   }, [role])
 
   useEffect(() => {
     health().then(setConnected)
-    loadScenarios()
-    loadHistory()
-  }, [loadHistory, loadScenarios])
+  }, [])
+
+  useEffect(() => {
+    setHistoryRows([])
+    void loadHistory()
+  }, [loadHistory])
+
+  useEffect(() => {
+    setScenarios([]); setSelected(null)
+    if (role !== 'researcher') setTrainingMode(current => current === 'dual_agent_research' ? 'human_therapist_vs_patient' : current)
+  }, [role, locale])
+
+  useEffect(() => {
+    setLoadingScenarios(true)
+    const timer = window.setTimeout(() => { void loadScenarios() }, searchText.trim() ? 220 : 0)
+    return () => { window.clearTimeout(timer); ++scenarioRequest.current }
+  }, [loadScenarios, searchText])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -255,13 +338,23 @@ export default function App() {
     setDraftTurnBudget(selected.recommended_turn_budget || 6)
     setReviewReason('')
     setBatchNotice('')
-  }, [selected?.scenario_id])
+  }, [selected?.scenario_id, selected?.revision, selected?.language])
 
   useEffect(() => {
     transcriptEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [session?.public_view.transcript.length])
 
   useEffect(() => {
+    // Keep a link to the visible session. Preserve deep links during their initial load.
+    const id = session?.public_view.session_id
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('session_id', id)
+    else if (previousSession.current) url.searchParams.delete('session_id')
+    if (url.href !== location.href) window.history.replaceState({}, '', url)
+    previousSession.current = id || null
+    lastCitation.current = null
+    setCitedTurn('')
+    setDraft('')
     setFeedbackRating(0)
     setFeedbackComment('')
     setFeedbackDimensions({})
@@ -269,30 +362,32 @@ export default function App() {
     setFeedbackSent(false)
   }, [session?.public_view.session_id])
 
-  useEffect(() => {
-    if (!patientPending) {
-      setWaitSeconds(0)
-      return
-    }
-    const started = Date.now()
-    const timer = window.setInterval(() => {
-      setWaitSeconds(Math.floor((Date.now() - started) / 1000))
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [patientPending])
-
   const activeMode = session?.public_view.mode || trainingMode
   const isClientRoleMode = activeMode === 'human_client_role_vs_therapist'
   const isDualMode = activeMode === 'dual_agent_research'
+  const isReviewOnly = activeMode === 'review_only'
   const learnerActor: CallerRole = isDualMode
     ? 'researcher'
     : isClientRoleMode ? 'human_client_role' : 'human_therapist'
-  const requestRole: CallerRole = role === 'instructor' ? 'instructor' : learnerActor
+  const requestRole: CallerRole = role === 'instructor' || role === 'researcher' ? role : learnerActor
   const stateUpdatePending = Boolean(
     session?.public_view.progress.state_update_pending
       || session?.public_view.progress.therapist_memory_update_pending,
   )
   const reviewPending = session?.public_view.review?.status === 'pending'
+
+  const phase = patientPending ? 'reply' : stateUpdatePending ? 'sync' : reviewPending ? 'review' : ''
+  const [pollError, setPollError] = useState(false)
+  const elapsed = waitSeconds > 0
+    ? ' · ' + Math.floor(waitSeconds / 60) + ':' + String(waitSeconds % 60).padStart(2, '0')
+    : '…'
+  useEffect(() => {
+    setWaitSeconds(0)
+    if (!phase) return
+    const started = Date.now()
+    const timer = window.setInterval(() => setWaitSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => window.clearInterval(timer)
+  }, [phase, session?.public_view.session_id])
 
   useEffect(() => {
     if (!session) {
@@ -315,50 +410,50 @@ export default function App() {
   }, [requestRole, session?.public_view.session_id])
 
   useEffect(() => {
-    if (!stateUpdatePending || !session) return
+    setPollError(false)
+    if ((!stateUpdatePending && !reviewPending) || !session || busy) return
     const sessionId = session.public_view.session_id
-    const timer = window.setInterval(async () => {
+    let cancelled = false
+    let failures = 0
+    let timer: number
+    const poll = async () => {
       try {
         const latest = await getSession(requestRole, sessionId)
-        setSession(latest)
-        const latestPending = Boolean(
-          latest.public_view.progress.state_update_pending
-            || latest.public_view.progress.therapist_memory_update_pending,
-        )
-        if (!latestPending) {
-          window.clearInterval(timer)
-        }
+        if (cancelled) return
+        failures = 0
+        setPollError(false)
+        setSession(current => current?.public_view.session_id === sessionId ? latest : current)
+        if (!latest.public_view.progress.state_update_pending &&
+            !latest.public_view.progress.therapist_memory_update_pending &&
+            latest.public_view.review?.status !== 'pending') return
       } catch {
-        // The main error surface handles explicit user actions; polling retries quietly.
+        if (cancelled) return
+        failures += 1
+        if (failures >= 2) setPollError(true)
       }
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [requestRole, session?.public_view.session_id, stateUpdatePending])
-
-  useEffect(() => {
-    if (!reviewPending || !session) return
-    const sessionId = session.public_view.session_id
-    const timer = window.setInterval(async () => {
-      try {
-        const latest = await getSession(requestRole, sessionId)
-        setSession(latest)
-        if (latest.public_view.review?.status !== 'pending') {
-          window.clearInterval(timer)
-        }
-      } catch {
-        // Review polling is retried until the terminal result is available.
-      }
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [reviewPending, requestRole, session?.public_view.session_id])
+      timer = window.setTimeout(poll, Math.min(10000, 1000 * (failures + 1)))
+    }
+    timer = window.setTimeout(poll, 1000)
+    return () => { cancelled = true; window.clearTimeout(timer) }
+  }, [requestRole, session?.public_view.session_id, stateUpdatePending, reviewPending, busy])
 
   const refreshSession = useCallback(async () => {
-    if (!session) return
-    setSession(await getSession(requestRole, session.public_view.session_id))
-  }, [requestRole, session])
+    if (!session || busy) return
+    const sessionId = session.public_view.session_id
+    setBusy(true)
+    setError('')
+    try {
+      const latest = await getSession(requestRole, sessionId)
+      setSession(current => current?.public_view.session_id === sessionId ? latest : current)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }, [requestRole, session, busy])
 
   async function startScenario() {
-    if (!selected) return
+    if (!selected || loadingScenarios) return
     setSessionReady(false)
     setBusy(true)
     setError('')
@@ -370,6 +465,7 @@ export default function App() {
       const createdSession = await getSession(actor, created.session_id)
       setSession(createdSession)
       setSidebarOpen(false)
+      void loadHistory()
       if (trainingMode === 'human_therapist_vs_patient' && openingMode === 'patient') {
         setPatientPending(true)
         await generatePatientOpening(created.session_id)
@@ -388,6 +484,7 @@ export default function App() {
   }
 
   function acceptPatientScenario(row: Scenario) {
+    clearFilters()
     setScenarios(current => [row, ...current.filter(item => item.scenario_id !== row.scenario_id)])
     setSelected(row)
     setTrainingMode('human_therapist_vs_patient')
@@ -467,15 +564,15 @@ export default function App() {
     if (id) getBatchJob(role, id).then(setBatchJob).catch(err => setError(String(err)))
   }, [role])
   useEffect(() => {
-    if (!batchJob) return
+    if (!batchJob || !canGenerateOnline) return
     const inProgress = ['queued', 'running'].includes(batchJob.status)
     setBatchBusy(inProgress)
-    const rows = batchJob.result?.scenarios || []
+    const rows = filtered ? [] : (batchJob.result?.scenarios || []).filter(row => !row.language || row.language === locale)
     if (rows.length) setScenarios(current => [...rows, ...current.filter(row => !rows.some(item => item.scenario_id === row.scenario_id))])
     if (!inProgress) return
     const timer = window.setInterval(() => getBatchJob(role, batchJob.job_id).then(setBatchJob).catch(err => setError(String(err))), 1500)
     return () => window.clearInterval(timer)
-  }, [batchJob?.job_id, batchJob?.status, batchJob?.progress?.processed, role])
+  }, [batchJob?.job_id, batchJob?.status, batchJob?.progress?.processed, role, canGenerateOnline, filtered, locale])
   async function retryBatch() {
     if (!batchJob) return
     try { setBatchJob(await retryBatchJob(role, batchJob.job_id)) } catch (err) { setError(String(err)) }
@@ -540,6 +637,8 @@ export default function App() {
           : 'human_therapist'
       setSession(await getSession(rowRole, row.session_id))
       setSidebarOpen(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
       setSessionReady(true)
@@ -548,7 +647,7 @@ export default function App() {
 
   async function sendTurn(event: FormEvent) {
     event.preventDefault()
-    if (!session || !draft.trim() || busy) return
+    if (!session || !draft.trim() || busy || stateUpdatePending || session.public_view.status !== 'active') return
     const text = draft.trim()
     if (isDualMode) {
       setDraft('')
@@ -770,26 +869,74 @@ export default function App() {
   const instructorReveal = session?.instructor_persona_reveal
   const terminal = Boolean(activeSession && ['completed', 'terminated', 'failed'].includes(activeSession.status))
   const latestComparison = comparisons[0]
+  const showTranscriptCounts = isReviewOnly || (terminal && activeSession?.progress.agent_response_count == null)
+  const turnCount = activeSession?.transcript.length ?? 0
+  const turnCountText = locale === 'en' && turnCount === 1 ? '1 utterance' : turnCount + ' ' + tr('条发言')
+  const reviewAnchors = useMemo(() => {
+    const quotes = activeSession?.review?.summary?.source_evidence
+    if (!activeSession || !Array.isArray(quotes)) return []
+    const order = new Map(activeSession.transcript.map((turn, index) => [turn.turn_id, index]))
+    return [...quotes].sort((a, b) =>
+      (order.get(a?.turn_id) ?? Infinity) - (order.get(b?.turn_id) ?? Infinity))
+  }, [activeSession?.review, activeSession?.transcript])
+  const practiceActions = activeSession?.review?.summary?.recommended_actions
 
+  const coverage = activeSession?.review?.summary?.evidence_coverage
+  const failureCode = activeSession?.review?.findings?.[0]?.code
+  const gateStatus = activeSession?.review?.gate_status
+  const gateText: Record<string, string> = {
+    pass: locale === 'zh' ? '模型检查完成 · 待教师核对' : 'Model check complete · Verify with an instructor',
+    fail: locale === 'zh' ? '复盘检查未通过' : 'Review checks failed',
+    soft_warning: locale === 'zh' ? '复盘有待核对的内容' : 'Review needs attention',
+  }
+  const summaryTitles: Record<string, string> = {
+    case_progress_summary: locale === 'zh' ? '对话概要' : 'Conversation overview',
+    next_turn_setup: locale === 'zh' ? '后续可探讨的内容' : 'Topics to explore',
+    key_turning_points: locale === 'zh' ? '可能的转折' : 'Possible turning points',
+    active_unresolved_threads: locale === 'zh' ? '仍待探索的内容' : 'Open questions',
+    recommended_actions: locale === 'zh' ? '建议练习' : 'Suggested practice',
+    risk_watchpoints: locale === 'zh' ? '待核实的风险提示' : 'Risk hypotheses to verify',
+    transcript_turn_count: locale === 'zh' ? '发言数' : 'Transcript turns',
+  }
   const summaryEntries = useMemo(() => {
     if (!activeSession?.review?.summary) return []
-    return Object.entries(activeSession.review.summary).filter(([, value]) =>
-      Array.isArray(value) ? value.length > 0 : Boolean(value),
+    return Object.entries(activeSession.review.summary).filter(([key, value]) =>
+      !['evidence_coverage', 'source_evidence', 'recommended_actions'].includes(key) && reviewText(value).trim() !== '',
     )
   }, [activeSession?.review])
+  function renderQuote(item: { turn_id?: string; quote?: string }, i: number) {
+    if (!activeSession) return null
+    if (typeof item?.quote !== 'string' || !item.quote.trim()) return null
+    const quote = item.quote
+    const n = activeSession.transcript.findIndex(turn => turn.turn_id === item.turn_id && turn.text.includes(quote))
+    return <blockquote key={i}>
+      {item.quote}
+      {n >= 0 ? <button aria-controls={`utterance-${n}`} onClick={event => {
+        const turn = document.getElementById(`utterance-${n}`)
+        lastCitation.current = event.currentTarget
+        setCitedTurn(activeSession.transcript[n].turn_id)
+        turn?.focus({preventScroll: true})
+        turn?.scrollIntoView({block: 'center'})
+      }}>{locale === 'zh' ? `查看第 ${n + 1} 条发言` : `View turn ${n + 1}`}</button>
+      : <small>{locale === 'zh' ? '原话待核对' : 'Quote needs verification'}</small>}
+    </blockquote>
+  }
 
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="brand-block">
           <button
+            ref={sidebarButton}
+            aria-expanded={sidebarOpen}
+            aria-controls="scenario-sidebar"
             className="icon-button mobile-only"
             onClick={() => setSidebarOpen((value) => !value)}
             title={sidebarOpen ? tr('收起侧栏') : tr('展开侧栏')}
           >
             {sidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
           </button>
-          <div className="brand-mark">{tr("TS")}</div>
+          <div className="brand-mark"><Activity size={21} aria-hidden="true" /></div>
           <div>
             <a href="/">{tr("← TheraSkillAgent")}</a>
             <span>{tr("Training Studio")}</span>
@@ -802,16 +949,22 @@ export default function App() {
             {connected ? tr('服务已连接') : tr('服务未连接')}
           </div>
           <button className="icon-button" onClick={openContributions} title={tr("我的反馈")}><ListChecks size={17} /></button>
-          <div className="segmented" aria-label={tr("查看角色")}>
+          <div className="segmented" role="group" aria-label={tr("查看角色")}>
             <button
+              disabled={busy}
+              aria-pressed={role === 'human_therapist'}
               className={role === 'human_therapist' ? 'active' : ''}
               onClick={() => setRole('human_therapist')}
             >{tr("学员")}</button>
             <button
+              disabled={busy}
+              aria-pressed={role === 'instructor'}
               className={role === 'instructor' ? 'active' : ''}
               onClick={() => setRole('instructor')}
             >{tr("教师")}</button>
             <button
+              disabled={busy}
+              aria-pressed={role === 'researcher'}
               className={role === 'researcher' ? 'active' : ''}
               onClick={() => setRole('researcher')}
             >{tr("研究员")}</button>
@@ -820,11 +973,12 @@ export default function App() {
       </header>
 
       <div className="workspace">
-        <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+        {sidebarOpen && <button className="sidebar-scrim" aria-label={tr('关闭侧栏')} onClick={() => setSidebarOpen(false)} />}
+        <aside id="scenario-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
           <nav className="sidebar-tabs">
             <button className={view === 'scenarios' ? 'active' : ''} onClick={() => setView('scenarios')}>
               <BookOpenText size={17} />{tr("场景库")}</button>
-            <button className={view === 'history' ? 'active' : ''} onClick={() => setView('history')}>
+            <button className={view === 'history' ? 'active' : ''} onClick={() => { setView('history'); void loadHistory() }}>
               <History size={17} />{tr("训练记录")}</button>
           </nav>
 
@@ -836,50 +990,56 @@ export default function App() {
                   <input
                     value={searchText}
                     onChange={(event) => setSearchText(event.target.value)}
-                    onKeyDown={(event) => event.key === 'Enter' && loadScenarios()}
+                    aria-label={tr('搜索主题或标签')}
                     placeholder={tr("搜索主题或标签")}
                   />
                 </label>
                 <div className="filter-row">
                   <Filter size={15} />
-                  <select value={family} onChange={(event) => setFamily(event.target.value)}>
+                  <select aria-label={tr('全部类型')} value={family} onChange={(event) => setFamily(event.target.value)}>
                     <option value="">{tr("全部类型")}</option>
                     {Object.entries(FAMILY_LABELS).map(([value, label]) => (
                       <option key={value} value={value}>{tr(label)}</option>
                     ))}
                   </select>
-                  <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
+                  <select aria-label={tr('全部难度')} value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
                     <option value="">{tr("全部难度")}</option>
                     <option value="low">{tr("低")}</option>
                     <option value="medium">{tr("中")}</option>
                     <option value="high">{tr("高")}</option>
                   </select>
-                  <select value={risk} onChange={(event) => setRisk(event.target.value)}>
+                  <select aria-label={tr('全部风险')} value={risk} onChange={(event) => setRisk(event.target.value)}>
                     <option value="">{tr("全部风险")}</option>
                     <option value="low">{tr("低")}</option>
                     <option value="elevated">{tr("需关注")}</option>
                     <option value="high">{tr("高")}</option>
                   </select>
                 </div>
-                <button className="secondary-button" onClick={loadScenarios}>
+                <button className="secondary-button" onClick={loadScenarios} disabled={loadingScenarios}>
                   <RefreshCw size={15} />{tr("更新结果")}</button>
               </div>
-              <div className="list-caption">{scenarios.length}{tr("个可用训练场景")}</div>
+              <div className="list-caption" role="status">
+                {loadingScenarios ? (locale === 'zh' ? '正在加载场景…' : 'Loading scenarios…') :
+                  locale === 'zh' ? `${scenarios.length} 个训练场景` : `${scenarios.length} training scenario${scenarios.length === 1 ? '' : 's'}`}
+                {filtered && <button onClick={clearFilters}>{locale === 'zh' ? '清除筛选' : 'Clear filters'}</button>}
+              </div>
               <div className="scenario-list">
                 {scenarios.map((scenario) => (
                   <button
                     key={scenario.scenario_id}
                     className={`scenario-row ${selected?.scenario_id === scenario.scenario_id ? 'selected' : ''}`}
-                    onClick={() => setSelected(scenario)}
+                    disabled={loadingScenarios || busy}
+                    aria-pressed={selected?.scenario_id === scenario.scenario_id}
+                    onClick={() => { setSelected(scenario); setSession(null); setSidebarOpen(false) }}
                   >
                     <div className="scenario-row-top">
                       <span>{familyLabel(scenario.scenario_family)}</span>
-                      <small>{scenario.difficulty_band || tr('未标注')}</small>
+                      <small>{tr('难度')} · {difficultyLabel(scenario.difficulty_band)}</small>
                     </div>
                     <strong>{scenario.scenario_brief?.replaceAll('`', '')}</strong>
                     <div className="scenario-meta">
                       <span>{scenario.case_family}</span>
-                      <span>{scenario.risk_band === 'elevated' ? tr('需关注') : tr('低风险')}</span>
+                      <span data-risk={scenario.risk_band}>{riskLabel(scenario.risk_band)}</span>
                     </div>
                   </button>
                 ))}
@@ -887,9 +1047,9 @@ export default function App() {
             </>
           ) : (
             <div className="history-list">
-              <div className="list-caption">{tr("最近")}{historyRows.length}{tr("次训练")}</div>
+              <div className="list-caption">{locale === 'zh' ? '最近 ' + historyRows.length + ' 次训练' : 'Recent sessions · ' + historyRows.length}</div>
               {historyRows.map((row) => (
-                <button key={row.session_id} className="history-row" onClick={() => openHistorySession(row)}>
+                <button key={row.session_id} className="history-row" disabled={busy} onClick={() => openHistorySession(row)}>
                   <div>
                     <strong>{familyLabel(row.scenario.scenario_family)}</strong>
                     <span>{row.scenario.scenario_brief?.replaceAll('`', '')}</span>
@@ -901,8 +1061,8 @@ export default function App() {
           )}
         </aside>
 
-        <main className="main-stage">
-          {error && <div className="error-banner">{error}</div>}
+        <main className="main-stage" inert={sidebarOpen}>
+          {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError('')} aria-label={tr('关闭错误')}><X size={16} /></button></div>}
           {!activeSession ? (
             <section className="scenario-detail">
               {canGenerateOnline && <PatientBuilder role={role} language={locale} onSaved={acceptPatientScenario} />}
@@ -954,14 +1114,67 @@ export default function App() {
                       <span className="eyebrow">{familyLabel(selected.scenario_family)}</span>
                       <h1>{selected.scenario_brief?.replaceAll('`', '')}</h1>
                     </div>
-                    <button className="primary-button" onClick={startScenario} disabled={busy || !connected || role === 'instructor'}>
-                      {busy ? <LoaderCircle className="spin" size={17} /> : <CirclePlay size={17} />}{tr("开始训练")}</button>
                   </div>
                   <div className="fact-strip">
                     <div><UserRound size={17} /><span>{tr("病例类别")}</span><strong>{selected.case_family || tr('未标注')}</strong></div>
-                    <div><Clock3 size={17} /><span>{tr("建议轮次")}</span><strong>{selected.recommended_turn_budget || 3}{tr("轮")}</strong></div>
-                    <div><ShieldCheck size={17} /><span>{tr("风险带")}</span><strong>{selected.risk_band === 'elevated' ? tr('需关注') : tr('低风险')}</strong></div>
+                    <div><Clock3 size={17} /><span>{tr("建议轮次")}</span><strong>{selected.recommended_turn_budget || 3}{locale === 'zh' ? ' 轮' : ' turns'}</strong></div>
+                    <div><ShieldCheck size={17} /><span>{tr("风险带")}</span><strong data-risk={selected.risk_band}>{riskLabel(selected.risk_band)}</strong></div>
                   </div>
+                  {role !== 'instructor' && <>
+                  <div className="training-actions">
+                  <section className="opening-band">
+                    <div>
+                      <h2>{tr("训练角色")}</h2>
+                      <div className="opening-control" role="group" aria-label={tr("训练角色")}>
+                        <button
+                          aria-pressed={trainingMode === 'human_therapist_vs_patient'} className={trainingMode === 'human_therapist_vs_patient' ? 'active' : ''}
+                          onClick={() => setTrainingMode('human_therapist_vs_patient')}
+                        >{tr("扮演治疗师")}</button>
+                        <button
+                          aria-pressed={trainingMode === 'human_client_role_vs_therapist'} className={trainingMode === 'human_client_role_vs_therapist' ? 'active' : ''}
+                          onClick={() => setTrainingMode('human_client_role_vs_therapist')}
+                        >{tr("扮演来访者")}</button>
+                        {role === 'researcher' && (
+                          <button
+                            aria-pressed={trainingMode === 'dual_agent_research'} className={trainingMode === 'dual_agent_research' ? 'active' : ''}
+                            onClick={() => setTrainingMode('dual_agent_research')}
+                          >{tr("双代理研究")}</button>
+                        )}
+                      </div>
+                    </div>
+                  </section>
+                  {trainingMode === 'human_therapist_vs_patient' && (
+                  <section className="opening-band">
+                    <div>
+                      <h2>{tr("开场角色")}</h2>
+                      <div className="opening-control" role="group" aria-label={tr("开场角色")}>
+                        <button
+                          aria-pressed={openingMode === 'patient'} className={openingMode === 'patient' ? 'active' : ''}
+                          onClick={() => setOpeningMode('patient')}
+                        >{tr("患者先说")}</button>
+                        <button
+                          aria-pressed={openingMode === 'therapist'} className={openingMode === 'therapist' ? 'active' : ''}
+                          onClick={() => setOpeningMode('therapist')}
+                        >{tr("治疗师先说")}</button>
+                      </div>
+                    </div>
+                  </section>
+                  )}
+                    <button className="primary-button" onClick={startScenario} disabled={busy || loadingScenarios || !connected}>
+                      {busy ? <LoaderCircle className="spin" size={17} /> : <CirclePlay size={17} />}{tr("开始训练")}</button>
+                  </div>
+                  <section className="detail-band readiness-band">
+                    <ClipboardCheck size={22} />
+                    <div>
+                      <h2>{tr("会话准备")}</h2>
+                      <p>{trainingMode === 'human_therapist_vs_patient'
+                        ? tr('系统将固定病例设定并维护隐藏状态。训练开始后，学员只能看到患者实际披露的内容。')
+                        : trainingMode === 'dual_agent_research'
+                          ? tr('系统将连续运行模拟治疗师与模拟患者，用于研究、回归测试和过程分析。生成内容均为合成对话。')
+                          : tr('你将依据公开病例信息扮演来访者，与模拟治疗师进行受控训练。模拟回应仅用于学习，不构成医疗服务。')}</p>
+                    </div>
+                  </section>
+                  </>}
                   {selected.learner_role_card && Object.keys(selected.learner_role_card).length > 0 && (
                     <section className="detail-band role-card-band">
                       <div className="role-card-heading"><UserRound size={20} /><h2>{tr("来访者角色")}</h2></div>
@@ -976,9 +1189,14 @@ export default function App() {
                           {(selected.learner_role_card.surface_presenting_problems || []).map((item) => <span key={item}>{item}</span>)}
                         </div>
                       )}
+                      {!!selected.learner_role_card.training_objectives?.length &&
+                        <div className="training-targets">
+                          <strong>{locale === 'zh' ? '练习目标' : 'Practice goals'}</strong>
+                          <ul>{selected.learner_role_card.training_objectives.map(item => <li key={item}>{item}</li>)}</ul>
+                        </div>}
                     </section>
                   )}
-                  {canGenerateOnline && <PatientDesigner key={selected.scenario_id} scenario={selected} role={role} onSaved={acceptPatientScenario} />}
+                  {canGenerateOnline && <PatientDesigner key={`${selected.scenario_id}:${locale}`} scenario={selected} role={role} onSaved={acceptPatientScenario} />}
                   {selected.generated && canGovernGenerated && (
                     <section className="detail-band governance-band">
                       <div className="role-card-heading"><ClipboardCheck size={20} /><h2>{tr("生成草稿治理")}</h2></div>
@@ -1029,55 +1247,6 @@ export default function App() {
                       {selected.scenario_tags.slice(0, 12).map((tag) => <span key={tag}>{tag}</span>)}
                     </div>
                   </section>
-                  <section className="detail-band readiness-band">
-                    <ClipboardCheck size={22} />
-                    <div>
-                      <h2>{tr("会话准备")}</h2>
-                      <p>{trainingMode === 'human_therapist_vs_patient'
-                        ? tr('系统将固定病例设定并维护隐藏状态。训练开始后，学员只能看到患者实际披露的内容。')
-                        : trainingMode === 'dual_agent_research'
-                          ? tr('系统将连续运行模拟治疗师与模拟患者，用于研究、回归测试和过程分析。生成内容均为合成对话。')
-                          : tr('你将依据公开病例信息扮演来访者，与模拟治疗师进行受控训练。模拟回应仅用于学习，不构成医疗服务。')}</p>
-                    </div>
-                  </section>
-                  <section className="detail-band opening-band">
-                    <div>
-                      <h2>{tr("训练角色")}</h2>
-                      <div className="opening-control" aria-label={tr("训练角色")}>
-                        <button
-                          className={trainingMode === 'human_therapist_vs_patient' ? 'active' : ''}
-                          onClick={() => setTrainingMode('human_therapist_vs_patient')}
-                        >{tr("扮演治疗师")}</button>
-                        <button
-                          className={trainingMode === 'human_client_role_vs_therapist' ? 'active' : ''}
-                          onClick={() => setTrainingMode('human_client_role_vs_therapist')}
-                        >{tr("扮演来访者")}</button>
-                        {role === 'researcher' && (
-                          <button
-                            className={trainingMode === 'dual_agent_research' ? 'active' : ''}
-                            onClick={() => setTrainingMode('dual_agent_research')}
-                          >{tr("双代理研究")}</button>
-                        )}
-                      </div>
-                    </div>
-                  </section>
-                  {trainingMode === 'human_therapist_vs_patient' && (
-                  <section className="detail-band opening-band">
-                    <div>
-                      <h2>{tr("开场角色")}</h2>
-                      <div className="opening-control" aria-label={tr("开场角色")}>
-                        <button
-                          className={openingMode === 'patient' ? 'active' : ''}
-                          onClick={() => setOpeningMode('patient')}
-                        >{tr("患者先说")}</button>
-                        <button
-                          className={openingMode === 'therapist' ? 'active' : ''}
-                          onClick={() => setOpeningMode('therapist')}
-                        >{tr("治疗师先说")}</button>
-                      </div>
-                    </div>
-                  </section>
-                  )}
                   {role === 'instructor' && (
                     <section className="detail-band instructor-assignment">
                       <div>
@@ -1102,14 +1271,22 @@ export default function App() {
                   )}
                 </>
               ) : (
-                <div className="empty-state"><BookOpenText size={30} /><p>{tr("选择一个训练场景")}</p></div>
+                <div className="empty-state">
+                  <BookOpenText size={30} />
+                  <p>{loadingScenarios ? (locale === 'zh' ? '正在加载场景…' : 'Loading scenarios…') :
+                    filtered ? (locale === 'zh' ? '未找到符合条件的场景' : 'No scenarios match these filters') :
+                    (locale === 'zh' ? '当前没有可用的中文场景' : 'No English scenarios available')}</p>
+                  {!loadingScenarios && (filtered ? <button className="secondary-button" onClick={clearFilters}>{locale === 'zh' ? '清除筛选' : 'Clear filters'}</button> :
+                    <p><a href="/?workspace=knowledge&tab=add">{locale === 'zh' ? '安装场景包' : 'Install a scenario package'}</a>
+                    {locale === 'zh' ? '，或切换到教师角色创建场景。' : ' or switch to Instructor to create a scenario.'}</p>)}
+                </div>
               )}
             </section>
           ) : (
             <section className="session-layout">
               <div className="session-main">
-                <div className="session-header">
-                  <button className="icon-button" onClick={() => setSession(null)} title={tr("返回场景库")}>
+                <div className="session-header" ref={sessionHeaderRef}>
+                  <button className="icon-button" disabled={busy} onClick={() => setSession(null)} title={tr("返回场景库")}>
                     <ArrowLeft size={18} />
                   </button>
                   <div>
@@ -1117,6 +1294,11 @@ export default function App() {
                     <h1>{activeSession.scenario.scenario_brief?.replaceAll('`', '')}</h1>
                   </div>
                   <div className="session-controls">
+                    <button className="jump-to-progress" aria-controls="session-progress" onClick={() => {
+                      const panel = reviewRef.current ?? inspectorRef.current
+                      panel?.focus({preventScroll: true})
+                      panel?.scrollIntoView({block: 'start'})
+                    }}>{hasReview ? tr('会话复盘') : tr('训练进度')} · {showTranscriptCounts ? turnCountText : <>{responseCount}/{turnBudget || '—'}</>} ↓</button>
                     <span className={`session-status ${activeSession.status}`}>{statusLabel(activeSession.status)}</span>
                     {activeSession.status === 'active' && (
                       <button className="icon-button" onClick={() => runAction('pause')} title={tr("暂停会话")} disabled={busy || stateUpdatePending}>
@@ -1150,19 +1332,28 @@ export default function App() {
                       <span>{isDualMode ? tr('输入首个治疗师回合，系统将运行一轮双代理对话。') : isClientRoleMode ? tr('请以来访者身份开始这次受控体验。') : tr('等待治疗师开始这次访谈。')}</span>
                     </div>
                   )}
-                  {activeSession.transcript.map((turn) => {
-                    const flaggable = role !== 'instructor' && (
+                  {activeSession.transcript.map((turn, position) => {
+                    const flaggable = !isReviewOnly && role !== 'instructor' && (
                       (isClientRoleMode && turn.role === 'therapist')
                       || (!isClientRoleMode && turn.role === 'patient')
                     )
                     return (
-                      <div key={turn.turn_id} className={`turn ${turn.role}`}>
+                      <div key={turn.turn_id} id={`utterance-${position}`} tabIndex={-1}
+                        className={`turn ${turn.role}${citedTurn === turn.turn_id ? ' quoted-turn' : ''}`}>
                         <div className="turn-avatar">{turn.role === 'therapist' ? 'T' : 'P'}</div>
                         <div className="turn-body">
-                          <span>{turn.role === 'therapist'
-                            ? (isDualMode ? tr('模拟治疗师') : isClientRoleMode ? tr('模拟治疗师') : tr('治疗师 · 你'))
-                            : (isClientRoleMode ? tr('来访者 · 你') : tr('模拟患者'))}</span>
+                          <span>{isReviewOnly
+                            ? turn.role === 'therapist' ? (locale === 'zh' ? '治疗师' : 'Therapist') : (locale === 'zh' ? '来访者' : 'Client')
+                            : turn.role === 'therapist'
+                              ? (isDualMode || isClientRoleMode ? tr('模拟治疗师') : tr('治疗师 · 你'))
+                              : (isClientRoleMode ? tr('来访者 · 你') : tr('模拟患者'))}</span>
                           <p>{turn.text}</p>
+                          {citedTurn === turn.turn_id && <button className="back-to-citation" onClick={() => {
+                            const target = lastCitation.current
+                            target?.focus({preventScroll: true})
+                            target?.scrollIntoView({block: 'center'})
+                            setCitedTurn('')
+                          }}>{locale === 'zh' ? '返回复盘引文' : 'Back to review quote'}</button>}
                           {flaggable && (
                             <button className="turn-flag" onClick={() => setFlagTurnId(turn.turn_id)} title={tr("标记此回应")}>
                               <Flag size={13} />{tr("标记")}</button>
@@ -1174,7 +1365,7 @@ export default function App() {
                   {patientPending && activeSession.status === 'active' && (
                     <div className={`turn ${isClientRoleMode ? 'therapist' : 'patient'} pending`}>
                       <div className="turn-avatar">{isClientRoleMode ? 'T' : 'P'}</div>
-                      <div className="turn-body"><span>{isDualMode ? tr('双代理运行中') : isClientRoleMode ? tr('模拟治疗师') : tr('模拟患者')}</span><p><LoaderCircle className="spin" size={17} />{tr("正在形成回应")}{waitSeconds > 0 ? ` · ${waitSeconds} 秒` : '…'}</p></div>
+                      <div className="turn-body"><span>{isDualMode ? tr('双代理运行中') : isClientRoleMode ? tr('模拟治疗师') : tr('模拟患者')}</span><p><LoaderCircle className="spin" size={17} />{tr("正在形成回应")}{elapsed}</p></div>
                     </div>
                   )}
                   <div ref={transcriptEnd} />
@@ -1185,16 +1376,19 @@ export default function App() {
                   <form className="composer" onSubmit={sendTurn}>
                     <textarea
                       ref={composerRef}
+                      value={draft}
                       onInput={(event) => setDraft(event.currentTarget.value)}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.shiftKey) {
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                           event.preventDefault()
                           event.currentTarget.form?.requestSubmit()
                         }
                       }}
                       placeholder={isDualMode ? tr('输入首个或下一轮治疗师回合') : isClientRoleMode ? tr('以来访者身份回应') : tr('输入治疗师回应')}
                       rows={3}
-                      disabled={busy || stateUpdatePending}
+                      disabled={busy}
+                      aria-describedby={stateUpdatePending ? 'sync-progress' : undefined}
+                      aria-label={isClientRoleMode ? tr('以来访者身份回应') : tr('输入治疗师回应')}
                     />
                     <button className="send-button" disabled={!draft.trim() || busy || stateUpdatePending} title={tr("发送回应")}>
                       {busy ? <LoaderCircle className="spin" size={18} /> : <Send size={18} />}
@@ -1202,21 +1396,47 @@ export default function App() {
                   </form>
                 )}
                 {stateUpdatePending && (
-                  <div className="state-sync"><LoaderCircle className="spin" size={13} /> {isClientRoleMode ? tr('正在同步治疗师案例记忆') : tr('正在同步患者状态与记忆')}</div>
+                  <div id="sync-progress" className="state-sync">
+                    <LoaderCircle className="spin" size={16} />
+                    <span role="status">{isClientRoleMode ? tr('正在同步治疗师案例记忆') : tr('正在同步患者状态与记忆')}
+                      {role !== 'instructor' && (locale === 'zh' ? '，可先起草，同步后发送' : '. Draft now and send after sync')}</span>
+                    <span className="sync-clock">{elapsed}</span>
+                  </div>
                 )}
+                {pollError && <p className="sync-warning" role="status">{locale === 'zh'
+                  ? '暂时无法获取进度，正在重试。也可以点上方刷新。'
+                  : 'Progress unavailable. Retrying automatically. You can also refresh above.'}</p>}
               </div>
 
-              <aside className="session-inspector">
+              <aside className="session-inspector" id="session-progress" tabIndex={-1} ref={inspectorRef}>
+                <button className="jump-back" onClick={() => {
+                  const header = sessionHeaderRef.current
+                  header?.scrollIntoView({block: 'start'})
+                  header?.querySelector('button')?.focus({preventScroll: true})
+                }}>↑ {locale === 'zh' ? '返回对话' : 'Back to dialogue'}</button>
                 <section>
-                  <div className="inspector-title"><Clock3 size={16} /><h2>{tr("训练进度")}</h2></div>
-                  <div className="progress-row"><strong>{responseCount} / {turnBudget || '—'}</strong><span>{isClientRoleMode ? tr('治疗师回应') : tr('患者回应')}</span></div>
-                  <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
+                  {showTranscriptCounts ? <>
+                    <div className="inspector-title"><Clock3 size={16} /><h2>{locale === 'zh' ? '原会话记录' : 'Source transcript'}</h2></div>
+                    <div className="progress-row">
+                      <strong>{turnCountText}</strong>
+                      <span>{locale === 'zh' ? '治疗师' : 'Therapist'} {activeSession.transcript.filter(t => t.role === 'therapist').length}
+                        {' · '}{locale === 'zh' ? '来访者' : 'Client'} {activeSession.transcript.filter(t => t.role === 'patient').length}</span>
+                    </div>
+                  </> : <>
+                    <div className="inspector-title"><Clock3 size={16} /><h2>{tr("训练进度")}</h2></div>
+                    <div className="progress-row"><strong>{responseCount} / {turnBudget || '—'}</strong><span>{isClientRoleMode ? tr('治疗师回应') : tr('患者回应')}</span></div>
+                    <div className="progress-track"><span style={{ width: `${progress}%` }} /></div>
+                  </>}
+                  {!!activeSession.scenario.learner_role_card?.training_objectives?.length && <div className="training-targets">
+                    <strong>{locale === 'zh' ? '练习目标' : 'Practice goals'}</strong>
+                    <ul>{activeSession.scenario.learner_role_card.training_objectives.map((item, i) => <li key={i}>{item}</li>)}</ul>
+                  </div>}
                 </section>
                 <section>
                   <div className="inspector-title"><ShieldCheck size={16} /><h2>{tr("场景信息")}</h2></div>
                   <dl>
-                    <div><dt>{tr("难度")}</dt><dd>{activeSession.scenario.difficulty_band}</dd></div>
-                    <div><dt>{tr("风险带")}</dt><dd>{activeSession.scenario.risk_band}</dd></div>
+                    <div><dt>{tr("难度")}</dt><dd>{difficultyLabel(activeSession.scenario.difficulty_band)}</dd></div>
+                    <div><dt>{tr("风险带")}</dt><dd data-risk={activeSession.scenario.risk_band}>{riskLabel(activeSession.scenario.risk_band)}</dd></div>
                     <div><dt>{tr("类别")}</dt><dd>{activeSession.scenario.case_family}</dd></div>
                   </dl>
                 </section>
@@ -1230,24 +1450,76 @@ export default function App() {
                     </dl>
                   </section>
                 )}
+                {terminal && <section className="case-link">
+                  <a href={'/theraskill/expert/?view=cases&session_id=' + encodeURIComponent(activeSession.session_id)}>
+                    {locale === 'zh' ? '前往专家工作台整理案例' : 'Open in the expert case workspace'} →
+                  </a>
+                  <small>{locale === 'zh' ? '确认导入后才会创建案例草稿。' : 'A draft is created only after you confirm the import.'}</small>
+                </section>}
                 {hasReview && (
-                  <section className="review-panel">
+                  <section className="review-panel" ref={reviewRef} tabIndex={-1}>
                     <div className="inspector-title"><CheckCircle2 size={17} /><h2>{tr("会话复盘")}</h2></div>
                     {reviewPending ? (
-                      <div className="review-pending"><LoaderCircle className="spin" size={15} />{tr("正在生成复盘")}</div>
+                      <div className="review-pending"><LoaderCircle className="spin" size={15} />{tr("正在生成复盘")}{elapsed}</div>
                     ) : activeSession.review?.status === 'failed' ? (
-                      <div className="review-failed"><p>{locale === 'zh' ? tr('复盘生成失败，训练记录已保留。') : 'Review failed. Your transcript is saved.'}</p><button disabled={busy} onClick={() => void recoverSession('review')}>{locale === 'zh' ? tr('重试复盘') : 'Retry review'}</button></div>
+                      <div className="review-failed" role="alert">
+                        <p>{locale === 'zh' ? tr('复盘生成失败，训练记录已保留。') : 'Review failed. Your transcript is saved.'}</p>
+                        {failureCode === 'review_evidence_invalid' && <p>{locale === 'zh'
+                          ? '模型给出的引用缺失或与原话不符。可以用同一份记录重新生成复盘。'
+                          : 'The model omitted quotes or used text that did not match. Retry with the same transcript.'}</p>}
+                        {failureCode === 'review_service_unavailable' && <p>{locale === 'zh'
+                          ? '未收到模型回复。请检查模型连接和超时设置后重试。'
+                          : 'The model did not respond. Check the connection and timeout before retrying.'}</p>}
+                        <button disabled={busy} onClick={() => void recoverSession('review')}>{locale === 'zh' ? tr('重试复盘') : 'Retry review'}</button>
+                      </div>
                     ) : (
                       <>
-                        <div className={'review-gate ' + (activeSession.review?.gate_status === 'pass' ? 'pass' : 'not-passed')}>{activeSession.review?.status === 'not_evaluable' ? (locale === 'zh' ? tr('暂不可评估：证据或状态不完整') : 'Not evaluable: incomplete evidence or state') : 'Reviewer gate: ' + (activeSession.review?.gate_status || tr('未标注'))}</div>{activeSession.review?.summary?.evidence_coverage && <p>{tr('原文覆盖')}：{activeSession.review.summary.evidence_coverage.covered_character_count}/{activeSession.review.summary.evidence_coverage.source_character_count} {tr('字符')} · {activeSession.review.summary.evidence_coverage.source_turn_count} {tr('条发言')}</p>}{activeSession.review?.findings?.map((finding: any, index: number) => <div key={index}><p>{finding.message}</p>{finding.evidence?.map((item: any, evidenceIndex: number) => <blockquote key={evidenceIndex}>{item.quote}<small>{item.turn_id}</small></blockquote>)}</div>)}
-                        {summaryEntries.map(([key, value]) => (
-                          <div className="review-section" key={key}>
-                            <h3>{key.replaceAll('_', ' ')}</h3>
-                            {Array.isArray(value) ? (
-                              <ul>{value.map((item, index) => <li key={index}>{String(item)}</li>)}</ul>
-                            ) : <p>{String(value)}</p>}
+                        <div className={'review-gate ' + (gateStatus === 'pass' ? 'pass' : 'not-passed')}>
+                          {activeSession.review?.status === 'not_evaluable'
+                            ? (locale === 'zh' ? '证据或状态不完整，暂不可评估' : 'Not evaluable due to incomplete evidence or state')
+                            : (gateStatus && gateText[gateStatus]) || (locale === 'zh' ? '复盘结果待核对' : 'Review requires verification')}
+                        </div>
+                        {activeSession.review?.status !== 'not_evaluable' && <p className="review-note">
+                          {locale === 'zh' ? '模型复盘草稿。请与教师对照原话核实每项判断。'
+                            : 'Model draft. Check each interpretation against the dialogue with your instructor.'}
+                        </p>}
+                        {coverage?.source_character_count != null && coverage?.covered_character_count != null && <p>
+                          {tr('原文覆盖')} · {coverage.covered_character_count}/{coverage.source_character_count} {tr('字符')}
+                          {coverage.source_turn_count != null && ' · ' + coverage.source_turn_count + ' ' + tr('条发言')}
+                        </p>}
+                        {activeSession.review?.findings?.map((finding: any, index: number) => <div key={index}>
+                          <p>{locale === 'zh' && finding.code === 'insufficient_evidence'
+                            ? '需要来访者和治疗师各有一次有效发言，才能评估。'
+                            : locale === 'zh' && finding.code === 'incomplete_state'
+                              ? '状态或记忆更新尚未完成，本次记录无法完整评估。'
+                              : finding.message}</p>
+                          {Array.isArray(finding.evidence) && finding.evidence.map(renderQuote)}
+                        </div>)}
+                        {Array.isArray(practiceActions) && practiceActions.length > 0 && (
+                          <div className="review-section">
+                            <h3>{summaryTitles.recommended_actions}</h3>
+                            <ul>{practiceActions.map((item, index) => <li key={index}>{reviewText(item)}</li>)}</ul>
                           </div>
-                        ))}
+                        )}
+                        {reviewAnchors.length > 0 && (
+                          <details className="review-anchors" open={!activeSession.review?.findings?.length}>
+                            <summary>{locale === 'zh' ? '复盘引用的原话' : 'Transcript quotes'} · {reviewAnchors.length}</summary>
+                            <p>{locale === 'zh' ? '点击引文查看上下文。每项解读仍需单独核实。'
+                              : 'Open each quote in context and check the interpretations separately.'}</p>
+                            {reviewAnchors.map(renderQuote)}
+                          </details>
+                        )}
+                        {summaryEntries.length > 0 && <details className="review-draft">
+                          <summary>{locale === 'zh' ? '模型摘要与推测 · 待核实' : 'Model summary and hypotheses · Verify'}</summary>
+                          {summaryEntries.map(([key, value]) => (
+                            <div className="review-section" key={key}>
+                              <h3>{summaryTitles[key] || key.replaceAll('_', ' ')}</h3>
+                              {Array.isArray(value) ? (
+                                <ul>{value.map((item, index) => <li key={index}>{reviewText(item)}</li>)}</ul>
+                              ) : <p>{reviewText(value)}</p>}
+                            </div>
+                          ))}
+                        </details>}
                       </>
                     )}
                   </section>
@@ -1255,9 +1527,11 @@ export default function App() {
                 {role === 'researcher' && terminal && activeSession.mode !== 'review_only' && (
                   <section className="review-panel review-only-panel">
                     <div className="inspector-title"><GitCompareArrows size={17} /><h2>{tr("独立复盘")}</h2></div>
-                    <p>{tr("创建一个只读复盘 session，保留原训练记录并独立运行 reviewer。")}</p>
+                    <p>{locale === 'zh' ? '为这次练习单独生成一份复盘，保留原训练记录与已有反馈。'
+                      : 'Run a separate review while keeping the original transcript and feedback.'}</p>
                     <button className="secondary-button" onClick={() => void openReviewOnly()} disabled={busy}>
-                      {busy ? <LoaderCircle className="spin" size={15} /> : <GitCompareArrows size={15} />}{tr("创建 review-only")}</button>
+                      {busy ? <LoaderCircle className="spin" size={15} /> : <GitCompareArrows size={15} />}
+                      {locale === 'zh' ? '开始独立复盘' : 'Start separate review'}</button>
                   </section>
                 )}
                 {role === 'instructor' && hiddenState && ['completed', 'terminated', 'failed'].includes(activeSession.status) && (
@@ -1364,7 +1638,7 @@ export default function App() {
                               key={value}
                               className={feedbackRating === value ? 'active' : ''}
                               onClick={() => setFeedbackRating(value)}
-                              title={`${value} 分`}
+                              title={locale === 'zh' ? `${value} 分` : `${value} out of 5`} aria-pressed={feedbackRating === value}
                             >
                               {value}
                             </button>
@@ -1380,7 +1654,7 @@ export default function App() {
                                     key={value}
                                     className={feedbackDimensions[key] === value ? 'active' : ''}
                                     onClick={() => setFeedbackDimensions((current) => ({ ...current, [key]: value }))}
-                                    title={`${label} ${value} 分`}
+                                    title={`${tr(label)} · ${value}/5`} aria-pressed={feedbackDimensions[key] === value}
                                   >
                                     {value}
                                   </button>

@@ -1,7 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { showResult } from './showResult'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ClipboardCheck, LoaderCircle, Play, Search, Square, Upload } from 'lucide-react'
 
 type Locale = 'zh' | 'en'
+function sampleText(value: unknown) {
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object' && 'text' in value && typeof value.text === 'string' && Object.keys(value).length === 1) return value.text
+  return JSON.stringify(value, null, 2)
+}
 const DEFAULT_SCHEMA = { type: 'object', properties: { claim: { type: 'string', description: 'Reusable claim' }, evidence: { type: 'string', description: 'Verbatim source evidence' } }, required: ['claim', 'evidence'] }
 const CHINESE_SCHEMA = { ...DEFAULT_SCHEMA, properties: { claim: { type: 'string', description: '可复用的结论或策略' }, evidence: { type: 'string', description: '逐字原文依据' } } }
 function stable(value: any): any { return Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value }
@@ -12,8 +18,11 @@ function planKey(plan: Record<string, any>) {
 function savedDraft() { try { return JSON.parse(sessionStorage.getItem('theraskill_extraction_draft') || '{}') } catch { return {} } }
 
 export default function ExtractionStudio({ locale, onBack }: { locale: Locale; onBack: () => void }) {
+  const heading = useRef<HTMLDivElement>(null)
+  const previewPanel = useRef<HTMLElement>(null)
   const [initial] = useState(savedDraft)
   const [sourcePath, setSourcePath] = useState(initial.sourcePath || '')
+  const [uploadName, setUploadName] = useState(initial.uploadName || '')
   const [goal, setGoal] = useState(initial.goal || '')
   const [unit, setUnit] = useState(initial.unit || (locale === 'zh' ? '每条源记录' : 'one source record'))
   const [schema, setSchema] = useState(initial.schema || JSON.stringify(locale === 'zh' ? CHINESE_SCHEMA : DEFAULT_SCHEMA, null, 2))
@@ -52,8 +61,16 @@ export default function ExtractionStudio({ locale, onBack }: { locale: Locale; o
   const action = async (fn: () => Promise<void>) => { setBusy(true); setMessage(''); try { await fn() } catch (reason) { setMessage(reason instanceof Error ? reason.message : String(reason)) } finally { setBusy(false) } }
   const refreshHistory = async () => { const data = await request('/v1/extraction/jobs'); setHistory(data.jobs) }
   const selectJob = (value: Record<string, any>) => {
+    requestAnimationFrame(() => showResult(heading.current))
     setJob(value); setPreview(null); setReceipt(null); setTrialViewed(null); setTrialAccepted(false); setSkipTrial(false); setSkipReason('')
     if (value.plan) {
+      if (value.plan.source?.path !== sourcePath) {
+        setSourceInfo(null)
+        // The upload service prefixes a local copy with a 12-character ID.
+        // Keep the actual path for execution and show the submitted filename.
+        const uploaded = /(?:^|[\\/])uploads[\\/][0-9a-f]{12}_([^\\/]+)$/.exec(value.plan.source?.path || '')
+        setUploadName(uploaded?.[1] || '')
+      }
       setSourcePath(value.plan.source?.path || '')
       setGoal(value.plan.goal || '')
       setUnit(value.plan.unit_definition || '')
@@ -73,19 +90,37 @@ export default function ExtractionStudio({ locale, onBack }: { locale: Locale; o
       if (id) selectJob(await request('/v1/extraction/jobs/' + encodeURIComponent(id)))
     })
   }, [])
-  useEffect(() => { sessionStorage.setItem('theraskill_extraction_draft', JSON.stringify({ sourcePath, goal, unit, schema, planExtras, semanticReview })) }, [sourcePath, goal, unit, schema, planExtras, semanticReview])
+  useEffect(() => { sessionStorage.setItem('theraskill_extraction_draft', JSON.stringify({ sourcePath, uploadName, goal, unit, schema, planExtras, semanticReview })) }, [sourcePath, uploadName, goal, unit, schema, planExtras, semanticReview])
   useLayoutEffect(() => { setTrialViewed(null); setTrialAccepted(false); setSkipTrial(false); setSkipReason(''); setPlanConfirmed(false); setPreview(null) }, [currentKey])
   useEffect(() => {
-    if (!job?.job_id || !['queued', 'running', 'cancel_requested'].includes(job.status)) return
-    const timer = window.setInterval(() => request('/v1/extraction/jobs/' + job.job_id).then(setJob).catch(error => setMessage(String(error))), 1500)
-    return () => window.clearInterval(timer)
-  }, [job?.job_id, job?.status])
+    if (busy || !job?.job_id || !['queued', 'running', 'cancel_requested'].includes(job.status)) return
+    const id = job.job_id
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+    const updateJob = async () => {
+      try {
+        const next = await request('/v1/extraction/jobs/' + id)
+        if (!active) return
+        setJob(current => current?.job_id === id ? next : current)
+        setHistory(current => current.map(row => row.job_id === id ? next : row))
+      } catch (error) {
+        if (active) setMessage(String(error))
+      }
+      if (active) timer = setTimeout(updateJob, 1500)
+    }
+    timer = setTimeout(updateJob, 1500)
+    return () => { active = false; clearTimeout(timer) }
+  }, [job?.job_id, job?.status, busy])
+  useEffect(() => {
+    if (preview) showResult(previewPanel.current)
+  }, [preview])
   const updateSchema = (next: any) => { setSchema(JSON.stringify(next, null, 2)); setPlanConfirmed(false) }
   const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; if (!file) return
+    event.target.value = ''
     await action(async () => {
       const data = await request('/v1/extraction/sources', { method: 'POST', body: JSON.stringify({ filename: file.name, text: await file.text() }) })
-      setSourcePath(data.path); setSourceInfo(data); setPlanConfirmed(false)
+      setSourcePath(data.path); setUploadName(data.filename || file.name); setSourceInfo(data); setPlanConfirmed(false)
     })
   }
   const inspect = () => action(async () => { setSourceInfo(await request('/v1/extraction/inspect', { method: 'POST', body: JSON.stringify({ path: sourcePath }) })) })
@@ -123,17 +158,23 @@ export default function ExtractionStudio({ locale, onBack }: { locale: Locale; o
     <div className="workspace-toolbar"><button className="back-button" onClick={onBack}>← {t('返回工作台', 'Back to workbench')}</button></div>
     <div className="workspace-title"><div><p className="eyebrow">TheraSkillAgent</p><h1>{t('知识抽取工作区', 'Knowledge extraction workspace')}</h1><p>{t('检查输入 → 设计并确认字段 → 小样本试抽 → 完整运行 → 候选审核', 'Inspect → design and confirm fields → try a sample → run → review candidates')}</p></div></div>
     <div className="studio-grid extraction-grid"><section className="studio-editor panel">
-      <label className="file-picker">{t('上传并使用文件', 'Upload and use file')}<input type="file" accept=".json,.jsonl,.csv,.tsv,.md,.txt,.srt,.vtt" onChange={upload} /></label>
-      <label className="field-label">{t('输入文件', 'Input file')}<input value={sourcePath} onChange={event => { setSourcePath(event.target.value); setPlanConfirmed(false) }} /></label>
+      <label className="file-picker">{t('上传并使用文件', 'Upload and use file')}<input type="file" accept=".json,.jsonl,.csv,.tsv,.md,.txt,.srt,.vtt" onChange={upload} disabled={busy} /></label>
+      {uploadName ? <div className="uploaded-source">
+        <span>{uploadName}</span>
+        <button type="button" className="secondary-action" disabled={busy} onClick={() => {
+          setUploadName(''); setSourceInfo(null); setSourcePath(''); setPlanConfirmed(false)
+        }}>{t('换用其他文件', 'Change file')}</button>
+      </div> : <label className="field-label">{t('输入文件', 'Input file')}<input disabled={busy} placeholder={t('也可输入服务器文件路径', 'Or enter a server file path')} value={sourcePath} onChange={event => { setSourcePath(event.target.value); setSourceInfo(null); setPlanConfirmed(false) }} /></label>}
       <button className="secondary-action" onClick={() => void inspect()} disabled={busy || !sourcePath}><Search size={15} />{t('检查输入', 'Inspect input')}</button>
       {sourceInfo && <section className="extraction-source-preview" aria-label={t('输入检查结果', 'Input inspection')}>
         <div className="extraction-source-summary"><strong>{t('已读取输入', 'Input inspected')}</strong><span>{sourceInfo.source?.records ?? sourceInfo.samples?.length ?? 0} {t('条记录', 'records')} · {sourceInfo.source?.format || sourceInfo.source?.adapter || t('文件', 'file')}</span></div>
         <details><summary>{t('查看原文样本（最多 5 条）', 'View source samples (up to 5)')}</summary>
           {(sourceInfo.samples || []).map((sample: any, index: number) => <article className="extraction-sample" key={`${sample.record_id || 'sample'}-${index}`}>
-            <strong>{sample.record_id || `${t('样本', 'Sample')} ${index + 1}`}</strong>
+            <strong>{(uploadName ? sample.record_id?.toString().replace(/^[a-f0-9]{12}_/, '') : sample.record_id) || `${t('样本', 'Sample')} ${index + 1}`}</strong>
             {sample.metadata?.line_start && <small>{t('原文行', 'Source lines')} {sample.metadata.line_start}{sample.metadata.line_end ? `–${sample.metadata.line_end}` : ''}</small>}
-            <p>{typeof sample.payload === 'string' ? sample.payload : JSON.stringify(sample.payload, null, 2)}</p>
+            <p>{sampleText(sample.payload)}</p>
           </article>)}
+          {!sourceInfo.samples?.length && <p>{t('没有可预览的记录。请检查文件内容和格式。', 'No records to preview. Check the contents and format.')}</p>}
         </details>
         <details><summary>{t('来源与格式信息', 'Source and format details')}</summary><pre>{JSON.stringify(sourceInfo.source, null, 2)}</pre></details>
       </section>}
@@ -159,11 +200,13 @@ export default function ExtractionStudio({ locale, onBack }: { locale: Locale; o
       {message && <p className="message-output" role="status">{message}</p>}
     </section><section className="studio-result panel"><h2>{t('抽取任务与结果', 'Extraction jobs and results')}</h2>
       <button onClick={() => void action(refreshHistory)}>{t('刷新任务列表', 'Refresh job list')}</button>
-      <div className="job-history">{history.map(row => <button key={row.job_id} className="resource-item" onClick={() => selectJob(row)}><strong>{row.plan?.goal || row.job_id}</strong><span>{statusName(row.status)} · {row.created_at}</span></button>)}</div>
-      {job ? <><div className="result-heading"><strong>{job.plan?.goal || job.job_id}</strong><span className={'job-status ' + job.status}>{statusName(job.status)}</span></div><p>{t('进度', 'Progress')}: {job.progress?.processed ?? 0} {t('条已处理', 'processed')} · {job.progress?.failures ?? 0} {t('条失败', 'failed')}</p>{job.error && <p role="alert">{job.error}</p>}{job.trial_review && <p className="hint-note">{job.trial_review.decision === 'accepted' ? t('此任务已记录试抽接受', 'This job records sample acceptance') : t('此任务已记录主动跳过试抽', 'This job records an explicit sample skip')}: {job.trial_review.sample_job_id || job.trial_review.note}</p>}
+      <div className="job-history">{history.map(row => <button key={row.job_id} className="resource-item" disabled={busy} onClick={() => selectJob(row)}><strong>{row.plan?.goal || row.job_id}</strong><span>{row.limit ? t('试抽','Sample') : t('全量','Full run')} · {statusName(row.status)}
+        {row.created_at && ' · ' + new Date(row.created_at).toLocaleString(locale === 'zh' ? 'zh-CN' : 'en-US')}</span></button>)}</div>
+      {job ? <><div className="result-heading output-target" ref={heading} tabIndex={-1}>
+        <strong>{job.plan?.goal || job.job_id}</strong><span role="status" className={'job-status ' + job.status}>{job.limit ? t('试抽','Sample') : t('全量','Full run')} · {statusName(job.status)}</span></div><p>{t('进度', 'Progress')}: {job.progress?.processed ?? 0} {t('条已处理', 'processed')} · {job.progress?.failures ?? 0} {t('条失败', 'failed')}</p>{job.error && <p role="alert">{job.error}</p>}{job.trial_review && <p className="hint-note">{job.trial_review.decision === 'accepted' ? t('此任务已记录试抽接受', 'This job records sample acceptance') : t('此任务已记录主动跳过试抽', 'This job records an explicit sample skip')}: {job.trial_review.sample_job_id || job.trial_review.note}</p>}
         <div className="button-row"><button onClick={() => void runAction('preview')} disabled={busy}><ClipboardCheck size={15} />{t('预览候选', 'Preview candidates')}</button><button onClick={() => void runAction('handoff')} disabled={busy || Boolean(receipt) || !['completed', 'partial'].includes(job.status)}><CheckCircle2 size={15} />{t('交给治理', 'Handoff to governance')}</button>{['failed','partial'].includes(job.status) && <button onClick={() => void runAction('retry')} disabled={busy}>{t('重试未完成记录', 'Retry unfinished records')}</button>}<button onClick={() => void runAction('cancel')} disabled={busy || !['queued', 'running'].includes(job.status)}><Square size={14} />{t('取消作业', 'Cancel job')}</button></div>
         {receipt && <div className="notice"><strong>{t('候选已交接，尚未发布为知识', 'Candidates handed off; knowledge is not published')}</strong><p>{receipt.candidate_ids?.length ?? 0} {t('条候选等待审核', 'candidates await review')}</p><a href={'/theraskill/expert/?view=governance&candidate_id=' + encodeURIComponent(receipt.candidate_ids?.[0] || '')}>{t('前往候选治理工作区', 'Open candidate governance')}</a></div>}
-        {preview && <section className="extraction-candidate-list"><h3>{t('候选内容与原文依据', 'Candidates and source evidence')} · {preview.items?.length ?? 0}</h3>{(preview.items || []).map((item: any, index: number) => <article className="extraction-candidate" key={`${item.source_id || 'candidate'}-${index}`}><div><strong>{t('候选', 'Candidate')} {index + 1}</strong><span>{item.knowledge_type === 'dynamic_knowledge' ? t('过程知识', 'Process knowledge') : item.knowledge_type || ''}</span></div>{Object.entries(item.content && typeof item.content === 'object' ? item.content : { content: item.content }).map(([name, value]) => <p key={name}><b>{fieldNameLabel(name)}</b><br />{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</p>)}{item.evidence?.quotes?.map((quote: any, quoteIndex: number) => <blockquote key={quoteIndex}><small>{t('原文引句', 'Source quote')} · {statusName(quote.status || t('待核对', 'Needs review'))}</small><br />{quote.quote}</blockquote>)}{!!item.evidence?.ungrounded_fields?.length && <p role="alert">{t('未获原文支持的字段', 'Fields without source support')}: {item.evidence.ungrounded_fields.join(', ')}</p>}</article>)}<details><summary>{t('完整技术结果', 'Full technical result')}</summary><pre className="json-output">{JSON.stringify(preview, null, 2)}</pre></details></section>}<details><summary>{t('完整任务记录', 'Full job record')}</summary><pre className="json-output">{JSON.stringify(job, null, 2)}</pre></details>
+        {preview && <section className="extraction-candidate-list output-target" ref={previewPanel} tabIndex={-1}><h3>{t('候选内容与原文依据', 'Candidates and source evidence')} · {preview.items?.length ?? 0}</h3>{(preview.items || []).map((item: any, index: number) => <article className="extraction-candidate" key={`${item.source_id || 'candidate'}-${index}`}><div><strong>{t('候选', 'Candidate')} {index + 1}</strong><span>{item.knowledge_type === 'dynamic_knowledge' ? t('过程知识', 'Process knowledge') : item.knowledge_type || ''}</span></div>{Object.entries(item.content && typeof item.content === 'object' ? item.content : { content: item.content }).map(([name, value]) => <p key={name}><b>{fieldNameLabel(name)}</b><br />{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</p>)}{item.evidence?.quotes?.map((quote: any, quoteIndex: number) => <blockquote key={quoteIndex}><small>{t('原文引句', 'Source quote')} · {statusName(quote.status || t('待核对', 'Needs review'))}</small><br />{quote.quote}</blockquote>)}{!!item.evidence?.ungrounded_fields?.length && <p role="alert">{t('未获原文支持的字段', 'Fields without source support')}: {item.evidence.ungrounded_fields.join(', ')}</p>}</article>)}<details><summary>{t('完整技术结果', 'Full technical result')}</summary><pre className="json-output">{JSON.stringify(preview, null, 2)}</pre></details></section>}<details><summary>{t('完整任务记录', 'Full job record')}</summary><pre className="json-output">{JSON.stringify(job, null, 2)}</pre></details>
       </> : <div className="empty-result"><ClipboardCheck size={28} />{t('选择历史任务或创建一个新任务。', 'Select a saved job or create a new one.')}</div>}
     </section></div>
   </div>

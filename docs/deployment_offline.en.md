@@ -2,7 +2,7 @@
 
 [中文](deployment_offline.zh.md) · [Source and wheel installation](deployment.en.md) · [Resource settings](resource_installation.en.md)
 
-The `0.6.0rc4.dev4` bundle targets **Ubuntu 22.04 x86_64**. It includes CPython 3.12.7, Linux shared libraries, application and dependency wheels, four built web apps, the bilingual knowledge and index ZIPs, model launchers and guides in both languages. The installer uses its own Python and `pip --no-index`. The host needs Bash, tar, unzip and sha256sum.
+The `0.6.0rc4.dev7` bundle targets **Ubuntu 22.04 x86_64**. It includes CPython 3.12.7, Linux shared libraries, application and dependency wheels, four built web apps, the bilingual knowledge and index ZIPs, a fictional bilingual case, model launchers and guides in both languages. The installer uses its own Python and `pip --no-index`. The host needs Bash, tar, unzip and sha256sum.
 
 Provide model weights, a separate model environment, credentials and any simulation data you need. Installing the app, verifying resources and opening the workbench all work without a model connection.
 
@@ -11,9 +11,9 @@ Provide model weights, a separate model environment, credentials and any simulat
 Keep the offline ZIP and its `.sha256` file together. The examples use separate directories for the extracted `BUNDLE` and the app installation at `THERASKILL_AGENT_ROOT`. The installer rechecks the internal files.
 
 ```bash
-ARCHIVE=TheraSkillAgent-0.6.0rc4.dev4-ubuntu22.04-x86_64.zip
+ARCHIVE=TheraSkillAgent-0.6.0rc4.dev7-ubuntu22.04-x86_64.zip
 sha256sum -c "$ARCHIVE.sha256"
-export BUNDLE="$HOME/TheraSkill-offline-dev4"
+export BUNDLE="$HOME/TheraSkill-offline-dev7"
 export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
 unzip -q "$ARCHIVE" -d "$BUNDLE"
 cd "$BUNDLE"
@@ -21,7 +21,7 @@ sha256sum -c SHA256SUMS
 bash ./install_offline.sh --target "$THERASKILL_AGENT_ROOT"
 ```
 
-## 2. Install the resource pair
+## 2. Install the resource pair and optional scenario
 
 Continue in the extracted bundle using the installed CLI. In a new terminal, set the two directory variables again. The final command is for first activation in an empty workspace.
 
@@ -37,12 +37,18 @@ CLI="$THERASKILL_AGENT_ROOT/.runtime/bin/theraskill-agent"
 
 The expected index ID is `idx_77cd0068762c4be64bc5ee22`. You can also import both ZIPs in the knowledge workspace, verify the index and select it there. Importing preserves the current selection. Use the [comparison and review workflow](knowledge_and_indexes.en.md) to replace an active index.
 
+For a practice scenario, install the optional ZIP. Open **Simulation** again to see Lin’s case.
+
+```bash
+"$CLI" --project "$THERASKILL_AGENT_ROOT" simulation install --archive resources/tsa-simulation-demo-v2.zip
+```
+
 ## 3. Connect BGE-M3 and the chat model
 
 If a matching BGE-M3 service is unavailable, activate the model environment in another terminal. Run the following command with a complete local weight directory. Keep the process running. Match the revision and endpoint to the [prebuilt index](resource_installation.en.md).
 
 ```bash
-cd "$HOME/TheraSkill-offline-dev4"
+cd "$HOME/TheraSkill-offline-dev7"
 python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
 ```
 

@@ -27,6 +27,12 @@ python scripts/TheraSkill/serve_m3_reranker.py --model-dir /path/to/bge-m3-reran
 在启动应用的终端设置 `THERASKILL_SUPERVISION_RERANK_PORT=18194` 并导出，可重排前十项。取消该变量即使用快速模式。精确查找规范标签、场景或标题时跳过重排。`THERASKILL_SUPERVISION_CONTEXT=1` 启用可选情境判断，可能拦截含相同词的无关任务，也可能漏掉真实问题。默认关闭。两个开关与索引版本应一起记录。
 
 
+### 按条件浏览
+
+在「查找知识」保留空问题，输入标签或选择主题、Skill 与具体步骤，点击「浏览条目」。每页最多 20 条。工作台从已启用或指定的双语版本读取完整匹配集合，按条件取交集，显示实际数量。此路径无需请求向量服务，也不产生相似度分数。英文标签可定位中文正文。
+
+填写问题后会在筛选范围内检索。如果没有足够相关的结果，可保留筛选条件、清空问题再浏览。若条件之间没有交集，先去掉步骤或主题，逐个加回条件。展开一条结果核对原文、关联技能和命中原因。
+
 ## 输入
 
 接受发布 JSONL（`release_unit_id`、`content`、`retrieval_policy`）以及通用 JSONL（见 `schemas/knowledge.schema.json`）。原始数据集和旧研究目录不是依赖。通用格式至少包含稳定 `id`、`title` / `text`；默认候选不参与检索，需 `review_status=approved/released` 且检索策略明确允许。构建本身不会审批候选。

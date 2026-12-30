@@ -1,15 +1,64 @@
-# 支持对话、通用知识与模拟场景
+# TheraSkillAgent 安装指南
 
-[English](resource_installation.en.md) · [应用安装](deployment.zh.md) · [文档目录](README.md)
+[English](resource_installation.en.md) · [图文使用指南](user_guide.zh.md) · [部署与模型配置](deployment.zh.md) · [离线安装](deployment_offline.zh.md)
 
-| 目标 | 使用的资源 | 操作 |
-|---|---|---|
-| 工作台、教学取证和支持对话 | 两个配套的双语督导 ZIP | 核对、安装、验证并选用 |
-| 在工作台检索、编辑知识，或为课程检索材料 | 自备通用 JSONL、知识 ZIP 或已验证的通用索引 | 在「知识与索引」中安装或构建，校验后启用 |
-| 练习模拟会谈 | 手写档案、在线生成的草稿或独立场景 ZIP | 在[情景控制台](simulated_patients.zh.md)创建并审核，或安装场景包 |
+本指南适用于 `0.6.0rc4.dev7`。先在本机打开工作台，装入知识与场景，验证浏览和检索，再按需要连接对话模型。示例使用一个全新的工作区。
 
+## 1. 启动工作台
 
-## 首次配置双语督导检索
+使用已构建的 wheel 时，在含有 `resources/` 和 wheel 的交付目录中执行以下命令。需要 Python 3.11 或 3.12。若使用 3.11，把首行的 `python3.12` 换成 `python3.11`。从 Git 安装时先按[源码部署](deployment.zh.md)构建网页。无网的 Ubuntu 22.04 x86_64 机器可使用[离线安装包](deployment_offline.zh.md)。
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install ./theraskill_agent-0.6.0rc4.dev7-py3-none-any.whl
+export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+theraskill-agent project init "$THERASKILL_AGENT_ROOT"
+theraskill-agent ui --host 127.0.0.1 --port 5176
+```
+
+保持终端打开，浏览器访问 [本机工作台](http://127.0.0.1:5176/)。如果应用在服务器上，在自己的电脑运行 `ssh -N -L 5176:127.0.0.1:5176 user@server` 后再打开同一地址。上传文件来自打开浏览器的电脑。
+
+第一次进入时，“已保存配置”表示已读到模型名称和地址。点「测试连接」才会发送模型请求。可以先完成资源安装。
+
+## 2. 在网页安装资源
+
+从首页打开「知识与索引 → 添加知识」。在 `resources/` 中选择 ZIP 原文件，保留同名 `.sha256` 文件用于核对。每次选择一个包，看到“已安装”再继续。
+
+![添加知识页的三种资源](images/user-guide/install.png)
+
+1. **知识源**选 `tsa-supervision-zh-en.zip`，用于查看中文原则、英文描述及双语标签。
+2. **配套索引**选 `tsa-supervision-bge-m3.zip`。向量已计算好，使用这组配套文件可以直接验证。
+3. **模拟场景**可选 `tsa-simulation-demo-v2.zip`。重新打开「情景训练」选择小林，切换语言查看英文版。中英文展示同一份虚构案例。
+
+> 同一工作区选择网页或命令行其中一种安装方式。若资源 ID 已存在，先到「管理版本」查看现有内容。
+
+## 3. 验证并首次启用
+
+点击「前往验证与启用」，在 `tsa-supervision-bge-m3` 这一行点「验证」。等任务显示“已完成”，再点「启用」。刷新后检查版本旁的使用标记和页面上方的 362 条可检索记录。
+
+![启用后可见的索引名称和条目数](images/user-guide/active-index.png)
+
+- 首次验证的索引标识为 `idx_77cd0068762c4be64bc5ee22`。
+- 若已经有活动版本，先用「查找测试」核对候选，按[版本管理说明](knowledge_and_indexes.zh.md)完成效果比较与人工复核。
+- 回到「查找知识」，把问题留空，只在标签框输入 `peer pressure`，点击「浏览条目」。应看到“同伴压力”和条目 `T33`。按条件浏览不依赖模型服务。
+
+## 4. 确认可以使用的功能
+
+在首页「使用准备」分别核对资源与服务。在「模型与连接」填入实际服务的模型名、Base URL 和所需密钥。对话模型与 BGE-M3 分开配置，图中端口仅为示例。
+
+![首页分别列出索引、督导知识、场景与任务技能](images/user-guide/readiness.png)
+
+| 操作 | 判断依据 |
+|---|---|
+| 按主题、标签、Skill 或步骤浏览 | 可打开原文和关联信息 |
+| 提交一条自然语言问题 | BGE-M3 连接通过，返回候选或明确说明匹配不足 |
+| 练习会谈 | 场景页能看见案例，对话模型能生成一次回应 |
+| 确认技能依赖 | 「查看技能与依赖」列出当前安装的任务技能。62 张检索用 Skill 卡与任务技能分别计数 |
+
+下次启动时先进入交付目录，重新激活 `.venv`、导出同一工作区变量并执行 `theraskill-agent ui --host 127.0.0.1 --port 5176`。保留工作区便可再次打开任务和会话。
+
+## 5. 命令行安装与 BGE-M3 配置
 
 在新工作区使用 `resources/` 下的两个 ZIP 和同名校验文件。安装知识源可以查看并修订正文。索引包已预计算好向量。新工作区的默认配置已匹配下列参数。已有工作区需核对 `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.yaml` 和同目录的 `providers.local.yaml`，本机设置优先。应用查询时核对模型、版本与端点。
 
@@ -38,6 +87,9 @@ theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
 theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
 theraskill-agent index verify --index tsa-supervision-bge-m3
 theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+# 可选的虚构练习案例
+(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
+theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
 theraskill-agent index search --index tsa-supervision-bge-m3 --runtime \
   --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
 ```
@@ -54,7 +106,7 @@ theraskill-agent index verify --index supervision-local
 
 训练检索无需调用对话模型。使用对话或生成教学反馈前，仍需配置 LLM。可选重排、严格模式和标签用法见[知识与索引](knowledge_and_indexes.zh.md)。
 
-## 通用知识和模拟场景
+## 6. 自有知识和模拟场景
 
 按需运行对应命令。示例假设知识包的 ID 为 `my-knowledge-v1`，且工作台尚无活动索引。混合索引构建前先确认 BGE-M3 可用。选择 `--mode lexical` 可以只构建词法索引。
 
@@ -67,13 +119,13 @@ theraskill-agent knowledge activate --index my-index --knowledge my-knowledge-v1
 theraskill-agent simulation install --archive ./my-simulation.zip
 ```
 
-首次安装场景包后重启工作台。手动创建模拟患者可以直接开始。通用知识的 Build 操作创建候选索引，替换已有活动索引前要完成效果对比和人工复核。可用 `knowledge list` 与 `simulation list` 分别检查安装结果。更多示例见[通用知识索引](knowledge_and_indexes.zh.md)。
+首次安装场景包后重新打开情景训练页。手动创建模拟患者可以直接开始。「构建可检索版本」创建候选索引，替换已有活动索引前要完成效果对比和人工复核。可用 `knowledge list` 与 `simulation list` 分别检查安装结果。更多示例见[通用知识索引](knowledge_and_indexes.zh.md)。
 
-## 自定义资源包格式
+## 7. 自定义资源包格式
 
 通用知识、通用索引与模拟场景 ZIP 共用一种格式。压缩包第一项必须是 `package.json`，包含
 `schema_version: theraskill_resource_package_v1`、唯一的 `package_id`、资源
-`kind`、带 hash 的 `files` 清单和 `contract`。外壳统一，内容入口严格分开：
+`kind`、带 hash 的 `files` 清单和 `contract`。外壳统一，内容入口由资源类型决定。
 
 | 类型 | 必须包含 | 记录要求 | 安装命令 |
 | --- | --- | --- | --- |

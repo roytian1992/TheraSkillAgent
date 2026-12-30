@@ -52,10 +52,19 @@ class ArtifactWorkflow:
         self.root.mkdir(parents=True, exist_ok=True)
         self.instruction = instruction
         self.stages: list[dict[str, Any]] = []
+        self.job_id: str | None = None
 
     def _progress(self, status: str, **extra: Any) -> None:
         path = self.root / "workflow.json"
         write_json(path, {"workflow": self.workflow, "status": status, "stages": self.stages, **extra})
+        if self.job_id:
+            # Scope the UI indicator to one generation. A retry can reuse the
+            # checkpoint directory but must never show another job's progress.
+            write_json(self.root.parent / "current-progress.json", {
+                "job_id": self.job_id,
+                "stage": self.stages[-1]["stage"] if self.stages else "",
+                "completed": sum(stage["status"] == "completed" for stage in self.stages),
+            })
 
     def call(self, name: str, instruction: str, payload: dict[str, Any], validate: Callable) -> dict[str, Any]:
         prompt = (f"TheraSkillAgent expert artifact stage: {name}. Output language: {self.language}. "
@@ -104,6 +113,8 @@ class ArtifactWorkflow:
                 raise ValueError("Check approval must agree with the issue list")
         return self.call(name, "Independently verify source fidelity, completeness, requested framework and teaching goal, "
             "role boundaries, and whether recommendations follow the supplied evidence. "
+            "Retrieved principles are optional teaching references. Reject claims that the exchange "
+            "satisfies a principle about a different situation, even if the same word appears. "
             "An insufficient_evidence judgement means this segment cannot establish a conclusion. "
             "Do not demand a recommendation for that dimension unless a verified observation supports a concrete next step. "
             "Omitting uncited advice is correct, not a completeness problem. "
@@ -155,7 +166,11 @@ class ArtifactWorkflow:
                         raise ValueError("Dimension claims must reference verified observations")
             dimensions = self.call(f"dimensions_{index}", "Review all six dimensions: " + ", ".join(DIMENSIONS) +
                 ". Return {dimensions:[{dimension,judgement: supported|concern|insufficient_evidence,reason,evidence_ids:[]}]}. "
-                "Use observation IDs. An omitted action in this segment does not prove it was absent from the full session.",
+                "Use observation IDs. The transcript is the sole source of case facts. "
+                "The retrieved candidates may be unrelated: ignore them unless the specific situation, "
+                "roles and immediate task match. Describe the observed action in plain language. "
+                "Keep machine IDs out of the reason field. "
+                "An omitted action in this segment does not prove it was absent from the full session.",
                 {"source_segment": text, "observations": observed["observations"], "retrieved_evidence": self.context,
                  "skill_guidance": self.skill}, validate_dimensions)
             def validate_recommendations(value):
@@ -174,7 +189,9 @@ class ArtifactWorkflow:
                        "Recommend only actions supported by verified observations. For an insufficient_evidence dimension, " \
                        "include a next step only if a relevant observation ID supports it; otherwise omit that recommendation. " \
                        "Do not treat actions missing from one segment as proven absent from the full session. " \
-                       "Separate observed facts from revision suggestions."
+                       "Separate observed facts from revision suggestions. Use plain language for instructors. " \
+                       "Keep IDs in evidence_ids only. Describe the therapist's words and acknowledge " \
+                       "uncertainty about their impact. Do not certify compliance with a retrieved principle."
             recommendations = self.call(f"recommendations_{index}", guidance,
                 {"observations": observed["observations"], "dimension_review": dimensions}, validate_recommendations)
             check_payload = {"source_segment": text, "observations": observed["observations"],
@@ -259,4 +276,5 @@ def run_artifact_workflow(engine: Any, record: Any, latest: str, routing: Any, b
         workflow=record.workflow, request=request, instruction=instruction,
         context=engine._retrieved_context(bundle), skill=engine._skill_context(routing.primary_skill),
         language=record.output_language, budget=engine.max_runtime_prompt_tokens)
+    runner.job_id = getattr(getattr(record.public, "generation", None), "job_id", None)
     return runner.run()

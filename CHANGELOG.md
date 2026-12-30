@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0rc4.dev7
+
+- Reorganize the bilingual workbench, improve narrow-screen navigation, and keep assistant drafts separate by conversation.
+- Install a fictional bilingual practice case directly from the knowledge workspace. Browse the selected index by tag, topic, Skill and step without a running encoder.
+- Preserve transcripts through retries, show original speakers and turn counts for separate reviews, and link exact quotes even when the reviewer has no findings.
+- Show expert job stages, reopen imported cases in the single-process app, and distinguish user edits from generated drafts in exports.
+- Test chat and embedding services separately, keep endpoint defaults in sync, and configure assistant timeouts independently.
+- Show the detected speaker roles, preserve original turns in exported bundles, and display normalized text separately.
+- Open saved tasks at the relevant step or result, with tool calls and execution details available for inspection.
+- Include bilingual illustrated guides and a checksum for the offline ZIP.
+
 ## 0.6.0rc4.dev4
 
 - Include the four compiled web apps in wheel builds and check their entry

@@ -83,8 +83,8 @@ class RegenerateRequest(BaseModel):
 
 
 class ImportCaseRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    session_id: str = Field(min_length=1)
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    session_id: str = Field(min_length=1, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_.:-]*$")
     title: str = Field(min_length=1)
 
 
@@ -165,6 +165,26 @@ def job_prompt(workflow: str, payload: dict[str, Any]) -> str:
         "roles, stage, goal, and turn count without inventing observed outcomes. Specification:\n"
         + json.dumps(payload, ensure_ascii=False)
     )
+
+
+def review_references(result: dict[str, Any], *, zh: bool) -> str:
+    """Include a key for the quoted evidence and candidate IDs in the draft."""
+    parts = []
+    for index, segment in enumerate((result.get("structured_content") or {}).get("review_segments") or [], 1):
+        quotes = []
+        for row in segment.get("observations") or []:
+            if row.get("quote"):
+                quote = str(row["quote"]).replace("\n", "\n> ")
+                quotes.append(f"> `{row['evidence_id']}` · {quote}")
+        if quotes:
+            heading = "对话原文" if zh else "Transcript quotations"
+            parts.append(f"## {heading} · {index}\n\n" + "\n\n".join(quotes))
+    candidates = [row for row in (result.get("evidence_summary") or []) if row.get("source_id")]
+    if candidates:
+        heading = "检索候选，适用性待复核" if zh else "Retrieved candidates for relevance review"
+        rows = [f"- `{row['source_id']}` · {row.get('label') or row.get('source_type') or ''}" for row in candidates]
+        parts.append(f"## {heading}\n\n" + "\n".join(rows))
+    return "\n" + "\n\n".join(parts) + "\n" if parts else ""
 
 
 def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
@@ -349,15 +369,18 @@ def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
         row = load_job(job_id)
         session_id = row["support_session_id"]
         with service_client(cfg.support_api_url, timeout=30) as client:
-            public = client.get(f"/sessions/{session_id}", headers=support_headers())
+            public = client.get(f"/sessions/{session_id}", headers=support_headers(),
+                                params={"include_artifact_progress": "true"})
             public.raise_for_status()
-            researcher = client.get(
-                f"/sessions/{session_id}/export?scope=researcher",
-                headers=support_headers("researcher"),
-            )
-            researcher.raise_for_status()
-        session = public.json()
-        export = researcher.json()
+            session = public.json()
+            export = {}
+            if session["generation"]["status"] != "pending":
+                researcher = client.get(
+                    f"/sessions/{session_id}/export?scope=researcher",
+                    headers=support_headers("researcher"),
+                )
+                researcher.raise_for_status()
+                export = researcher.json()
         assistant = next((m for m in reversed(session["messages"]) if m["role"] == "assistant"), None)
         trace = (export.get("researcher") or {}).get("turn_traces", [])[-1:] or [{}]
         versions = store.rows(
@@ -368,6 +391,8 @@ def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
             "job_id": job_id,
             "workflow": row["workflow"],
             "status": session["generation"]["status"],
+            "progress": session.get("artifact_progress"),
+            "created_at": row["created_at"],
             "input": json.loads(row["payload_json"]),
             "result": assistant,
             "provenance": trace[0],
@@ -392,8 +417,8 @@ def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
         _role: str = Depends(expert_identity),
     ) -> Response:
         row = load_job(job_id)
-        response = httpx.delete(
-            f"{cfg.support_api_url}/sessions/{row['support_session_id']}",
+        response = upstream(
+            "DELETE", cfg.support_api_url, f"/sessions/{row['support_session_id']}",
             headers=support_headers(),
             timeout=30,
         )
@@ -432,13 +457,22 @@ def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
         if format == "json":
             return Response(json.dumps(payload, ensure_ascii=False, indent=2), media_type="application/json")
         result = payload.get("result") or {}
-        text = f"# Expert Studio Export\n\n- workflow: `{payload['workflow']}`\n- job: `{job_id}`\n\n{result.get('text') or ''}\n"
+        zh = payload.get("input", {}).get("output_language") == "zh"
+        title = "专家工作台" if zh else "Expert Studio"
+        original = "模型草稿" if zh else "Model draft"
+        text = f"# {title}\n\n`{payload['workflow']}` · `{job_id}`\n\n## {original}\n\n{result.get('text') or ''}\n"
+        text += review_references(result, zh=zh)
+        for version in payload.get("versions", []):
+            label = "专家版本" if zh else "Expert revision"
+            content = version.get("content", {})
+            body = content.get("text") or json.dumps(content, ensure_ascii=False, indent=2)
+            text += f"\n## {label} {version['version_index']}\n\n{body}\n"
         return Response(text, media_type="text/markdown")
 
     @app.post("/cases/import", status_code=201)
     def import_case(request: ImportCaseRequest, x_expert_role: str = Depends(expert_identity)) -> dict[str, Any]:
-        response = httpx.get(
-            f"{cfg.simulation_api_url}/sessions/{request.session_id}",
+        response = upstream(
+            "GET", cfg.simulation_api_url, f"/sessions/{request.session_id}",
             headers=simulation_headers(),
             timeout=30,
         )
@@ -492,8 +526,14 @@ def create_app(settings: ExpertAPISettings | None = None) -> FastAPI:
         return result if isinstance(result, list) else []
 
     @app.get("/reviews/profile")
-    def review_profile(identity: ExpertIdentity = Depends(review_identity)) -> dict[str, Any]:
-        return contribution_request(identity, "/v1/expert-profiles/me")
+    def review_profile(identity: ExpertIdentity = Depends(review_identity),
+                       optional: bool = False) -> dict[str, Any] | None:
+        try:
+            return contribution_request(identity, "/v1/expert-profiles/me")
+        except HTTPException as exc:
+            if optional and exc.status_code == 404 and exc.detail == "expert profile not found":
+                return None
+            raise
 
     @app.get("/reviews/{contribution_id}")
     def review_workbench(

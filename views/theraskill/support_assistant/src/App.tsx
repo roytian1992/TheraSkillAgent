@@ -1,3 +1,4 @@
+import AnswerText from '../../shared/AnswerText'
 import { tr, useTranslationSubscription } from '../../shared/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -136,7 +137,7 @@ function KnowledgeDetailDrawer({ item, onClose }: { item: EvidenceSummary | null
   return <>
     <button className="drawer-scrim" tabIndex={-1} onClick={requestClose} aria-label={t('关闭知识详情', 'Close knowledge details')} />
     <aside ref={dialog} className="knowledge-drawer" tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="knowledge-detail-title">
-      <header><div><span className="drawer-kicker">{t('参考依据', 'Evidence')}</span><h2 id="knowledge-detail-title">{knowledgeLabel(item.label, locale)}</h2></div><button className="icon-button" onClick={requestClose} aria-label={t('关闭知识详情', 'Close knowledge details')}><X size={17} /></button></header>
+      <header><div><span className="drawer-kicker">{t('候选参考', 'Retrieved material')}</span><h2 id="knowledge-detail-title">{knowledgeLabel(item.label, locale)}</h2></div><button className="icon-button" onClick={requestClose} aria-label={t('关闭知识详情', 'Close knowledge details')}><X size={17} /></button></header>
       <div className="knowledge-drawer-body">
         {dismiss && <div className="ke-dismiss" role="alert"><p>{t('草稿还有未保存的修改。', 'Your draft has unsaved changes.')}</p><button onClick={() => setDismiss(false)}>{t('继续编辑', 'Keep editing')}</button><button onClick={() => close.current()}>{t('放弃修改并关闭', 'Discard changes and close')}</button></div>}
         {unitId ? <KnowledgeEntry key={[unitId,indexId,item.knowledge_sha256].join(':')} id={unitId} indexId={indexId} checksum={item.knowledge_sha256} citation={item} locale={locale} onDirtyChange={value => { dirty.current = value }} /> : <div className="ke-citation"><h3>{t('对话中保存的引用', 'Citation saved with the response')}</h3><blockquote>{knowledgePreview(item.excerpt, item.label) || knowledgeLabel(item.label, locale)}</blockquote><p>{t('该历史条目没有可定位的知识 ID。', 'This historical citation has no knowledge entry ID.')}</p></div>}
@@ -248,14 +249,25 @@ function Message({ message, sessionId, onError, onFeedbackSubmitted, onOpenEvide
   const t = (zh: string, en: string) => locale === 'zh' ? zh : en
 
   const isUser = message.role === 'user'
+  const skill = message.retrieval_summary?.primary_skill
+  const skillLabel: Record<string, string> = {
+    'emotional-support': t('情绪支持', 'Emotional support'),
+    'risk-triage': t('风险初筛', 'Risk screening'),
+    'therapy-response-reviewer': t('治疗回应评阅', 'Response review'),
+    'synthetic-dialogue-builder': t('教学对话构建', 'Teaching dialogue'),
+    'rebt-belief-work-support': t('REBT 信念探索', 'REBT belief work'),
+    'cognitive-reframing-support': t('认知重构', 'Cognitive reframing'),
+  }
   return (
     <article
       className={`message ${isUser ? 'user-message' : 'assistant-message'}`}
       data-presentation-mode={message.presentation_mode}
     >
-      <div className="message-meta">{isUser ? tr('你') : 'TheraSkill'}</div>
+      <div className="message-meta">{isUser ? tr('你') : 'TheraSkill'}
+        {!isUser && skill && <span className="message-skill" title={skill} data-skill={skill}> · {skillLabel[skill] || skill}</span>}
+      </div>
       <div className="message-body">
-        <p>{message.text}</p>
+        {isUser ? <p>{message.text}</p> : <AnswerText text={message.text} label={t('回复表格', 'Response table')} />}
         {!isUser && Object.keys(message.structured_content || {}).length > 0 && (
           <details className="structured-details">
             <summary>{t('详细记录', 'Detailed notes')}</summary>
@@ -271,7 +283,9 @@ function Message({ message, sessionId, onError, onFeedbackSubmitted, onOpenEvide
                 ? t('按你的边界，本轮不调用参考知识', 'No reference knowledge was used, following your boundary')
                 : message.retrieval_summary.skip_reason === 'stop_requested'
                   ? t('已按你的要求停止本轮处理', 'This turn stopped as requested')
-                  : t('本轮为简单对话，未检索知识', 'Lightweight turn; no knowledge retrieval was needed')}</span>
+                  : message.retrieval_summary.skip_reason === 'low_risk_lightweight_conversation'
+                    ? t('本轮为简单对话，未检索知识', 'Lightweight turn. No knowledge was retrieved.')
+                    : t('本轮跳过常规知识检索', 'Standard knowledge retrieval was skipped for this turn.')}</span>
           </div>
         )}
         {!isUser && !message.retrieval_summary?.retrieval_skipped && message.retrieval_summary?.retrieval_mode && message.evidence_summary.length === 0 && (
@@ -282,16 +296,17 @@ function Message({ message, sessionId, onError, onFeedbackSubmitted, onOpenEvide
         )}
         {!isUser && message.evidence_summary.length > 0 && (
           <details className="evidence-details">
-            <summary><BookOpen size={15} />{tr("参考依据")} <span className="evidence-count">{message.evidence_summary.length}</span></summary>
+            <summary><BookOpen size={15} />{t('检索候选', 'Retrieved material')} <span className="evidence-count">{message.evidence_summary.length}</span></summary>
+            <p className="candidate-note">{t('这些材料来自本轮检索。请结合原对话核对相关性，系统未逐条确认回答采纳了哪些内容。', 'These items came from this search. Check them against the conversation. Individual items are not verified citations for the answer.')}</p>
             <div className="evidence-list">
               {message.evidence_summary.map((item, index) => (
                 <button className="evidence-row" key={`${item.label}-${index}`} onClick={() => onOpenEvidence(item)} title={tr('查看知识详情')}>
                   <div>
                     <span className="evidence-row-title">{knowledgeLabel(item.label, locale)}</span>
                     {knowledgePreview(item.excerpt, item.label) && <blockquote>{knowledgePreview(item.excerpt, item.label)}</blockquote>}
-                    {item.used_for && <small className="evidence-row-detail">{tr("用途：")}{item.used_for}</small>}
+                    {item.used_for && <small className="evidence-row-detail">{t('适用范围 · ', 'Scope · ')}{item.used_for}</small>}
                   </div>
-                  <small className="evidence-row-role">{readableRole(item.role)}<ExternalLink size={12} /></small>
+                  <small className="evidence-row-role">{item.role === 'supervision_principle' ? t('督导原则', 'Supervision principle') : readableRole(item.role)}<ExternalLink size={12} /></small>
                 </button>
               ))}
             </div>
@@ -411,11 +426,16 @@ export default function App() {
   const [responseStartedAt, setResponseStartedAt] = useState(Date.now())
   const [clock, setClock] = useState(Date.now())
   const [error, setError] = useState('')
+  const [reconnecting, setReconnecting] = useState(false)
   const [knowledgeMode, setKnowledgeMode] = useState<'auto' | 'model_only'>('auto')
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
   const [diagnostics, setDiagnostics] = useState<SessionDiagnostics | null>(null)
   const [diagnosticsError, setDiagnosticsError] = useState('')
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 760)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const sidebarButton = useRef<HTMLButtonElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
+  const drafts = useRef(new Map<string, string>())
+  const diagnosticRequest = useRef(0)
   const [contributionOpen, setContributionOpen] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
   const [contributions, setContributions] = useState<ContributionSummary[]>([])
@@ -438,20 +458,25 @@ export default function App() {
     authentication: t('模型服务认证失败', 'Model service authentication failed'),
     rate_limit: t('模型服务达到请求限额', 'Model service rate limit reached'),
     connection: t('模型服务连接或超时', 'Model service connection or timeout'),
+    interrupted: t('生成因服务中断而停止。原文已保留，可以重试。', 'Generation was interrupted. Your message is saved. Retry to continue.'),
     invalid_model_output: t('模型回复格式无效', 'Invalid model response format'),
     generation_error: t('回应生成失败', 'Response generation failed'),
   }[code || ''] || t('回应生成失败', 'Response generation failed'))
 
   const loadDiagnostics = async (sessionId: string) => {
+    const request = ++diagnosticRequest.current
     try {
       setDiagnosticsError('')
-      setDiagnostics(await getDiagnostics(sessionId))
+      const data = await getDiagnostics(sessionId)
+      if (request === diagnosticRequest.current) setDiagnostics(data)
     } catch (reason) {
-      setDiagnosticsError(reason instanceof Error ? reason.message : String(reason))
+      if (request === diagnosticRequest.current) setDiagnosticsError(reason instanceof Error ? reason.message : String(reason))
     }
   }
 
   useEffect(() => {
+    ++diagnosticRequest.current
+    setDiagnosticsError('')
     setDiagnostics(null)
     if (session?.session_id && session.generation.status === 'failed') void loadDiagnostics(session.session_id)
   }, [session?.session_id, session?.generation.status, session?.generation.job_id])
@@ -470,10 +495,41 @@ export default function App() {
     window.history.replaceState(window.history.state, '', url)
   }, [])
 
-  const refreshList = async () => {
-    const rows = await listSessions()
-    setSessions(rows)
-    return rows
+  useEffect(() => {
+    const narrow = window.matchMedia('(max-width: 760px)')
+    const close = () => setSidebarOpen(false)
+    narrow.addEventListener('change', close)
+    return () => narrow.removeEventListener('change', close)
+  }, [])
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    document.querySelector<HTMLButtonElement>('#conversation-sidebar .mobile-only')?.focus()
+    const close = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setSidebarOpen(false)
+      sidebarButton.current?.focus()
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [sidebarOpen])
+
+  const selectSession = (row: SupportSession, discardCurrent = false) => {
+    if (session && session.session_id !== row.session_id) {
+      if (draft && !discardCurrent) drafts.current.set(session.session_id, draft)
+      else drafts.current.delete(session.session_id)
+      setWorkspaceRoute(null)
+      setDraft(drafts.current.get(row.session_id) || '')
+      setSelectedEvidence(null)
+      setError('')
+    }
+    setSession(row)
+    setSidebarOpen(false)
+    const url = new URL(location.href)
+    if (url.searchParams.has('session_id')) {
+      url.searchParams.set('session_id', row.session_id)
+      window.history.replaceState(window.history.state, '', url)
+    }
   }
 
   useEffect(() => {
@@ -481,19 +537,19 @@ export default function App() {
     const requestedSessionId = new URLSearchParams(window.location.search).get('session_id')
     const initialize = async () => {
       try {
-        setConnected(await health())
-        let rows = await refreshList()
-        if (!rows.length) {
-          const created = await createSession()
-          rows = [created]
-          setSessions(rows)
-        }
-        if (!cancelled) {
-          const requested = requestedSessionId
-            ? await getSession(requestedSessionId).catch(() => null)
-            : null
-          setSession(requested || rows[0])
-        }
+        const [online, rows] = await Promise.all([health(), listSessions()])
+        if (cancelled) return
+        setConnected(online)
+        setSessions(rows)
+        // A starter may reuse a blank session, never a completed or populated case.
+        const blank = (row: SupportSession) => row.status === 'active' && !row.messages.length && row.generation.status === 'idle'
+        const target = requestedSessionId ? await getSession(requestedSessionId)
+          : draft ? rows.find(blank) : rows[0]
+        if (cancelled) return
+        const selected = target || await createSession()
+        if (cancelled) return
+        if (!rows.some(row => row.session_id === selected.session_id)) setSessions([selected, ...rows])
+        setSession(selected)
       } catch (reason) {
         if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason))
       }
@@ -503,26 +559,36 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    setReconnecting(false)
     if (!session || session.generation.status !== 'pending') return
     const sessionId = session.session_id
-    const timer = window.setInterval(async () => {
+    let cancelled = false
+    let timer: number
+    const poll = async () => {
       try {
         const latest = await getSession(sessionId)
+        if (cancelled) return
+        setReconnecting(false)
+        setConnected(true)
         setSession(latest)
-        if (latest.generation.status !== 'pending') {
-          window.clearInterval(timer)
-          await refreshList()
-        }
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : String(reason))
+        setSessions(current => current.map(row => row.session_id === sessionId ? latest : row))
+        if (latest.generation.status !== 'pending') return
+      } catch {
+        if (cancelled) return
+        setReconnecting(true)
+        setConnected(false)
+        timer = window.setTimeout(poll, 3000)
+        return
       }
-    }, 1000)
-    return () => window.clearInterval(timer)
+      timer = window.setTimeout(poll, 1000)
+    }
+    timer = window.setTimeout(poll, 1000)
+    return () => { cancelled = true; window.clearTimeout(timer) }
   }, [session?.session_id, session?.generation.status])
 
   useEffect(() => {
     const pane = conversationRef.current
-    if (pane) pane.scrollTop = pane.scrollHeight
+    if (pane) pane.scrollTop = session?.messages.length ? pane.scrollHeight : 0
   }, [session?.session_id, session?.messages.length, pending])
 
   const orderedSessions = useMemo(
@@ -535,9 +601,8 @@ export default function App() {
       setBusy(true)
       setError('')
       const created = await createSession()
-      setSession(created)
+      selectSession(created)
       setSessions((current) => [created, ...current])
-      if (window.innerWidth < 760) setSidebarOpen(false)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
@@ -546,9 +611,10 @@ export default function App() {
   }
 
   const send = async () => {
-    if (!session || !draft.trim() || pending || sending || !active) return
+    if (!session || !draft.trim() || pending || sending || busy || !active) return
     const text = draft.trim()
     try {
+      drafts.current.delete(session.session_id)
       setSending(true)
       setResponseStartedAt(Date.now())
       setDraft('')
@@ -571,23 +637,28 @@ export default function App() {
   }
 
   const retry = async () => {
-    if (!session) return
+    if (!session || busy) return
+    setBusy(true)
     try {
       setError('')
       const result = await retryResponse(session.session_id, knowledgeMode)
       setSession(result.session)
+      setSessions(current => current.map(row => row.session_id === session.session_id ? result.session : row))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
-    }
+    } finally { setBusy(false) }
   }
 
   const finish = async () => {
-    if (!session || pending) return
+    if (!session || pending || sending || busy) return
+    if (draft.trim() && !window.confirm(t('结束对话会丢弃未发送的草稿。确定结束？', 'End this conversation and discard the unsent draft?'))) return
     try {
       setBusy(true)
       const updated = await completeSession(session.session_id)
+      drafts.current.delete(session.session_id)
+      setDraft('')
       setSession(updated)
-      await refreshList()
+      setSessions(current => current.map(row => row.session_id === updated.session_id ? updated : row))
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
@@ -597,15 +668,22 @@ export default function App() {
 
   const remove = async (target: SupportSession) => {
     if (!window.confirm(tr('删除这段对话？'))) return
+    setBusy(true)
     try {
       await deleteSession(target.session_id)
-      const rows = await refreshList()
+      drafts.current.delete(target.session_id)
+      const remaining = sessions.filter(row => row.session_id !== target.session_id)
+      setSessions(remaining)
       if (session?.session_id === target.session_id) {
-        setSession(rows[0] || await createSession())
+        setSession(null)
+        setDraft('')
+        const next = remaining[0] || await createSession()
+        if (!remaining.length) setSessions([next])
+        selectSession(next, true)
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
-    }
+    } finally { setBusy(false) }
   }
 
   const exportCurrent = async () => {
@@ -642,21 +720,21 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside id="conversation-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="brand-row">
-          <div className="brand-mark"><MessageCircle size={20} /></div>
+          <div className="brand-mark"><Activity size={21} aria-hidden="true" /></div>
           <div><a href="/">{tr("← TheraSkillAgent")}</a><span>{tr("助手")}</span></div>
           <button className="icon-button mobile-only" onClick={() => setSidebarOpen(false)} title={tr("关闭会话列表")}><X size={18} /></button>
         </div>
-        <button className="new-session" onClick={startNew} disabled={busy}><Plus size={17} />{tr("新对话")}</button>
+        <button className="new-session" onClick={startNew} disabled={busy || sending || (!session && !error)}><Plus size={17} />{tr("新对话")}</button>
         <nav className="session-list" aria-label={tr("会话历史")}>
           {orderedSessions.map((row) => (
             <div className={`session-row ${session?.session_id === row.session_id ? 'active' : ''}`} key={row.session_id}>
-              <button className="session-select" onClick={() => { setSession(row); if (window.innerWidth < 760) setSidebarOpen(false) }}>
+              <button className="session-select" disabled={busy || sending} aria-current={session?.session_id === row.session_id ? 'true' : undefined} onClick={() => selectSession(row)}>
                 <span>{['新对话','New conversation'].includes(row.title)?tr('新对话'):row.title}</span>
                 <small>{row.status === 'completed' ? tr('已结束') : row.generation.status === 'pending' ? tr('生成中') : tr('进行中')}</small>
               </button>
-              <button className="row-action" onClick={() => remove(row)} title={tr("删除对话")} disabled={row.generation.status === 'pending'}><Trash2 size={15} /></button>
+              <button className="row-action" onClick={() => remove(row)} title={tr("删除对话")} disabled={busy || sending || row.generation.status === 'pending'}><Trash2 size={15} /></button>
             </div>
           ))}
         </nav>
@@ -665,9 +743,9 @@ export default function App() {
 
       {sidebarOpen && <button className="sidebar-scrim mobile-only" onClick={() => setSidebarOpen(false)} aria-label={tr("关闭侧栏")} />}
 
-      <section className="workspace">
+      <section className="workspace" inert={sidebarOpen}>
         <header className="workspace-header">
-          <button className="icon-button mobile-only" onClick={() => setSidebarOpen(true)} title={tr("打开会话列表")}><Menu size={19} /></button>
+          <button className="icon-button mobile-only" ref={sidebarButton} aria-expanded={sidebarOpen} aria-controls="conversation-sidebar" onClick={() => setSidebarOpen(true)} title={tr("打开会话列表")}><Menu size={19} /></button>
           <div className="session-heading">
             <h1>{session?.title ? (['新对话','New conversation'].includes(session.title)?tr('新对话'):session.title) : tr('TheraSkill 助手')}</h1>
             <span>{session?.status === 'completed' ? tr('已结束') : pending ? tr('正在回应') : tr('进行中')}</span>
@@ -678,17 +756,18 @@ export default function App() {
             <button className="icon-button" onClick={openContributions} title={tr("我的反馈")}><ListChecks size={18} /></button>
             <button className="icon-button" onClick={exportCurrent} title={tr("导出对话")} disabled={!session}><Download size={18} /></button>
             <button className="icon-button" onClick={() => { setDiagnosticsOpen(true); if (session) void loadDiagnostics(session.session_id) }} title={t('诊断信息', 'Diagnostics')} aria-label={t('诊断信息', 'Diagnostics')} disabled={!session}><Activity size={18} /></button>
-            {active && <button className="icon-button stop" onClick={finish} title={tr("结束对话")} disabled={busy || pending}><Square size={17} /></button>}
+            {active && <button className="icon-button stop" onClick={finish} title={tr("结束对话")} disabled={busy || pending || sending}><Square size={17} /></button>}
           </div>
         </header>
 
-        {error && <div className="error-banner"><AlertCircle size={17} /><span>{error}</span><button onClick={() => setError('')} title={tr("关闭错误")}><X size={15} /></button></div>}
+        {error && <div className="error-banner" role="alert"><AlertCircle size={17} /><span>{error}</span><button onClick={() => setError('')} title={tr("关闭错误")}><X size={15} /></button></div>}
 
-        {session && <SafetyAndPlanCard session={session} onSession={setSession} onError={setError} />}
+        {reconnecting && <div className="error-banner" role="status">{t('正在重新连接工作台，恢复后会自动检查本轮状态。', 'Reconnecting to the workbench. This turn will refresh automatically.')}</div>}
+        {session && <SafetyAndPlanCard key={session.session_id} session={session} onSession={updated => setSession(current => current?.session_id === updated.session_id ? updated : current)} onError={setError} />}
 
         <div className="conversation" ref={conversationRef}>
           {!session?.messages.length && (
-            <div className="empty-state"><div className="assistant-welcome-mark"><MessageCircle size={30} /></div><p className="empty-kicker">{tr('TheraSkill 助手')}</p><h2>{tr('今天在处理什么工作？')}</h2><p className="empty-description">{tr('可以讨论匿名个案、梳理会谈材料或评阅咨询回应。描述你的目标；如果还缺少背景，我们可以先把问题厘清。')}</p><div className="starter-prompts">{starterTasks.map(task => <button key={task.label} onClick={() => setDraft(task.draft)}>{task.label}</button>)}</div><div className="assistant-workspaces"><span className="assistant-workspaces-label">{tr('需要直接处理时：')}</span><nav aria-label={tr('专业工作区')}><a href={workbenchHref('learning')}><BookOpen size={14} /><span>{tr('课程与学习')}</span></a><a href={workbenchHref('transcript')}><FileText size={14} /><span>{tr('对话分析')}</span></a><a href={workbenchHref('extraction')}><Database size={14} /><span>{tr('知识抽取')}</span></a><a href={workbenchHref('knowledge')}><Database size={14} /><span>{tr('知识与索引')}</span></a><a href={workbenchHref('tasks')}><ClipboardList size={14} /><span>{tr('任务与历史')}</span></a></nav></div></div>
+            <div className="empty-state"><div className="assistant-welcome-mark"><MessageCircle size={30} /></div><p className="empty-kicker">{tr('TheraSkill 助手')}</p><h2>{tr('今天在处理什么工作？')}</h2><p className="empty-description">{tr('可以讨论匿名个案、梳理会谈材料或评阅咨询回应。描述你的目标；如果还缺少背景，我们可以先把问题厘清。')}</p><div className="starter-prompts">{starterTasks.map(task => <button key={task.label} onClick={() => { setDraft(task.draft); composer.current?.focus() }}>{task.label}</button>)}</div><div className="assistant-workspaces"><span className="assistant-workspaces-label">{t('常用工作区', 'Quick links')}</span><nav aria-label={tr('专业工作区')}><a href={workbenchHref('learning')}><BookOpen size={14} /><span>{tr('课程与学习')}</span></a><a href={workbenchHref('transcript')}><FileText size={14} /><span>{tr('对话分析')}</span></a><a href={workbenchHref('extraction')}><Database size={14} /><span>{tr('知识抽取')}</span></a><a href={workbenchHref('knowledge')}><Database size={14} /><span>{tr('知识与索引')}</span></a><a href={workbenchHref('tasks')}><ClipboardList size={14} /><span>{tr('任务与历史')}</span></a></nav></div></div>
           )}
           {session?.messages.map((message) => (
             <Message
@@ -728,19 +807,20 @@ export default function App() {
               </div>
               <div className="composer">
               <textarea
+                ref={composer}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
                     event.preventDefault()
                     void send()
                   }
                 }}
                 placeholder={tr('描述要处理的工作，或粘贴已去标识化的材料')}
                 rows={2}
-                disabled={pending || sending}
+                disabled={!active || pending || sending || busy}
               />
-              <button className="send-button" onClick={send} disabled={!draft.trim() || pending || sending} title={tr("发送")}><Send size={19} /></button>
+              <button className="send-button" onClick={send} disabled={!active || !draft.trim() || pending || sending || busy} title={tr("发送")}><Send size={19} /></button>
               </div>
             </div>
           )}

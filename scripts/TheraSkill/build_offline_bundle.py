@@ -60,8 +60,8 @@ def copy_public_guides(staging: Path) -> None:
 
 
 def copy_retrieval_files(staging: Path) -> None:
-    """Ship only the two identified archives and the local model launchers."""
-    for slug in ("tsa-supervision-zh-en", "tsa-supervision-bge-m3"):
+    """Ship the paired index and knowledge, fictional demo and local launchers."""
+    for slug in ("tsa-supervision-zh-en", "tsa-supervision-bge-m3", "tsa-simulation-demo-v2"):
         source = ROOT / "resources" / (slug + ".zip")
         checksum = source.with_suffix(".zip.sha256")
         if checksum.read_text(encoding="utf-8") != f"{sha256(source)}  {source.name}\n":
@@ -75,9 +75,11 @@ def copy_retrieval_files(staging: Path) -> None:
 
 def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
     output = output.expanduser().resolve()
+    checksum_path = output.with_suffix(output.suffix + ".sha256")
     runtime_archive = runtime_archive.expanduser().resolve()
-    if output.exists():
-        raise ValueError(f"output already exists: {output}")
+    for path in (output, checksum_path):
+        if path.exists():
+            raise ValueError(f"output already exists: {path}")
     if not runtime_archive.is_file():
         raise ValueError(f"portable Python runtime does not exist: {runtime_archive}")
 
@@ -96,7 +98,7 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
         copy_file(runtime_archive, staging / "runtime/python-3.12.7-linux-x86_64.tar.gz")
         shutil.rmtree(build_dir)
         run([sys.executable, "-m", "pip", "download", "--only-binary=:all:",
-             "--disable-pip-version-check", "--dest", str(wheelhouse), *PINNED_DEPENDENCIES])
+             "--python-version", "3.12", "--disable-pip-version-check", "--dest", str(wheelhouse), *PINNED_DEPENDENCIES])
         copy_public_guides(staging)
         copy_retrieval_files(staging)
         copy_file(ROOT / "scripts/TheraSkill/install_offline.sh", staging / "install_offline.sh")
@@ -111,12 +113,12 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
 This ZIP installs the application without network access or a preinstalled
 Python 3.11+ interpreter. It includes a relocatable Python runtime, its Linux
 shared libraries, Python wheels, four web apps, the paired bilingual knowledge
-and BGE-M3 index ZIPs, and the CPU model launchers. Supply model weights and a
-separate model environment. No simulation data or credentials are included.
+and BGE-M3 index ZIPs, the fictional bilingual practice case and CPU model launchers. Supply model weights and a
+separate model environment. No clinical records or credentials are included.
 
 On Ubuntu 22.04 x86_64, run `sha256sum -c SHA256SUMS`, then
 `./install_offline.sh --target "$HOME/TheraSkill-bilingual"`.
-Follow the offline guide to install and activate both ZIPs from `resources/`
+Follow the offline guide to install the resource ZIPs and activate the paired index
 in that new workspace. Start the UI using
 `"$HOME/TheraSkill-bilingual/start_offline.sh" --host 127.0.0.1 --port 5176`.
 
@@ -148,14 +150,17 @@ The illustrated guides are `docs/user_guide.en.md` and `docs/user_guide.zh.md`.
                 checksums.write(f"{item['sha256']}  {name}\n")
             checksums.write(f"{sha256(staging / 'bundle-manifest.json')}  bundle-manifest.json\n")
 
-        with zipfile.ZipFile(output, "w", allowZip64=True) as archive:
+        with zipfile.ZipFile(output, "x", allowZip64=True) as archive:
             for path in sorted(staging.rglob("*")):
                 if not path.is_file():
                     continue
                 name = path.relative_to(staging).as_posix()
                 compression = zipfile.ZIP_STORED if path.suffix in {".zip", ".whl", ".gz"} else zipfile.ZIP_DEFLATED
                 archive.write(path, name, compress_type=compression)
+    with checksum_path.open("x", encoding="utf-8") as checksum:
+        checksum.write(f"{sha256(output)}  {output.name}\n")
     print(f"Created {output} ({output.stat().st_size} bytes)")
+    print(f"Verify with sha256sum -c {checksum_path.name} in {output.parent}")
     return output
 
 

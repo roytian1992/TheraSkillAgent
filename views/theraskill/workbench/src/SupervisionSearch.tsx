@@ -93,13 +93,13 @@ export function SupervisionFilters({ index, value, update, submit, t }: {
   </label>
   return <section className="supervision-selectors">
     <div className="supervision-legend">
-      <span>{t('可输入问题，或只填中英文标签或别名。筛选项限定检索范围。', 'Enter a question, a bilingual tag or its alias. Filters narrow the search.')}</span>
+      <span>{t('可直接按标签、主题或关联步骤浏览。输入问题后，在筛选范围内检索。', 'Browse by tag, topic or linked step. A question searches within those filters.')}</span>
       {(value.tag || value.area || value.skill_id || value.pinned.length > 0) && <button type="button" onClick={() => update(emptySelection)}>{t('清除筛选', 'Clear filters')}</button>}
     </div>
     <div className="supervision-fields">
       <label>{t('中英文标签', 'Bilingual tag')}
         <input ref={tagRef} type="text" list="supervision-tag-values" value={value.tag}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) submit() }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) submit() }}
           onChange={e => update({ ...value, tag: e.target.value })} placeholder={t('如 同伴压力 或 peer pressure', 'Example: peer pressure')} />
         <datalist id="supervision-tag-values">
           {tags}
@@ -140,7 +140,7 @@ export function SupervisionHit({ hit, t, onTag }: { hit: SupervisionFields; t: T
   if (!hit.tags_en || !hit.tags_zh) return null
   const names: Record<string, string> = { dense: t('语义', 'Semantic'), lexical: t('词面', 'Lexical'),
     tags: t('标签', 'Tags'), skill_step: t('步骤', 'Step'), reranker: t('重排', 'Reranking') }
-  const views: Record<string, string> = { principle: t('中文原则', 'Chinese principle'), english: t('英文描述', 'English description'),
+  const views: Record<string, string> = { metadata: t('筛选匹配', 'Filter match'), principle: t('中文原则', 'Chinese principle'), english: t('英文描述', 'English description'),
     situation: t('场景入口', 'Scenario key'), tags: t('标签', 'Tags') }
   return <>
     <p lang="en" className="supervision-en">{hit.search_en}</p>
@@ -155,13 +155,13 @@ export function SupervisionHit({ hit, t, onTag }: { hit: SupervisionFields; t: T
     </div>
     <details>
       <summary>{t('命中依据与关联步骤', 'Match details and linked steps')}</summary>
-      <p>{hit.code} · {t(hit.area_zh || '', hit.area || '')} · {views[hit.matched_view || '']} · {hit.matched_key_id}</p>
+      <p>{hit.code} · {t(hit.area_zh || '', hit.area || '')} · {views[hit.matched_view || '']} {hit.matched_key_id && ' · ' + hit.matched_key_id}</p>
       {hit.matched_tags?.map(m => <small key={m.zh}>{m.matched} → {m.zh} · {m.en}</small>)}
-      <p>{Object.entries(hit.score_parts || {}).filter(([, n]) => n !== 0).map(([k, v]) => names[k] + ' ' + v.toFixed(3)).join(' + ')}</p>
+      {hit.score_parts && <p>{Object.entries(hit.score_parts).filter(([, n]) => n !== 0).map(([k, v]) => names[k] + ' ' + v.toFixed(3)).join(' + ')}</p>}
       {hit.skill_links?.length ? hit.skill_links.map(l => <small key={l.id + l.step}>
         {l.id} · {t('第 ', 'Step ')}{l.step}{t(' 步', '')} · {l.move}
       </small>) : <small>{t('无直接关联步骤', 'No direct step reference')}</small>}
-      <small>{t('分数只用于本次排序。场景辅助查找，关联步骤需另行判断是否适用。', 'Scores order this query only. Scenarios are search aids. Check that a linked step applies before using it.')}</small>
+      <small>{hit.matched_view === 'metadata' ? t('关联步骤仅供查阅，使用前需判断是否适合当前情境。', 'Check whether the linked step applies to your situation.') : t('分数只用于本次排序。场景辅助查找，关联步骤需另行判断是否适用。', 'Scores order this query only. Scenarios are search aids. Check that a linked step applies before using it.')}</small>
     </details>
   </>
 }

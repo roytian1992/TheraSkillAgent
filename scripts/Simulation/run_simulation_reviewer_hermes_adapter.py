@@ -263,6 +263,16 @@ def review_digest(review_report: dict[str, Any], summary_report: dict[str, Any] 
     result = review_report.get("result") or {}
     summary_obj = (summary_report or {}).get("result") or {}
     session_summary = summary_obj.get("session_longitudinal_summary") or {}
+    # A review can legitimately have no findings. Keep its transcript anchors
+    # available for inspection without attributing them to individual claims.
+    anchors: dict[tuple[str, str], dict[str, str]] = {}
+    for report in (summary_obj, result):
+        for item in report.get("source_evidence") or []:
+            if not isinstance(item, dict):
+                continue
+            turn_id, quote = item.get("turn_id"), item.get("quote")
+            if isinstance(turn_id, str) and isinstance(quote, str) and quote.strip():
+                anchors[turn_id, quote] = {"turn_id": turn_id, "quote": quote}
     return {
         "schema_version": "theraskill_simulation_reviewer_review_digest_v1",
         "review_report_path": review_report.get("_report_path"),
@@ -279,6 +289,7 @@ def review_digest(review_report: dict[str, Any], summary_report: dict[str, Any] 
             for row in (result.get("findings") or [])
         ],
         "evidence_coverage": result.get("evidence_coverage") or {},
+        "source_evidence": list(anchors.values()),
         "recommended_actions": result.get("recommended_actions") or [],
         "key_turning_points": session_summary.get("key_turning_points") or [],
         "active_unresolved_threads": session_summary.get("active_unresolved_threads") or [],

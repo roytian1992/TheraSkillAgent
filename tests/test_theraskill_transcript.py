@@ -8,6 +8,12 @@ from theraskill_agent.reviews import build_review_plan
 from theraskill_agent.workflows import SkillWorkflow, WorkflowStore, interaction_for_hermes
 
 
+def test_english_role_names_and_therapist_client_counts() -> None:
+    document = parse_transcript("Client: Hi\nCounsellor: Hello\nClinician: How are you?\nPatient: Good")
+    assert [turn.speaker_role for turn in document.turns] == ["client", "counselor", "clinician", "patient"]
+    assert analyze_transcript(document)["conversation"]["turn_balance"] == {"therapist": 2, "client": 2}
+
+
 def test_parse_transcript_preserves_raw_text_and_detects_roles() -> None:
     document = parse_transcript(
         """患者：我最近总是失眠，嗯嗯。\n[00:01:02] 医师: 听起来你很疲惫。\n这是补充的一句。\n""",

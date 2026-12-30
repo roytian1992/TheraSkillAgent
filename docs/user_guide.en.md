@@ -1,232 +1,254 @@
-# TheraSkillAgent: Step-by-step user guide
+# TheraSkillAgent illustrated user guide
 
-This guide follows a practical workflow for psychotherapy training and research: configure the model services, ask the Assistant for help, inspect a dialogue, search and curate knowledge, extract new evidence, create a simulated patient, design learning activities, and review the result. Screenshots come from isolated workspaces. Bilingual search is shown in the current release. All examples are fictional and de-identified.
+[中文](user_guide.zh.md) · [First installation](resource_installation.en.md) · [Deployment and models](deployment.en.md) · [All guides](README.md)
 
-For installation and provider configuration, see the [English deployment guide](deployment.en.md). For resource packages, see the [English resource installation guide](resource_installation.en.md).
+For `0.6.0rc4.dev7`. This guide uses fictional material to walk through counseling practice, review against a transcript, course assignments and supervision knowledge.
 
-Install the bilingual supervision index using the [resource guide](resource_installation.en.md). Filter by tag, topic or Skill. Older screenshots may show different controls.
+## 1. Start at the workbench
 
-## Manual acceptance in this release
+Open the [local workbench](http://127.0.0.1:5176/). Choose a work area or use the top navigation to reach the assistant, task history or model settings. The language switch is at the top right.
 
-The current release was exercised in an isolated project using complete user paths. All 35 API and browser checks passed. Readiness took about 0.9 seconds and the Skill registry about 0.3 seconds. Transcript inspection took about 11 ms, deterministic analysis 2 ms, the multi-skill review plan 62 ms, and bundle packaging 14 ms. The main pages opened in about 0.57–0.98 seconds and the bilingual knowledge search took about 0.83 seconds. Retrieval used the local BGE-M3 service. Initial model loading is excluded from the per-request page timings.
+![Assistant entry point and eight workspaces](images/user-guide/en/workbench.png)
 
-The acceptance project had no separate simulation package installed, so the Training Studio correctly showed zero available scenarios. Simulation resources are installed separately from knowledge and index resources. Install a scenario ZIP and restart the workbench before starting practice. A registry-only entry without its case bundle may be listed for catalog work, but opening its patient dossier now returns an actionable installation message instead of an internal server error.
+| Goal | Starting point |
+|---|---|
+| Practice a single conversation | Simulation |
+| Open an assigned exercise | Courses & progress → Learner |
+| Examine a particular response | Transcript analysis or Expert studio → Response review |
+| Prepare teaching material | Knowledge & indexes |
+| Find a task that needs input | Tasks & history |
 
-I also sent one fictional supervision prompt through the local Qwen3.8-27B service. The submit endpoint returned `202` in about 48 ms, and the asynchronous response completed in about 90 seconds. Diagnostics reported about 53.2 seconds for routing, 1.5 seconds for retrieval, and 35.9 seconds for response generation. This is a single local observation, not a latency guarantee. Deterministic checks and retrieval are suitable for immediate interaction. Slower generation keeps a job state that can be reopened from the session.
+Before importing your own material, de-identify it and check that its intended use is permitted. If you configure a remote provider, material sent to that provider leaves your computer. For a first exercise, use the fictional scenario or built-in transcript.
 
-![Manual acceptance: workbench](images/user-guide/manual-home-20261230.png)
+## 2. Check your connections
 
-![Manual acceptance: knowledge search](images/user-guide/manual-knowledge-search-20261230.png)
+Review **Getting ready** on the home page. Open **Models & connections** to configure the chat model and BGE-M3 separately. The screenshot shows example settings for a test environment.
 
-![Manual acceptance: transcript workspace](images/user-guide/manual-transcript-20261230.png)
+![Separate chat and embedding settings](images/user-guide/en/provider.png)
 
-![Manual acceptance: knowledge extraction workspace](images/user-guide/manual-extraction-20261230.png)
+1. Under **Chat model**, set the model, base URL and key if needed. Use **Test LLM**. A blank field keeps a key for the same service. When switching services, enter a new key or save a blank field to remove the previous key.
+2. Under **Embedding model**, select **Test BGE-M3**. Check the time and dimensions. A custom endpoint overrides the default URL. See the [installation guide](resource_installation.en.md) for the revision.
+3. **Test current values** calls both services. **Test then save** saves only after both checks succeed. **Save configuration** stores the values without testing.
+4. Adjust the assistant request timeout separately for slow reasoning models. One task can involve several requests.
 
-![Manual acceptance: tasks and history](images/user-guide/manual-tasks-20261230.png)
+“Saved” confirms that the settings were loaded. Test the connection before generating text. To browse an active index by tag, go straight to **Knowledge & indexes**.
 
-![Manual acceptance: support assistant](images/user-guide/manual-support-20261230.png)
+## 3. Ask for a response review
 
-![Manual acceptance: Training Studio](images/user-guide/manual-simulation-empty-20261230.png)
+Choose **Review a therapist response** on the home page. Describe the exercise, label the speakers and specify how the feedback will be used.
 
-![Manual acceptance: Expert Studio](images/user-guide/manual-expert-20261230.png)
+![Fictional text in the assistant before submission](images/user-guide/en/assistant.png)
 
-## 1. Open the workbench
+For example, ask which part of a concern the therapist acknowledged, which words support that interpretation, and how the therapist could check the client's experience without presuming it.
 
-1. Start `theraskill-agent ui` and open `http://127.0.0.1:5176/`. The browser workbench and the business APIs share this one entry point.
-2. Start with **Assistant** when the goal is still open. Use a workspace when you need to inspect fields, approve a candidate, edit a knowledge entry, or track a longer run.
-3. Use the language control in the top right to switch between English and Chinese. The control changes interface text and the language used for new plans; it does not translate source material or old records.
+1. Choose **Use knowledge** or **Model only**. Press Enter to send or Shift + Enter for a new line.
+2. Check the task name above the reply. Expand the retrieved candidates to inspect their passages.
+3. Separate observations supported by the words from interpretations that need clarification. One expression of worry cannot establish a persistent trait.
+4. Switching conversations keeps separate unsent drafts on the current page. Save any important edits before refreshing.
 
-![English workbench](images/user-guide/en/en-01-home.png)
+> If a retrieved passage concerns an appointment but the client described a school application, check the situations before using the passage. Inspect each candidate for relevance.
 
-The home page shows the Assistant as the main entry, followed by workspaces for learning, automated tasks, change checks, knowledge, transcript analysis, extraction, simulation, and expert review.
+## 4. Practice a simulated session
 
-## 2. Configure and test the models
+Open **Simulation**, select **Learner** and choose Lin. If the library is empty, install the fictional case using the [installation guide](resource_installation.en.md) and return to Simulation.
 
-LLM and embedding are separate connections. The LLM is used for planning, generation, evaluation, and interaction. Embedding is used for semantic indexes and retrieval.
+![Choose the role, opening speaker and practice goals](images/user-guide/en/simulation.png)
 
-1. Open **Models & connections**.
-2. Set the LLM model and connection details. Embedding uses local `bge-m3` at `http://127.0.0.1:18193/v1/embeddings` by default.
-3. Leave a masked key blank to keep the existing local key.
-4. Click **Test current values**. Save only after both checks are `ok`. **Test then save** combines the two actions. The next Assistant turn reads the saved configuration; a task already running keeps its original provider. Restart the application if another workspace still uses the previous connection.
+1. Read the brief, goals and visible role card. The example suggests three exchanges, with room for the client to choose where to begin.
+2. Choose to play the therapist or the client. When playing the therapist, select who speaks first. Click **Start training**.
+3. Send one response at a time. You can draft your next line during a state update. Wait until sending becomes available.
+4. Pause to take a break. Reopen the same session under **Training history** and resume. End the exercise when you are ready for review.
 
-The local BGE-M3 connection test returns a 1024-dimensional vector.
+If a reply is visible but the state update failed, use the recovery control for that step. Sending your previous line again could duplicate the exchange.
 
-Simple deterministic text checks and fast lexical searches can run without a model request. Bilingual retrieval uses the local BGE-M3 service. Generation and model review use the chat provider.
-The Assistant shows elapsed time after 15 seconds. Professional questions may need query planning, knowledge retrieval, and response generation, so they can take much longer than a connection test. After 30 seconds, **Check model connection** opens the provider settings; completed responses remain available in conversation history.
+## 5. Verify a review against the dialogue
 
-## 3. Ask the Assistant
+Read the transcript before the model draft. The example has three replies from the simulated client and three from the learner. The progress counter shows three exchanges and source coverage counts six utterances.
 
-The Assistant is the normal starting point. Describe the outcome you need instead of choosing a technical operation first.
+![The fourth utterance in a separate review. The original Chinese wording is preserved](images/user-guide/en/review.png)
 
-1. Open **Assistant** and click **New conversation**.
-2. State the context, the desired output, and any boundary. For example: `From a supervision perspective, discuss this fictional de-identified session. Suggest two open questions and explain the purpose of each.`
-3. Send the request. A short product question may be answered directly; a professional question may retrieve knowledge or create a durable task.
-4. Expand **Evidence** when it is shown. Open a knowledge item to read the actual content and source, then edit it in the knowledge workspace if needed.
-5. Use feedback buttons to record whether the response was useful. Keep patient material de-identified and follow the data policy of the model provider.
+1. Choose **View turn 4** below a quote. Read the highlighted turn and the adjacent dialogue. Select **Back to review quote** to return.
+2. Open **Transcript quotes** to check the context. Coverage counts the text processed. Compare **Model summary and hypotheses** with the exercise objective and verify the interpretations.
+3. For “Not evaluable,” check that both speakers contributed and state updates finished. When generation fails, retry the review on the saved record.
+4. Researchers can use **Start separate review** to create a separate record while preserving the original session and feedback. This view counts each speaker’s utterances.
 
-Above the composer, choose **Use knowledge** to search the active index or **Model only** to skip retrieval for that turn. Model-only answers do not cite installed knowledge and work while an index is unavailable. After a failure, you can switch modes before clicking **Retry**. The diagnostics icon in the header, and the **Diagnostics** button on a failed turn, show the configured model, index status, failure stage, and error category. If the index is unavailable, check it in **Knowledge & indexes** or retry with **Model only**.
+The quote in this exercise describes a worry about the supervisor's opinion. A claim about enduring self-worth needs more evidence. A second model review still requires instructor judgment.
 
-![Assistant entry](images/user-guide/en/en-10-assistant.png)
+## 6. Import a case draft
 
-![Real English supervision request](images/user-guide/en/en-14-assistant-case.png)
+Open the case workspace from an ended session. The session ID is filled in so you can trace the draft back to its source.
 
-The example response suggests two open questions, explains the purpose of each, and keeps the discussion at a supervision level. Evidence is supporting context, not a diagnosis or a substitute for clinical judgment.
+![An imported practice case with six original utterances](images/user-guide/en/case.png)
 
-## 4. Normalize and review a dialogue
+1. Check the session ID and give the case a recognizable title such as “Initial session · Application worries.”
+2. Click **Import case draft**. The draft is created only after you submit the form.
+3. Expand **View dialogue** on the case card. Check speaker labels, order and wording. Refresh to verify that the draft is still available.
 
-Transcript Studio accepts TXT, Markdown, JSON, CSV, SRT, VTT, or pasted text.
+The transcript stays in its original language. A case draft is available for review. Importing it leaves courses and the active knowledge index unchanged. Use the history link to return to the source.
 
-1. Open **Transcript Studio**.
-2. Paste a transcript or choose **Read local file**. Keep automatic language detection unless the source language is known.
-3. Run the deterministic check first. Confirm speaker roles, turn boundaries, mixed-language segments, and suspected transcription errors.
-4. Use model review only when you need process, response, risk, or quality analysis. Select the review scope and confirm the generated plan before it runs.
-5. Export a bundle containing normalized turns, source positions, review results, and original evidence. Do not silently overwrite the raw transcript.
+## 7. Design or adapt a scenario
 
-![Transcript workspace](images/user-guide/en/en-03-transcript.png)
+Switch to **Instructor** or **Researcher** in Simulation. Write the dossier yourself or describe a teaching goal to generate a draft. To preserve a working case, edit a copy.
 
-The original text remains the reference. A model suggestion can flag a likely typo or a risk cue, but a human must confirm what was actually said.
+![Editing a separate instructor draft](images/user-guide/en/scenario.png)
 
-## 5. Search existing knowledge
+1. Describe the behavior the learner should practice, such as asking where the client wants to begin.
+2. Enter the public concern, recent events, communication preferences and goals. Set disclosure conditions for information the client may reveal later.
+3. Check the chronology and consistency of details, then save the draft.
+4. Switch to the learner view to verify what the learner can see. Review a case before using it for teaching.
 
-### Bilingual supervision principles
+For a first attempt, choose one objective and one recent event. Keep information intended for discovery out of the opening description. See [scenario design](simulated_patients.en.md) for the full set of fields.
 
-Describe the situation in English or Chinese in **Find knowledge**. Use **Bilingual tag** to restrict results. For example, type `listening` and choose the linked Skill `listening space`. Expand **Match details and linked steps** to inspect how the entry was found. See [tags, topics and Skill steps](knowledge_and_indexes.en.md).
+## 8. Prepare and export a transcript
 
-![An English query filtered by a bilingual tag and a linked Skill](images/user-guide/en/bilingual-search.png)
+Open **Transcript analysis**. Choose **Load fictional example** or read a de-identified file. Keep one speaker and utterance on each line.
 
-### General knowledge from your own sources
+![Checking four turns and preparing a transcript bundle](images/user-guide/en/transcript.png)
 
-Search by purpose because support conversations, risk communication, scenario construction, and response review should not use the same knowledge scope.
+1. Select **Inspect** and click **Run**. Check the roles, such as **Client** and **Therapist**. To change a role, use the drop-down and run again.
+2. **Analyze** produces a structured analysis. In **Multi-skill review**, choose **Review plan** to check the skills and scope before generation.
+3. **Call model** submits the material for review. **Turns and source evidence** shows the original wording. If the wording changed, expand **View normalized text** to compare the two.
+4. Select **Package bundle**, run it, and download the ZIP. Check whether the raw input was included.
 
-1. Open **Knowledge & indexes** and choose **Find knowledge**.
-2. Enter a concrete question, such as `How should a therapist respond to anxiety in a first session?`.
-3. Select **Used for**. The selected skill changes the preferred knowledge families and evidence policy.
-4. Click **Search**. Expand **Full text and source type** to inspect the retrieval text; open **View and edit knowledge** for the original fields, source, language, and limitations.
+Even when you exclude the original file, `turns.jsonl` in the ZIP contains the original utterances, roles and source line numbers. Check the full text before sharing.
 
-![Knowledge search](images/user-guide/en/en-05-knowledge.png)
+## 9. Browse and search supervision knowledge
 
-![English search results](images/user-guide/en/en-15-knowledge-results.png)
+Open **Knowledge & indexes → Find knowledge**. Browse by metadata to prepare a lesson, or ask a question about a specific situation.
 
-The example search returned eight candidates. Some results were style examples and some were process records. The result list is a candidate set: read the source and allowed use before relying on it.
+![An English alias locates a paired tag and a Chinese principle](images/user-guide/en/search.png)
 
-![Knowledge detail and edit entry](images/user-guide/en/en-16-knowledge-detail.png)
+1. Leave the question blank and enter `pressure to fit in` in the tag field. It resolves to “同伴压力 · peer pressure.”
+2. Choose **Browse records**. Expand the match details and examine the title, passage, English description and tags for `T33`.
+3. Clear filters. Try “The client is afraid of being excluded if they say no to their classmates.” This uses BGE-M3 and keyword search.
+4. A question plus filters narrows the search. If relevance is insufficient, keep the filters and clear the question to browse that set.
 
-Reopening a saved search restores its question, skill, language filter, and selected index. This makes a result reproducible without exposing the technical JSON record in the first view.
+Filtered browsing uses ID order with up to 20 items per page. Multiple retrieval routes to the same principle are grouped.
 
-## 6. Install knowledge and build an index
+## 10. Trace a principle to a Skill step
 
-For the paired resources, open **Add knowledge**. Select `tsa-supervision-zh-en.zip` in **Knowledge ZIP** and wait for completion. Select `tsa-supervision-bge-m3.zip` in **Index ZIP**. In **Manage versions**, find the entry with 362 principles, click **Verify** and then **Activate**. The supplied index already contains the vectors.
+Choose a topic or linked Skill, then select a specific step. Start with one filter and observe the results before adding another.
 
-For a general knowledge exercise, try `examples/knowledge/demo.jsonl` in a separate empty workspace.
+![Matching principles for a chosen Skill and step](images/user-guide/en/skill-links.png)
 
-1. In **Knowledge & indexes**, choose **Add knowledge**.
-2. Upload a JSONL file or a resource ZIP. A resource ZIP is checked before it is installed.
-3. Start with **Fast search (no model service)**. Click **Build searchable version** and follow the background job in **Manage versions**.
-4. Click **Verify** on the candidate version. Compare behavior before replacing an active version.
-5. Activate only after the check and human review pass. Building a new version never silently replaces the active one.
-6. Use **Meaning-based search** when different wording needs semantic matching. It requires the embedding provider and can be expensive for a large collection.
+- Tags on a result can be used as new filters. Expand **Match details and linked steps** to examine a relationship.
+- If there is no intersection, remove a step or topic and add criteria back one at a time.
+- Before using a step, check the conversational goal, applicable limits and the client's willingness to try it.
 
-The build job shows a progress bar in **Manage versions**. During keyword indexing it measures bytes read from the source; during semantic indexing it shows completed vectors out of eligible records. Embedding requests run concurrently (four workers by default); adjust **Concurrent requests** in **Models & connections** to match your provider's rate limits. Completed batches are checkpointed so an interrupted build can resume.
+A **Skill card** represents a situation, actions and steps for retrieval. A **task skill** is an installed capability the agent can call. Check its requirements under **Automated tasks**. The two counts describe different resources.
 
-![Knowledge installation and search modes](images/user-guide/en/en-05-knowledge.png)
+## 11. Edit knowledge and test an index
 
-The small demo index can be built, checked, activated, and searched quickly. A large index may take much longer and needs local storage sized for the source and index files.
+Open the matching knowledge detail. Read the passage, intended context and boundaries before expanding the source and index information.
 
-## 7. Edit a knowledge entry and rebuild
+![A principle with bilingual retrieval text and tags](images/user-guide/en/knowledge-detail.png)
 
-1. Open a result from the Assistant or the search page.
-2. Check the indexed excerpt against the original fields, source dataset, and allowed use.
-3. Click **Edit knowledge**, change the title, summary, or scope, and save a draft.
-4. Click **Rebuild index**. Track the candidate build, verification, and behavior comparison in **Manage versions**.
-5. Activate the new version only after the release gate is satisfied. Existing responses and old tasks keep their original version references.
+1. Edit the title and text where allowed. Check whether the English description, tags, situations and steps still apply.
+2. Rebuild the index, or select a source under **Add knowledge** and build a version with a new name. Follow the job as it runs.
+3. Under **Manage versions**, verify the candidate and use **Try searching** to inspect several questions and tags.
+4. Compare behavior and obtain human review before replacing the active index. Candidate testing leaves the active version in use.
 
-![Knowledge edit and re-index flow](images/user-guide/en/en-16-knowledge-detail.png)
+Install the matching precomputed index for first use. Rebuild when you change the knowledge, embedding settings or retrieval version. See [knowledge and indexes](knowledge_and_indexes.en.md).
 
-Large sources can take a long time to rebuild. The background job remains available after closing the page.
+## 12. Inspect source samples for extraction
 
-## 8. Extract knowledge from an authorized source
+In **Knowledge extraction**, upload authorized material or enter a path the application server can read. Inspect the input before choosing the fields to retain.
 
-Extraction is an interactive workflow. The source adapter is not required to hard-code the final schema.
+![Two fictional records available for preview immediately after upload](images/user-guide/en/extraction.png)
 
-1. Open **Knowledge extraction workspace**.
-2. Upload an authorized file or enter a server-accessible path. Click **Inspect input** before asking the model to design fields.
-3. Expand **View source samples**. Check the record count, encoding, line positions, language, and turn boundaries.
-4. Describe the extraction goal, for example: `Extract therapist response strategies with verbatim source evidence.`
-5. Click **Ask model to propose fields and plan**. Review the unit definition, output fields, required evidence, and semantic review mode. Edit them in the form; keep the JSON area for advanced changes.
-6. Confirm the plan and click **Run sample**. Do not start the full run until the sample candidates have been read.
-7. Click **Preview candidates**. Check each field, source quote, and grounding status. Accept the sample or explain why it was skipped.
-8. Run the full extraction, preview the candidates again, and use **Handoff to governance**. A handoff creates candidates; it does not publish knowledge.
+1. Open **View source samples** and check the record count, wording and structure. Use **Change file** to replace the selection.
+2. Define the goal, extraction unit and output fields. For example, request a response strategy and the exact words supporting it.
+3. Asking the model to propose fields sends up to five samples. Review and confirm the plan, then run a small sample.
+4. Compare the candidates with their sources. Accept the sample only after checking the supporting quotes. Check again after changing the source or fields.
 
-![English source inspection](images/user-guide/en/en-18-extraction-inspect-expanded.png)
+The extracted candidates require review. Finishing the job leaves the active teaching knowledge unchanged.
 
-![English extraction plan](images/user-guide/en/en-19-extraction-plan.png)
+## 13. Review and revise in Expert studio
 
-![English trial candidates with grounded evidence](images/user-guide/en/en-21-extraction-candidates.png)
+Choose **Response review**, paste a fictional or de-identified exchange and click **Review response**. Return to the task through **Saved jobs** while it runs.
 
-The real trial generated fields for strategy, therapist response, client context, and evidence. The evidence quote was shown as `grounded` because it matched the source text. A model output is still a candidate until governance review approves it.
+![Quote 3 identifies the question in a Chinese training exchange](images/user-guide/en/expert.png)
 
-## 9. Review and govern candidates
+1. Read the draft, then expand the source observations. Choose **Quote 3** in the draft or a numbered reference in the review to locate the quoted words.
+2. Open **Retrieved candidates** and check relevance. Remove unsupported interpretations from your revision.
+3. Edit the expert revision and save. Reopen the task to inspect the draft and saved revisions.
+4. Export Markdown for reading. JSON also includes the input and task record. Treat both files as containing dialogue material.
 
-1. Open **Expert Studio** and select the appropriate local workspace role.
-2. In **Knowledge contribution**, inspect the structured candidate and its source evidence.
-3. Resolve duplicate, conflict, missing-evidence, and scope findings. Return a candidate when the source does not support the claim.
-4. Approve only when an authorized reviewer has checked the evidence and allowed use. The resulting release can then be indexed.
-5. Use **Response review** for therapist responses and **Feedback review** for user or learner feedback. Model review is an aid to supervision, not a clinical license or a formal human evaluation.
+**Feedback review** shows work assigned to the current profile. **Knowledge contribution** submits material for review. **Content lab** develops explicitly synthetic teaching dialogues.
 
-![Expert Studio](images/user-guide/en/en-12-expert.png)
+## 14. Design and assign a course
 
-## 10. Build and use a simulated patient
+Open **Courses & progress** as **Instructor**. Choose **Design & assign**. Describe your teaching goal or open the advanced editor and start with a template.
 
-1. Open **Training Studio**. Learners choose an approved scenario and click **Start training**. Instructors and researchers can switch roles and open the patient builder.
-2. Define the training goal, difficulty, risk boundary, and disclosure expectations.
-3. Generate online when you want a multi-stage draft. The workflow plans the case, writes a patient dossier, checks the scenario, and records the revision. You can also edit a dossier by hand.
-4. Add recent events, timing, impact, hidden concerns, and disclosure levels. These details make the patient reusable across sessions without changing the old case revision.
-5. Open **View and edit patient profile**, save a new revision, and review retrieved knowledge sources. A source entry can expand into its readable content and link back to the knowledge editor.
-6. Start a role-play. Review the session and debrief afterwards. High-risk scenarios still require human supervision.
+![A course draft with teaching objectives and observable behaviors](images/user-guide/en/course.png)
 
-If the scenario library is empty, install a separate simulation package using the [resource installation guide](resource_installation.en.md). The knowledge ZIP and BGE-M3 index do not include patient case dossiers.
+1. Set the title, competency, stage and level of difficulty.
+2. Write an observable behavior for each objective. For empathy, you might ask learners to reflect an explicitly expressed emotion and invite correction.
+3. Check the knowledge cards and micro-practices. Select an approved case, save the course and assign it to a learner label.
+4. Record that label so learners can open the assignment. Instructors can filter progress by the same label.
 
-![English simulation library](images/user-guide/en/en-11-simulation.png)
+A separate practice label such as “Group A” works well for a first exercise. See the [course guide](learning.en.md) for more settings.
 
-The scenario library distinguishes training type, difficulty, topic, and risk. Treat generated cases as drafts until a teacher checks the patient logic and repetition.
+## 15. Open an assignment as a learner
 
-## 11. Design a course and review learning progress
+Switch to **Learner** and enter the same label used for assignment. Click **Load progress**, find the course and read the next step.
 
-1. Open **Courses and learning progress** and switch to the instructor view.
-2. Ask the Course Agent to shape the audience, observable behavior, case difficulty, and practice order. Confirm the plan before assigning it.
-3. Start from a course template or an approved scenario set. Add knowledge cards, short exercises, response anchors, and a debrief prompt.
-4. Generate a batch only after checking coverage, risk, and duplicate warnings. Save the course version and assign it with a learner label.
-5. In learner view, load the assigned progress, read the knowledge card, answer a short exercise, and request AI feedback. Then use the same goal in a full simulated session.
-6. In instructor view, read the learner's original response, the model's evidence, and the rubric rationale. Record an independent observation and conclusion; keep it separate from the model score.
+![A learner’s assigned course and knowledge cards](images/user-guide/en/learner.png)
 
-![English learning workspace](images/user-guide/en/en-07-learning.png)
+1. Identify the target behavior. Read the knowledge card and decide which client words would make a response appropriate.
+2. Complete a micro-practice and open the full case. If you have an existing practice record, follow the prompt to link it.
+3. Return to the course to check submissions and instructor feedback. If a course is missing, verify the workspace and label.
 
-The course view is an agent-assisted planning surface. The teacher remains the person who selects cases, approves the course version, and interprets progress.
+The course page records assignments, submissions and feedback. Assessing learning outcomes requires a corresponding educational evaluation.
 
-## 12. Use Skills and durable Tasks
+## 16. Inspect skills and start a task
 
-1. Open **Automated tasks** when the job needs a plan, tools, a checkpoint, or a saved result.
-2. Describe the result in one sentence and choose an installed Skill when appropriate. Attach a de-identified file or paste text.
-3. The Agent may ask for speaker mapping, a schema decision, approval to write a resource, or a conflict resolution. Answer in **Progress & interaction** and resume the task.
-4. **Tasks & history** lists active, waiting, completed, and archived executions. It is a run history, not the normal Assistant conversation list.
+Open **Automated tasks** on the home page. To inspect available skills first, choose **Getting ready → Task skills** and follow the link to the registry.
 
-![English automated task workspace](images/user-guide/en/en-06-workflow.png)
+![Runtime requirements and a document structure check on the selected skill card](images/user-guide/en/skills.png)
 
-![English tasks and history](images/user-guide/en/en-09-tasks.png)
+1. Read the name, purpose and dependencies on the skill card. Click **Structural check** to display its documentation suggestions.
+2. Return to the task form and specify the expected output, evidence requirements and points where you want to confirm a decision.
+3. Pick an installed skill or let the agent choose one. Check the input, start the task and review the plan and results.
+4. Opening a saved task takes you to its progress or result. Check **Task result** and the number of tool calls. Expand **Task ID and execution records** to trace what happened.
 
-## 13. Check a change before release
+Readiness reports configured dependencies. The structure score checks headings and formatting. Assess actual performance by inspecting outputs, citations and failures.
 
-1. Open **Pre-release behavior check**.
-2. Establish a baseline with the same cases and rubric that will be used for the candidate.
-3. Compare the actual outputs, citations, failures, and changes against the baseline. Add a human conclusion.
-4. Do not activate a candidate when the baseline is missing or the comparison has not passed. A passing gate means that this case set did not show a configured regression; it is not evidence of clinical effectiveness.
+## 17. Resume interrupted work
 
-![English behavior check](images/user-guide/en/en-08-evaluation.png)
+Choose **Tasks & history** from the top navigation. Search by title or task ID and combine type and status filters.
 
-## 14. What the interface is protecting
+![Search and status filters in task history](images/user-guide/en/tasks.png)
 
-- Source text is retained as the reference. Model corrections are suggestions until a person verifies them.
-- Retrieval results are candidates. Open the source, allowed use, evidence tier, and language before using one.
-- Extraction candidates are separate from released knowledge. Sample review and governance are required for a release.
-- Patient profiles, scenarios, knowledge indexes, Skills, prompts, providers, and evaluation reports are versioned or referenced by the task record.
-- Risk-sensitive training and response review require qualified human oversight. The system does not diagnose, certify competence, or replace supervision.
+- **Active & attention** shows work in progress and items waiting for input or confirmation. Open the detail to check the current step.
+- Reopen completed work in **History**. Archiving keeps the result. Select **Restore** in **Archived** to return a task to the list for its current status.
+- **Training history** contains simulation transcripts. **Saved jobs** in Expert studio provides access to review versions and exports.
+- After a connection interruption, check the job status first. If it failed, retry the original task and check which stages finished.
+
+If history is missing after a restart, verify that `THERASKILL_AGENT_ROOT` points to the original workspace.
+
+## 18. Check a candidate before release
+
+**Pre-release checks** help maintainers compare the effect of changing a knowledge index or Skill on the same cases. This is separate from routine practice.
+
+![Selecting the candidate, baseline and cases for a comparison](images/user-guide/en/evaluation.png)
+
+1. Check the current version, cases and rubric. For an existing baseline, confirm its knowledge, model and task settings.
+2. Select the candidate. Keep the cases and rubric constant. Check the scope, services and expected cost before starting.
+3. Inspect output differences, especially evidence errors, boundary problems and regressions. Record the reviewer's judgment.
+4. After the required comparison and review, select the corresponding report under **Manage versions** to activate the candidate.
+
+These checks call model services. An integrity check or individual search provides technical verification only. See the [workflow guide](workflows.en.md).
+
+## 19. Use the mobile layout
+
+In portrait mode the home page uses two columns. The assistant and Simulation move conversation lists into a drawer to keep room for typing.
+
+![Home, assistant and simulation at phone width](images/user-guide/en/mobile.png)
+
+- Open the upper-left menu to choose a conversation or scenario. Tap the shaded area or select an item to return.
+- Use the training progress control to reach the practice details. After a session, jump directly to the review and follow a quote back to its turn.
+- Finish composing characters with your keyboard before sending. Paste and check longer materials line by line.
+- Changing the interface language preserves the original material. The phone browser must be able to reach the application.
+
+When the app runs on another computer, use your institution's controlled access method. On a phone, `127.0.0.1` addresses the phone itself.

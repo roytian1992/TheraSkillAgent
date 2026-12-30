@@ -194,6 +194,10 @@ def map_validation_report(
                     "key_turning_points",
                     "active_unresolved_threads",
                     "next_turn_setup",
+                    "recommended_actions",
+                    "risk_watchpoints",
+                    "source_evidence",
+                    "evidence_coverage",
                 )
                 if review_digest.get(key) is not None
             },

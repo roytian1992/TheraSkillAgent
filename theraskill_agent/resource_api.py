@@ -1,9 +1,11 @@
 """Knowledge/index routes on the existing workbench server."""
 import copy
 import os
+import time
 import uuid
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 
 import yaml
 from fastapi import APIRouter, HTTPException, Request
@@ -31,6 +33,7 @@ class ProviderBlockInput(BaseModel):
     endpoint: str | None = Field(default=None, max_length=2048)
     api_key: str | None = Field(default=None, max_length=4096)
     timeout_seconds: int | None = Field(default=None, ge=1, le=3600)
+    assistant_timeout_seconds: int | None = Field(default=None, ge=1, le=3600)
     max_output_tokens: int | None = Field(default=None, ge=1, le=1_000_000)
     temperature: float | None = Field(default=None, ge=0, le=2)
     reasoning_effort: str | None = Field(default=None, max_length=64)
@@ -80,21 +83,53 @@ def _provider_local_path() -> Path:
 
 
 def _candidate_block(kind: str, incoming: ProviderBlockInput | None) -> dict[str, Any]:
-    from domains.theraskill.provider_config import load_provider_registry
+    from domains.theraskill.provider_config import load_provider_registry, resolve_embedding_config, resolve_model_config
 
     registry = load_provider_registry()
     current = copy.deepcopy(dict(registry[kind]))
     if incoming is not None:
         values = incoming.model_dump(exclude_none=True)
-        # An empty key means "keep the currently configured key". This lets the UI
-        # keep credentials masked while still allowing model/URL edits.
-        if values.get("api_key") == "":
-            values.pop("api_key", None)
+        values["model"] = values["model"].strip()
+        base = values["base_url"] = values["base_url"].strip().rstrip("/")
+        if not values["model"]:
+            raise ValueError(f"{kind} model is required")
+        old_base = str(current.get("base_url") or "").rstrip("/")
+        if kind == "embedding":
+            # Clearing an override opts back into the standard endpoint. The
+            # merged YAML must not bring an earlier default endpoint back.
+            endpoint = (values.get("endpoint") or "").strip()
+            if "endpoint" not in incoming.model_fields_set and base == old_base:
+                endpoint = current.get("endpoint") or ""
+            if not endpoint or (base != old_base and endpoint == old_base + "/embeddings"):
+                endpoint = base + "/embeddings"
+            values["endpoint"] = endpoint
+        else:
+            values.pop("endpoint", None)
+            if "reasoning_effort" in values:
+                values["reasoning_effort"] = values["reasoning_effort"].strip()
+        destination = values.get("endpoint") or base
+        for address in (base, destination):
+            parsed = urlsplit(address)
+            if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username is not None:
+                raise ValueError(f"{kind} requires an HTTP(S) service URL without login details")
+            _ = parsed.port  # reject invalid ports before replacing a working file
+        if not values.get("api_key"):
+            previous = urlsplit(str(current.get("endpoint") or old_base) if kind == "embedding" else old_base)
+            target = urlsplit(destination)
+            # Keep a masked key only for the same service.
+            if (target.scheme, target.netloc) == (previous.scheme, previous.netloc):
+                values.pop("api_key", None)
+            else:
+                values["api_key"] = ""
+        if kind != "llm":
+            values.pop("assistant_timeout_seconds", None)
+        elif "assistant_timeout_seconds" in incoming.model_fields_set and incoming.assistant_timeout_seconds is None:
+            current.pop("assistant_timeout_seconds", None)
         current.update(values)
-    if kind == "embedding":
-        from domains.theraskill.provider_config import resolve_embedding_config
-        return resolve_embedding_config(current)
-    return current
+    candidate = resolve_embedding_config(current) if kind == "embedding" else resolve_model_config(current)
+    if kind == "llm" and "assistant_timeout_seconds" not in current:
+        candidate.pop("assistant_timeout_seconds", None)
+    return candidate
 
 
 def _write_provider_config(body: ProviderConfigWrite) -> Path:
@@ -117,8 +152,8 @@ def _write_provider_config(body: ProviderConfigWrite) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
     try:
-        temporary.write_text(yaml.safe_dump(payload, sort_keys=False, allow_unicode=True), encoding="utf-8")
-        os.chmod(temporary, 0o600)
+        with os.fdopen(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as stream:
+            yaml.safe_dump(payload, stream, sort_keys=False, allow_unicode=True)
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -294,7 +329,9 @@ def test_provider_config(body: ProviderConfigTest):
         for kind in kinds:
             incoming = body.llm if kind == "llm" else body.embedding
             candidate = _candidate_block(kind, incoming)
+            started = time.monotonic()
             results[kind] = check_provider(kind, live=True, config=candidate)
+            results[kind]["elapsed_ms"] = round(1000 * (time.monotonic() - started))
     except (ValueError, OSError) as exc:
         raise HTTPException(422, str(exc)) from None
     return {"status": "ok" if all(item.get("status") == "ok" for item in results.values()) else "error", "results": results}

@@ -316,6 +316,8 @@ def create_app(
     registry = ScenarioRegistry(
         resolved.scenario_registry_path,
         generated_registry_path=resolved.generated_scenario_registry_path,
+        first_install=(lambda: simulation_root() / "scenarios/scenario_registry.jsonl")
+        if "scenario_registry_path" not in resolved.model_fields_set else None,
     )
     engine = patient_engine
     if engine is None and resolved.initialize_llm_engine:
@@ -726,7 +728,7 @@ def create_app(
             raise HTTPException(status_code=403, detail="researcher role is required")
         return {
             "database_path": str(resolved.database_path),
-            "scenario_registry_path": str(resolved.scenario_registry_path),
+            "scenario_registry_path": str(registry.registry_path),
             "model_config_path": str(resolved.model_config_path),
             "llm_engine_enabled": service.patient_engine is not None,
             "therapist_engine_enabled": service.therapist_engine is not None,
@@ -855,11 +857,8 @@ def create_app(
         row = registry.register_generated(row)
         return {"scenario": scenario_public_digest(row, include_review_details=True), "quality": row["quality_report"], "synthetic": True}
 
-    @app.get("/scenarios/{scenario_id}/patient")
-    def get_patient(scenario_id: str, role: ActorRole = Depends(caller_role)) -> dict[str, Any]:
-        if role not in {ActorRole.INSTRUCTOR, ActorRole.RESEARCHER, ActorRole.SYSTEM}:
-            raise HTTPException(status_code=403, detail="patient design contains private case facts")
-        row = registry.get(scenario_id)
+    def dossier_source(scenario_id: str, language: SessionLanguage) -> tuple[dict[str, Any], dict[str, Any]]:
+        row = registry.get(scenario_id, language=language.value)
         try:
             bundle, _, _ = service._load_case_bundle(row, language=row.get("language") or "zh")
         except (KeyError, OSError, ValueError) as exc:
@@ -874,17 +873,25 @@ def create_app(
                     "Install the scenario's case and patient assets before opening the dossier."
                 ),
             ) from exc
+        return row, bundle
+
+    @app.get("/scenarios/{scenario_id}/patient")
+    def get_patient(scenario_id: str, role: ActorRole = Depends(caller_role),
+                    language: SessionLanguage = SessionLanguage.ZH) -> dict[str, Any]:
+        if role not in {ActorRole.INSTRUCTOR, ActorRole.RESEARCHER, ActorRole.SYSTEM}:
+            raise HTTPException(status_code=403, detail="patient design contains private case facts")
+        row, bundle = dossier_source(scenario_id, language)
         return {"scenario": scenario_public_digest(row, include_review_details=True), "revision": row.get("revision") or 1,
                 "patient": dossier_from_bundle(bundle, row).model_dump(mode="json"),
                 "grounding": (bundle.get("provenance") or {}).get("knowledge_grounding", {"status": "not_requested"}),
                 "bundle_sha256": row.get("bundle_sha256"), "synthetic": bool(row.get("synthetic"))}
 
     @app.post("/scenarios/{scenario_id}/fork", status_code=201)
-    def fork_patient(scenario_id: str, request: ScenarioForkRequest, role: ActorRole = Depends(caller_role)) -> dict[str, Any]:
+    def fork_patient(scenario_id: str, request: ScenarioForkRequest, role: ActorRole = Depends(caller_role),
+                     language: SessionLanguage = SessionLanguage.ZH) -> dict[str, Any]:
         if role not in {ActorRole.INSTRUCTOR, ActorRole.RESEARCHER, ActorRole.SYSTEM}:
             raise HTTPException(status_code=403, detail="patient copying requires instructor or researcher role")
-        source = registry.get(scenario_id)
-        bundle, _, _ = service._load_case_bundle(source, language=source.get("language") or "zh")
+        source, bundle = dossier_source(scenario_id, language)
         patient = dossier_from_bundle(bundle, source)
         request = PatientBuildRequest(brief=request.brief or source["scenario_brief"], patient=patient,
             scenario_family=source["scenario_family"], difficulty_band=source.get("difficulty_band") or "medium",

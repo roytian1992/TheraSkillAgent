@@ -28,18 +28,26 @@ def test_support_assistant_welcome_prompts(tmp_path):
         "updated_at": "2026-10-26T00:00:00Z",
     }
 
+    created = []
+    submissions = []
+
     def handle(route):
         path = route.request.url.split("/api/plugins/theraskill-support")[-1].split("?")[0]
         if path == "/health":
             data = {"status": "ok"}
         elif path == "/sessions" and route.request.method == "GET":
-            data = {"sessions": []}
+            data = {"sessions": [{"session_id": "previous", **{k: v for k, v in session.items() if k != "session_id"},
+                                  "title": "已结束的练习", "status": "completed"}]}
         elif path == "/sessions" and route.request.method == "POST":
-            data = session
+            created.append(f"fixture-{len(created)}")
+            data = dict(session, session_id=created[-1])
         elif path.endswith("/diagnostics"):
             data = {"session_id": "fixture-session", "generation_status": "idle", "job_id": None,
                     "knowledge_mode": "auto", "failure_stage": None, "error_code": "none",
                     "index": {"status": "missing"}, "llm_model": "mock-llm", "latency_ms": {}}
+        elif route.request.method == "POST" and "/messages" in path:
+            submissions.append(route.request.post_data_json)
+            data = {"session": dict(session, session_id=created[0])}
         else:
             data = session
         route.fulfill(status=200, content_type="application/json", body=json.dumps(data, ensure_ascii=False))
@@ -69,8 +77,25 @@ def test_support_assistant_welcome_prompts(tmp_path):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.route("**/api/plugins/theraskill-support/**", handle)
-            page.goto(f"http://127.0.0.1:{server.server_port}/theraskill/support/")
-            page.locator(".composer textarea").wait_for()
+            page.goto(f"http://127.0.0.1:{server.server_port}/theraskill/support/?draft=snippet")
+            editor = page.locator(".composer textarea")
+            page.locator(".composer textarea:enabled").wait_for()
+            assert editor.input_value() == "snippet"
+            assert "draft" not in page.url
+            assert len(created) == 1
+            editor.fill("片段甲")
+            page.locator(".new-session").click()
+            page.locator(".session-row:nth-child(3)").wait_for()
+            assert editor.input_value() == ""
+            editor.fill("片段乙")
+            page.locator(".session-row:not(.active) .session-select").filter(has_text="新对话").click()
+            assert editor.input_value() == "片段甲"
+            editor.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+            assert editor.input_value() == "片段甲"
+            editor.press("Shift+Enter")
+            assert editor.input_value().count("\n") == 1
+            assert not submissions
+            editor.fill("")
             page.get_by_role("button", name="仅模型", exact=True).click()
             assert page.get_by_role("button", name="仅模型", exact=True).get_attribute("aria-pressed") == "true"
             assert page.locator(".brand-row span").inner_text() == "助手"
@@ -82,11 +107,20 @@ def test_support_assistant_welcome_prompts(tmp_path):
             page.get_by_role("button", name="关闭诊断").click()
             page.screenshot(path=str(tmp_path / "assistant-welcome.png"), full_page=True)
             page.set_viewport_size({"width": 390, "height": 844})
+            page.locator(".sidebar").wait_for(state="hidden")
+            page.get_by_role("button", name="打开会话列表").click()
+            page.keyboard.press("Escape")
+            page.locator(".sidebar").wait_for(state="hidden")
+            page.get_by_role("button", name="打开会话列表").click()
             page.get_by_role("button", name="关闭侧栏").click(position={"x": 375, "y": 50})
             page.wait_for_timeout(250)
             page.locator(".composer textarea").wait_for()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             page.screenshot(path=str(tmp_path / "assistant-mobile.png"), full_page=True)
+            editor.fill("继续")
+            editor.press("Enter")
+            page.wait_for_function("!document.querySelector('.composer textarea').disabled")
+            assert len(submissions) == 1
             assert not errors, errors
             browser.close()
     finally:

@@ -29,6 +29,12 @@ python scripts/TheraSkill/serve_m3_reranker.py --model-dir /path/to/bge-m3-reran
 Export `THERASKILL_SUPERVISION_RERANK_PORT=18194` in the application terminal to rerank up to ten results. Unset it for fast search. Exact labels, scenario keys and titles skip reranking. Optional `THERASKILL_SUPERVISION_CONTEXT=1` reduces irrelevant matches but can miss valid questions. It is off by default. Record both options alongside the index version.
 
 
+### Browse by metadata
+
+In **Find knowledge**, leave the question empty and enter a tag or choose a topic, Skill or step. Click **Browse records**. The active or selected bilingual version returns the intersection of the filters in pages of up to 20, with a total count. This route makes no embedding requests and reports no similarity scores. English tags lead to the original Chinese principles.
+
+Add a question to search within the filtered set. With insufficient matches, keep the filters and clear the question to browse. For an empty intersection, remove the step or topic, then add criteria one at a time. Expand a result to inspect its passage, linked skills and match explanation.
+
 ## Build and activate
 
 Use released knowledge JSONL or the generic format in `schemas/knowledge.schema.json`.

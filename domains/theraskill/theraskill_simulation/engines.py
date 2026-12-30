@@ -31,18 +31,20 @@ class SimulationEngineError(RuntimeError):
 
 
 def _adapter_error(process: subprocess.CompletedProcess) -> str:
-    try:
-        payload = json.loads(process.stdout)
-        report_path = (payload.get("parsed_stdout") or {}).get("output")
-        if report_path and Path(report_path).is_file():
-            report = json.loads(Path(report_path).read_text(encoding="utf-8"))
-            error = report.get("error") or {}
-            if error.get("details"):
-                return f"{error.get('type', 'ModelError')}: {error['details']}"
-        if payload.get("stage"):
-            return f"{payload['stage']} failed. Check the saved runtime report and retry."
-    except (ValueError, OSError, AttributeError):
-        pass
+    # The reviewer exits with SystemExit(JSON), which writes its report to stderr.
+    for stream in (process.stdout, process.stderr):
+        try:
+            payload = json.loads(stream or "")
+            report_path = (payload.get("parsed_stdout") or {}).get("output")
+            if report_path and Path(report_path).is_file():
+                report = json.loads(Path(report_path).read_text(encoding="utf-8"))
+                error = report.get("error") or {}
+                if error.get("details"):
+                    return f"{error.get('type', 'ModelError')}: {error['details']}"
+            if payload.get("stage"):
+                return f"{payload['stage']} failed. Check the saved runtime report and retry."
+        except (ValueError, OSError, AttributeError, TypeError):
+            continue
     return process.stderr.strip() or process.stdout.strip() or "Runtime returned no error details"
 
 
@@ -1378,6 +1380,7 @@ class CommandBackedLLMSimulationReviewer:
             "risk_watchpoints": digest.get("risk_watchpoints") or [],
             "recommended_actions": digest.get("recommended_actions") or [],
             "evidence_coverage": digest.get("evidence_coverage") or {},
+            "source_evidence": digest.get("source_evidence") or [],
         }
         return ReviewResult(
             public_review=ReviewPublicView(
@@ -1393,5 +1396,5 @@ class CommandBackedLLMSimulationReviewer:
                 "review_digest": digest,
             },
             model_config_id=(output.get("model_config") or {}).get("model") or "hermes-default",
-            prompt_release_id="released_session_summary_and_reviewer_prompts_20260711",
+            prompt_release_id="released_session_summary_and_reviewer_prompts_practice_v3",
         )

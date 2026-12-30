@@ -24,6 +24,7 @@ export interface EvidenceSummary {
 
 /** Public retrieval status for one assistant turn; no report paths or raw text. */
 export interface RetrievalSummary {
+  primary_skill?: string
   retrieval_mode?: string
   retrieval_skipped?: boolean
   skip_reason?: string | null

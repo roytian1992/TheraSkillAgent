@@ -1,0 +1,62 @@
+/* Shared typography and keyboard controls for all four entry points. */
+:root {
+  --app-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans", system-ui, sans-serif;
+  font-family: var(--app-font);
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+body, button, input, textarea, select, optgroup { font-family: var(--app-font); }
+input::placeholder, textarea::placeholder { color: #596e67; opacity: 1; }
+button, summary, select { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; }
+input[type=checkbox], input[type=radio] { accent-color: #116858; }
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #318a82;
+  outline-offset: 3px;
+}
+:where(button, a, label) svg { flex-shrink: 0; }
+@media (max-width: 700px) {
+  input:not([type=checkbox], [type=radio]), select, textarea { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.answer-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 12px 0;
+  border-radius: 9px;
+  border: 1px solid #c5dbd4;
+  white-space: normal;
+  background: #fff;
+}
+.answer-table table { width: 100%; margin: 0; border-collapse: collapse; }
+.answer-table :is(td, th) {
+  text-align: left;
+  vertical-align: top;
+  font-size: 14px;
+  line-height: 1.65;
+  padding: 9px 11px;
+  color: #25453e;
+  white-space: pre-line;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  border: none;
+  border-bottom: 1px solid #dfebe7;
+}
+.answer-table th { color: #174e42; background: #e2f1eb; word-break: keep-all; }
+.answer-table tr:last-child td { border-bottom: none; }
+.answer-table tbody tr:nth-child(even) td { background: #f6faf8; }
+@media (max-width: 600px) {
+  .answer-table :is(th,td) { padding: 7px 6px; }
+  .answer-table th { min-width: 4.1em; }
+  .answer-table th:first-child { min-width: 3.1em; }
+  .answer-table th:last-child { min-width: 6em; }
+}

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 class ScenarioNotFoundError(KeyError):
@@ -13,13 +13,29 @@ class ScenarioNotFoundError(KeyError):
 
 
 class ScenarioRegistry:
-    def __init__(self, registry_path: str | Path, generated_registry_path: str | Path | None = None) -> None:
-        self.registry_path = Path(registry_path).resolve()
+    def __init__(self, registry_path: str | Path, generated_registry_path: str | Path | None = None,
+                 *, first_install: Callable[[], Path] | None = None) -> None:
+        self._registry_path = Path(registry_path).resolve()
+        self._first_install = first_install if not self._registry_path.is_file() else None
+        self._install_lock = threading.Lock()
         self.generated_registry_path = (
             Path(generated_registry_path).resolve() if generated_registry_path else None
         )
         self._overlay_cache: dict[str, dict[str, dict[str, Any]]] = {}
         self._generated_lock = threading.Lock()
+
+    @property
+    def registry_path(self) -> Path:
+        # A new workspace can receive its first resource through the UI while
+        # this process is running. Once selected, never switch a live registry.
+        if self._first_install is not None:
+            with self._install_lock:
+                if self._first_install is not None:
+                    installed = self._first_install()
+                    if installed.is_file():
+                        self._registry_path = installed.resolve()
+                        self._first_install = None
+        return self._registry_path
 
     def _generated_rows(self) -> list[dict[str, Any]]:
         if self.generated_registry_path is None or not self.generated_registry_path.exists():
@@ -77,9 +93,12 @@ class ScenarioRegistry:
         resolved = str(language or "zh")
         if resolved in {"zh", "mixed"}:
             return {}
+        registry_path = self.registry_path
+        if not registry_path.is_file():
+            return {}
         if resolved in self._overlay_cache:
             return self._overlay_cache[resolved]
-        overlay_path = self.registry_path.parent.parent / "locales" / resolved / "scenarios.pilot.jsonl"
+        overlay_path = registry_path.parent.parent / "locales" / resolved / "scenarios.pilot.jsonl"
         rows: dict[str, dict[str, Any]] = {}
         if overlay_path.exists():
             with overlay_path.open("r", encoding="utf-8") as handle:
@@ -97,12 +116,16 @@ class ScenarioRegistry:
         overlay = self._overlay(language).get(str(row.get("scenario_id")))
         if not overlay:
             return row
-        return {**row, **{key: value for key, value in overlay.items() if key != "language"}}
+        # The localized dossier and its digest belong to the same scenario.
+        # A copied case must use the language of that dossier.
+        return {**row, **overlay, "language": str(language)}
 
     def get(self, scenario_id: str, *, language: str = "zh") -> dict[str, Any]:
         for row in self._generated_rows():
             if row.get("scenario_id") == scenario_id:
                 return self._localized(row, language)
+        if not self.registry_path.is_file():
+            raise ScenarioNotFoundError(scenario_id)
         with self.registry_path.open("r", encoding="utf-8") as handle:
             for line in handle:
                 if not line.strip():

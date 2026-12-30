@@ -58,6 +58,8 @@
     "releases/*.json",
     ".github/workflows/*.yml",
     "resources/README.md",
+    "resources/tsa-simulation-demo-v2.zip",
+    "resources/tsa-simulation-demo-v2.zip.sha256",
     "resources/tsa-supervision-zh-en.zip",
     "resources/tsa-supervision-zh-en.zip.sha256",
     "resources/tsa-supervision-bge-m3.zip",

@@ -119,6 +119,10 @@ def _normalize_direct_block(kind: str, block: Mapping[str, Any], registry_path: 
     result.setdefault("provider", "openai-compatible")
     if kind == "llm" and not str(result.get("base_url") or "").strip():
         raise ProviderConfigError(f"provider llm base_url is required: {registry_path}")
+    if kind == "llm" and "assistant_timeout_seconds" in result:
+        value = result["assistant_timeout_seconds"]
+        if type(value) is not int or not 1 <= value <= 3600:
+            raise ProviderConfigError("assistant_timeout_seconds must be an integer from 1 to 3600")
     if kind == "embedding" and not str(result.get("base_url") or result.get("endpoint") or "").strip():
         raise ProviderConfigError(f"provider embedding base_url or endpoint is required: {registry_path}")
     return result

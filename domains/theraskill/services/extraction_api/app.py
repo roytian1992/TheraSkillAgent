@@ -580,6 +580,13 @@ def create_app(settings: ExtractionAPISettings | None = None) -> FastAPI:
         except (ValueError, OSError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    def source_preview(path: str | Path) -> dict[str, Any]:
+        return {
+            "source": inspect_source(path).to_dict(),
+            "samples": [item.to_dict() for item in sample_source(path, limit=5)],
+            "sample_limit": 5,
+        }
+
     @app.post("/v1/extraction/inspect")
     def inspect_input(
         request: InspectSourceRequest,
@@ -587,7 +594,7 @@ def create_app(settings: ExtractionAPISettings | None = None) -> FastAPI:
     ) -> dict[str, Any]:
         require_role(x_extraction_role)
         try:
-            return {"source": inspect_source(request.path).to_dict(), "samples": [item.to_dict() for item in sample_source(request.path, limit=5)], "sample_limit": 5}
+            return source_preview(request.path)
         except (OSError, ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -603,11 +610,11 @@ def create_app(settings: ExtractionAPISettings | None = None) -> FastAPI:
         path = upload_root / f"{uuid.uuid4().hex[:12]}_{safe_name}"
         path.write_text(request.text, encoding="utf-8")
         try:
-            info = inspect_source(path).to_dict()
+            preview = source_preview(path)
         except (OSError, ValueError, TypeError) as exc:
             path.unlink(missing_ok=True)
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return {"path": str(path), "filename": safe_name, "source": info}
+        return {"path": str(path), "filename": safe_name, **preview}
 
     @app.post("/v1/extraction/plans/suggest")
     def suggest_plan(request: SuggestPlanRequest,

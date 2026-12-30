@@ -2,12 +2,13 @@
 
 [English](deployment.en.md) · [离线安装](deployment_offline.zh.md) · [资源安装](resource_installation.zh.md) · [使用指南](user_guide.zh.md)
 
-本文适用于 `feature/skill-grounding` 分支的 `0.6.0rc4.dev4`。建议分开保存代码、可写工作区和模型权重。以下命令面向 Bash 或 zsh，工作区示例为 `$HOME/TheraSkill-bilingual`。
+本文适用于 `release/bilingual-retrieval` 分支的 `0.6.0rc4.dev7`。建议分开保存代码、可写工作区和模型权重。以下命令面向 Bash 或 zsh，工作区示例为 `$HOME/TheraSkill-bilingual`。
 
 | 需要的功能 | 运行条件 |
 |---|---|
 | 打开工作台、查看配置、导入和校验资源 | 应用和已构建的网页 |
-| 用中文、英文或标签检索督导原则 | 两个配套 ZIP、启用的混合索引、本地 BGE-M3 |
+| 按标签、主题、Skill 或步骤浏览 | 启用双语知识和配套索引，可在模型离线时浏览 |
+| 用中文或英文提问检索 | 上述两份资源和匹配的 BGE-M3 服务 |
 | 支持对话、模拟会谈、生成课程反馈 | 配置能访问的对话模型，按任务准备知识或场景 |
 | 对召回的候选进行二次排序 | 可选的本地 M3 重排服务，默认关闭 |
 
@@ -20,7 +21,7 @@
 使用 Python 3.11 或 3.12、Node.js 22.12 以上的 22.x 版本和 npm。在仓库根目录一次构建四个网页。常规运行只需 Python。
 
 ```bash
-git clone --single-branch --branch feature/skill-grounding \
+git clone --single-branch --branch release/bilingual-retrieval \
   https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
 cd TheraSkillAgent-bilingual
 git rev-parse HEAD
@@ -40,7 +41,7 @@ npm run build
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install ./theraskill_agent-0.6.0rc4.dev4-py3-none-any.whl
+python -m pip install ./theraskill_agent-0.6.0rc4.dev7-py3-none-any.whl
 ```
 
 ### macOS 上已有 Python 3.9 虚拟环境
@@ -72,6 +73,13 @@ theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge t
 ```
 
 本版索引标识为 `idx_77cd0068762c4be64bc5ee22`，含 362 条督导原则、1,842 个情境入口、647 对中英文标签和 2,690 个向量。62 张候选 Skill 卡中有 60 张已关联原则。也可以在工作台「知识与索引」分别导入知识包和索引包，验证后启用。
+
+练习用的虚构场景可单独安装。场景包提供同一案例的中英文版本。首次安装后重新打开「情景训练」即可查看。在有多个场景包的工作区，检查是否已明确选择其他场景目录。
+
+```bash
+(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
+theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
+```
 
 ## 4. 连接模型
 
@@ -108,9 +116,12 @@ llm:
   model: your-model-id
   base_url: http://127.0.0.1:8002/v1
   api_key: ""
+  assistant_timeout_seconds: 60
 ```
 
-`theraskill-agent provider list` 显示配置。`theraskill-agent provider check --kind llm --live` 会实际发送一次测试请求。工作台「测试当前配置」只测试连接，「测试通过后保存」需要两个连接都通过。已有密钥时，界面留空会保留原值。
+`theraskill-agent provider list` 显示配置。`theraskill-agent provider check --kind llm --live` 会实际发送一次测试请求。工作台「测试当前配置」只测试连接，「测试通过后保存」需要两个连接都通过。也可以在卡片上单独测试一个服务。同一服务留空保留已存密钥。更换协议、主机或端口后请按需重新填写密钥，保存空值会清除旧密钥。
+
+助手每次请求默认等待常规请求超时与 60 秒中较短的时长。使用慢速推理服务时，可在「模型与连接」单独调整助手请求超时。`llm.assistant_timeout_seconds` 接受 1 至 3600 的整数秒。一次任务可能包含多次请求。用实际模型完成一条去标识化的练习，根据耗时调整设置。
 
 ## 5. 启动和验收
 
@@ -136,7 +147,7 @@ curl -fsS http://127.0.0.1:5176/api/resources/readiness
 ```bash
 git branch --show-current
 git status --short
-git pull --ff-only origin feature/skill-grounding
+git pull --ff-only origin release/bilingual-retrieval
 source .venv/bin/activate
 python -m pip install -e .
 npm ci

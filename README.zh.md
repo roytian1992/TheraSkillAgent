@@ -1,17 +1,13 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev4** · [使用文档](docs/README.md) · [双语督导原则与 Skill 卡](resources/README.md)
+> **0.6.0rc4.dev7** · [使用文档](docs/README.md) · [双语督导原则与 Skill 卡](resources/README.md)
 
-TheraSkillAgent 是一个面向**心理咨询与心理治疗训练、研究和知识工程**的本地 Agent 工作台。
+TheraSkillAgent 是面向心理咨询训练的本地工作台。学员可以练习会谈，教师可以设计课程、查看原话和复核反馈。团队可以把去标识化的材料整理成可检索的督导知识。
 
-它把心理治疗知识、咨询对话处理、模拟来访者、咨询技能练习、专家审阅和课程评估连接成一条可复用的工作流。研究者可以从对话或其他授权材料中整理和抽取知识，教师可以创建课程和模拟患者，学习者可以进行会谈练习并获得结构化反馈，开发者可以通过 Skill、知识索引和可配置模型扩展整个平台。
+[图文使用指南](docs/user_guide.zh.md) · [首次安装](docs/resource_installation.zh.md) · [部署与模型配置](docs/deployment.zh.md) · [离线安装](docs/deployment_offline.zh.md) · [English](README.md)
 
-TheraSkillAgent 不是一个只会生成回复的聊天界面。它关注的是心理治疗训练中的**过程、证据、交互和复盘**：模型需要在合适的阶段提问、澄清、调用工具、等待确认，并把输入、知识来源、技能版本和评估结果保存下来。
+![工作台与八个专业工作区](docs/images/user-guide/workbench.png)
 
-界面从「助手」开始。用户可以先用自然语言说明问题、对话材料或教学目标，再由助手判断应该直接回答、检索知识、调用 Skill，还是进入可恢复的任务工作区；课程、知识和情景页面用于需要更细控制的后续工作。
-
-[图文使用指南](docs/user_guide.zh.md) · [安装](docs/deployment.zh.md) · [离线安装](docs/deployment_offline.zh.md) · [English](README.md)
-
-复杂设计和评审任务分阶段生成、核验与修复。患者和对话评估可查看后台进度、失败恢复；课程批次展示计划和覆盖。详见[证据检查与任务恢复](docs/workflows.zh.md)。
+首次使用可从「情景训练」打开小林的虚构案例，或在「知识与索引」按 `同伴压力` 浏览材料。向助手发送去标识化的片段后，可以检查它选择了哪项任务、检索了哪些候选依据，再打开原文判断是否适用。
 
 ## 它解决什么问题
 
@@ -140,16 +136,17 @@ export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
 theraskill-agent project init "$THERASKILL_AGENT_ROOT"
 theraskill-agent status --json
 
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256 && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
 theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
 theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
 theraskill-agent index verify --index tsa-supervision-bge-m3
 theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
 
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-打开 [工作台](http://127.0.0.1:5176/)。以上命令可在没有模型的情况下安装并启用资源。实际查询需要在另一终端[启动匹配的 BGE-M3 服务](docs/deployment.zh.md#4-连接模型)，再在工作台检索 `peer pressure`。使用对话功能前，在「模型与连接」配置对话模型。
+打开 [工作台](http://127.0.0.1:5176/)。启用资源后，在「知识与索引」把问题留空，在标签框输入 `peer pressure` 并查找。按条件浏览可独立运行。自然语言检索需要[匹配的 BGE-M3 服务](docs/deployment.zh.md#4-连接模型)。在「模型与连接」配置对话模型后再开始练习。
 
 每次重新打开终端时，请激活虚拟环境并导出相同的 `THERASKILL_AGENT_ROOT`。已有活动索引的工作区请按[版本管理说明](docs/knowledge_and_indexes.zh.md)切换。
 

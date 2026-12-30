@@ -12,7 +12,7 @@ export const importCase=(session_id:string,title:string)=>call<any>('/cases/impo
 export const listCases=()=>call<{cases:any[]}>('/cases')
 export const listReviewQueue=()=>call<any[]>('/reviews/queue')
 export const getReview=(id:string)=>call<any>(`/reviews/${id}`)
-export const getReviewProfile=()=>call<any>('/reviews/profile')
+export const getReviewProfile=()=>call<any>('/reviews/profile?optional=true')
 export const submitReviewDecision=(id:string,payload:Record<string,unknown>)=>call<any>(`/reviews/${id}/decision`,{method:'POST',body:JSON.stringify(payload)})
 export const createKnowledgeProposal=(payload:Record<string,unknown>)=>call<any>('/knowledge-proposals',{method:'POST',body:JSON.stringify(payload)})
 export const governanceIdentity=()=>call<any>('/governance/me')

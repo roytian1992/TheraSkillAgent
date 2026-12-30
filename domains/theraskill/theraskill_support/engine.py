@@ -46,7 +46,7 @@ _ARTIFACT_INTENT = {
     ),
     "response_review": (
         re.compile(r"\b(?:review|evaluate|critique|assess)\b.{0,90}\b(?:transcript|response|dialogue|conversation)\b", re.I | re.S),
-        re.compile(r"(?:审核|评估|点评|审阅).{0,45}(?:回应|回复|对话|逐字稿|会谈)", re.S),
+        re.compile(r"(?:审核|评估|点评|审阅|评阅).{0,45}(?:回应|回复|对话|逐字稿|会谈)", re.S),
     ),
 }
 
@@ -203,9 +203,10 @@ class LLMSupportEngine:
         extraction = load_yaml(self.extraction_config_path)
         local = load_yaml(self.model_config_path)
         resolved = merged_model_config(extraction, local)
-        # Interactive turns should fail visibly if the provider stalls; long
-        # extraction jobs retain their independently configured request budget.
-        resolved["timeout_seconds"] = min(int(resolved.get("timeout_seconds", 120)), 60)
+        # Fail fast by default. Slow local thinking models can opt in to a
+        # longer per-request wait independently of background extraction.
+        default_timeout = min(int(resolved.get("timeout_seconds", 120)), 60)
+        resolved["timeout_seconds"] = int(resolved.get("assistant_timeout_seconds", default_timeout))
         resolved["retry_attempts"] = 0
         self.client = OpenAICompatibleClient(resolved)
         self.model_name = self.client.model
@@ -457,6 +458,10 @@ class LLMSupportEngine:
             task_type = "support"
             if primary in {"synthetic-dialogue-builder", "therapy-response-reviewer"}:
                 primary = "emotional-support"
+        elif task_type in workflow_skills and primary != "risk-triage" and risk_level == "none_observed" and not immediate:
+            # The selected workflow and its knowledge lookup must agree. The
+            # explicit request and the model task both have to support it.
+            primary = workflow_skills[task_type]
         secondary = [
             str(item)
             for item in (raw.get("secondary_skills") or [])
@@ -937,6 +942,7 @@ class LLMSupportEngine:
             retrieved_unit_ids=unit_ids,
             retrieval_summary={
                 "hit_count": len(items),
+                "primary_skill": route.primary_skill,
                 "skill_state": bundle.get("skill_state"),
                 "retrieval_mode": bundle.get("retrieval_mode", "support_supervision"),
                 "research_condition": bundle.get("study_condition") or getattr(self, "research_condition", None) or "joint",

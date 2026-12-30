@@ -1,5 +1,6 @@
 """Regression cases for source coverage, retry checkpoints and evidence grounding."""
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -386,7 +387,11 @@ def test_identical_concurrent_workflows_cannot_overwrite_shared_checkpoints(tmp_
 def test_expert_response_review_separates_evidence_dimensions_and_recommendations(tmp_path):
     client = ArtifactClient()
     source = "Patient: I am worried. Therapist: Tell me more about that worry."
-    result = artifact_runner(tmp_path, client, "response_review", {"transcript_or_response": source}).run()
+    runner = artifact_runner(tmp_path, client, "response_review", {"transcript_or_response": source})
+    runner.job_id = "fixture-job"
+    result = runner.run()
+    progress = json.loads((tmp_path / "current-progress.json").read_text())
+    assert progress == {"job_id": "fixture-job", "stage": "review_check_1", "completed": 4}
     assert client.stages == ["evidence_1", "dimensions_1", "recommendations_1", "review_check_1"]
     report = result["structured_content"]["review_segments"][0]
     assert report["observations"][0]["quote"] in source
@@ -518,6 +523,10 @@ def test_platform_reviewer_adapter_runs_full_summary_and_gate_scripts(tmp_path, 
     coverage = reviewed.public_review.summary["evidence_coverage"]
     assert coverage["complete"] and coverage["source_turn_count"] == 18
     assert coverage["segment_count"] > 1
+    anchors = reviewed.public_review.summary["source_evidence"]
+    assert anchors and len(anchors) == len({(row["turn_id"], row["quote"]) for row in anchors})
+    assert all(any(turn["turn_id"] == item["turn_id"] and item["quote"] in turn["text"]
+                   for turn in source["transcript"]) for item in anchors)
     assert reviewed.public_review.findings[0]["evidence"][0]["turn_id"] == "t0"
     assert reviewed.public_review.gate_status == "fail"
     for client in clients.values():
@@ -538,3 +547,48 @@ def test_artifacts_have_readable_localized_text_and_main_content(tmp_path, langu
     assert "rationale" in result["structured_content"]
     assert result["structured_content"]["plan"]["learning_objectives"]
     assert result["structured_content"]["quality_review"]["approved"]
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+@pytest.mark.parametrize("kind", ["longitudinal_summary", "reviewer_gate"])
+def test_released_prompt_schema_includes_verifiable_evidence(lang, kind):
+    path = Path(__file__).resolve().parents[1] / "prompts" / "Simulation" / f"session_{kind}_{lang}.md"
+    prompt = path.read_text(encoding="utf-8")
+    schema, _ = json.JSONDecoder().raw_decode(prompt, prompt.index("{\n"))
+    quote, = schema["source_evidence"]
+    assert set(quote) == {"turn_id", "quote"}
+    if kind == "longitudinal_summary":
+        assert set(schema["session_longitudinal_summary"]) == set(SUMMARY_FIELDS)
+    else:
+        assert all(field in schema["review_gate"] for field in GATE_FIELDS)
+        assert schema["findings"][0]["evidence"] == [quote]
+
+
+def test_missing_citations_get_specific_repair_feedback_and_stay_mandatory():
+    transcript = [{"turn_id": "t1", "text": "an exact source quotation"}]
+    with pytest.raises(ValueError, match="source_evidence.*turn_id.*quote"):
+        validate_citations({"session_longitudinal_summary": {}}, transcript, "summary")
+    with pytest.raises(ValueError, match="JSON object"):
+        validate_citations([], transcript, "summary")
+    with pytest.raises(ValueError, match="gate status"):
+        validate_citations({"source_evidence": [{"turn_id": "t1", "quote": "source"}],
+                            "review_gate": ["pass"]}, transcript, "gate")
+
+
+@pytest.mark.parametrize("summary", [None, {"result": {"session_longitudinal_summary": {}}}])
+def test_platform_review_uses_public_practice_goals_without_hidden_states(summary):
+    payload = build_session_payload({
+        "source_schema_version": "theraskill_simulation_platform_runtime_export_v1",
+        "scenario": {"scenario_brief": "Initial meeting", "learner_role_card": {
+            "training_objectives": ["Invite the speaker to choose the topic."],
+            "unused": "private marker",
+        }},
+        "final_patient_state_memory": {"hidden_concerns": ["private marker"]},
+        "final_therapist_case_memory": {"hypotheses": ["private marker"]},
+        "therapist_continuation": {"therapist_utterance": "What matters today?", "internal": "private marker"},
+        "transcript": [{"text": "I am unsure.", "role": "patient", "metadata": {"note": "private marker"}}],
+    }, summary=summary)
+    assert "private marker" not in json.dumps(payload)
+    assert payload["practice_context"]["training_objectives"] == ["Invite the speaker to choose the topic."]
+    assert payload["therapist_continuation"] == {"therapist_utterance": "What matters today?"}
+    assert payload["transcript"][0]["text"] == "I am unsure."

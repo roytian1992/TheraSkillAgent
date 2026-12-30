@@ -287,3 +287,40 @@ def test_rewrite_branch_restores_live_turn_four_and_independent_private_history(
     assert "turn_0004" not in service.repository.branchable_turns("original")
     with pytest.raises(ValueError, match="restorable snapshot"):
         service.branch_before_turn("original", "turn_0004", "legacy")
+
+
+def test_review_failure_classifies_evidence_and_preserves_transcript_for_retry(tmp_path):
+    import json
+    from subprocess import CompletedProcess
+    from domains.theraskill.theraskill_simulation.engines import _adapter_error
+
+    report = tmp_path / "summary.json"
+    detail = "Analysis must cite supplied source evidence"
+    report.write_text(json.dumps({"error": {"type": "ValueError", "details": detail}}))
+    stderr = json.dumps({"stage": "session_summary", "parsed_stdout": {"output": str(report)}})
+    message = _adapter_error(CompletedProcess([], 1, stdout="", stderr=stderr))
+    assert message == "ValueError: " + detail
+
+    class Interrupted:
+        def review(self, snapshot):
+            raise RuntimeError(message + " " + str(report))
+
+    service = _service(tmp_path)
+    service.therapist_engine = _Therapist()
+    service.reviewer_engine = Interrupted()
+    source = service.create_session(scenario_id="scenario::review-test",
+                                    mode=SessionMode.HUMAN_CLIENT_ROLE_VS_THERAPIST)
+    sid = source.session.session_id
+    service.submit_turn(sid, text="I am worried about work.", actor=ActorRole.HUMAN_CLIENT_ROLE,
+                        idempotency_key="first")
+    original = service.complete_session(sid, defer_review=True).public_view.transcript
+    assert service.process_one_pending_review()
+    visible = service.export_session(sid)
+    assert visible["public_view"]["review"]["findings"][0]["code"] == "review_evidence_invalid"
+    assert str(report) not in json.dumps(visible)
+    service.reviewer_engine = _Reviewer()
+    service.retry_review(sid)
+    assert service.process_one_pending_review()
+    result = service.get_snapshot(sid).public_view
+    assert result.review.status == "complete"
+    assert result.transcript == original

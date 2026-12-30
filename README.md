@@ -1,15 +1,13 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev4** · [Documentation](docs/README.md) · [Bilingual principles and Skill cards](resources/README.md)
+> **0.6.0rc4.dev7** · [Documentation](docs/README.md) · [Bilingual principles and Skill cards](resources/README.md)
 
-TheraSkillAgent is a local agent workbench for **psychotherapy and counseling training, research, and therapeutic knowledge engineering**.
+TheraSkillAgent is a local workbench for counseling and psychotherapy training. Learners practice conversations, instructors design courses and review feedback against the transcript, and teams build searchable supervision materials from de-identified sources.
 
-It connects therapeutic knowledge, dialogue processing, simulated patients, counseling-skill practice, expert review, and course evaluation in one reusable workflow. Researchers can organize and extract knowledge from authorized conversations or other sources. Instructors can create courses and simulated patients. Learners can practice sessions and receive structured feedback. Developers can extend the system through skills, knowledge indexes, and configurable model providers.
+[Illustrated guide](docs/user_guide.en.md) · [First installation](docs/resource_installation.en.md) · [Deployment and models](docs/deployment.en.md) · [Offline installation](docs/deployment_offline.en.md) · [中文](README.zh.md)
 
-TheraSkillAgent is more than a chat interface that generates replies. It models the **process, evidence, interaction, and reflection** involved in psychotherapy training: an agent can ask for clarification, call tools, wait for approval, preserve checkpoints, and record the knowledge release, skill version, model configuration, and evaluation evidence used by a task.
+![The home page and eight workspaces](docs/images/user-guide/en/workbench.png)
 
-The interface starts with the **Assistant**. A user can describe a question, a dialogue file, or a teaching goal in natural language. The Assistant can answer directly, retrieve knowledge, call a Skill, or move the work into a durable workspace task when more control is needed. Courses, knowledge, and simulation pages remain available for detailed follow-up.
-
-[Illustrated guide](docs/user_guide.en.md) · [Deployment](docs/deployment.en.md) · [Offline installation](docs/deployment_offline.en.md) · [中文](README.zh.md)
+Try Lin’s fictional case in **Simulation**, or browse `peer pressure` in **Knowledge & indexes**. Send the assistant a de-identified excerpt, check which task it chose and open the retrieved passages to judge their relevance.
 
 ## What it is for
 
@@ -140,16 +138,17 @@ export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
 theraskill-agent project init "$THERASKILL_AGENT_ROOT"
 theraskill-agent status --json
 
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
+(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256 && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
 theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
 theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
 theraskill-agent index verify --index tsa-supervision-bge-m3
 theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
 
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-Open the [workbench](http://127.0.0.1:5176/). Installation and resource activation work without model services. To search, [start a matching BGE-M3 server](docs/deployment.en.md#4-connect-the-models) in another terminal, then try `peer pressure` in the knowledge workspace. Set up your chat model in **Models & connections** before starting a conversation.
+Open the [workbench](http://127.0.0.1:5176/). In **Knowledge & indexes**, leave the question blank, enter `peer pressure` in the tag field and search. Browsing by metadata works locally. Free-text searches require a [matching BGE-M3 service](docs/deployment.en.md#4-connect-the-models). Configure a chat model under **Models & connections** before starting a practice session.
 
 In each new terminal, activate the virtual environment and export the same `THERASKILL_AGENT_ROOT`. Follow the [versioning guide](docs/knowledge_and_indexes.en.md) when replacing an active index.
 

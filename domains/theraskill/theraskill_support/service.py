@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import socket
+import time
 import uuid
 from typing import Any, Callable
 
@@ -28,11 +31,24 @@ from .contracts import (
 )
 from .engine import SupportEngine
 from .safety import screen_safety_risk
-from .repository import SQLiteSupportRepository, SupportSessionNotFoundError
+from .repository import SQLiteSupportRepository, SupportSessionConflictError, SupportSessionNotFoundError
 
 
 class SupportOperationError(RuntimeError):
     pass
+
+
+def _worker_alive(job: SupportTurnJob) -> bool | None:
+    """Probe only local POSIX workers. Other hosts use the stale-job timeout."""
+    if not job.worker_pid or job.worker_host != socket.gethostname() or os.name != "posix":
+        return None
+    try:
+        os.kill(job.worker_pid, 0)
+    except ProcessLookupError:
+        return False
+    except (OSError, OverflowError):
+        return None
+    return True
 
 
 class SupportSessionService:
@@ -51,6 +67,7 @@ class SupportSessionService:
         self.knowledge_release_id = knowledge_release_id
         self.stale_job_seconds = max(30.0, float(stale_job_seconds))
         self.recover_pending_jobs()
+        self._next_recovery = time.monotonic() + 15
 
     @staticmethod
     def _event(
@@ -304,7 +321,7 @@ class SupportSessionService:
             evidence_summary=result.evidence_summary,
             retrieval_summary={key: result.retrieval_summary[key] for key in (
                 "retrieval_mode", "retrieval_skipped", "skip_reason", "hit_count",
-                "source_index_id", "knowledge_sha256", "research_condition",
+                "source_index_id", "knowledge_sha256", "research_condition", "primary_skill",
             ) if key in result.retrieval_summary},
             created_at=now,
         )
@@ -382,6 +399,9 @@ class SupportSessionService:
 
     def process_one_pending_job(self) -> bool:
         """Run one persisted job; safe for both startup recovery and polling workers."""
+        if time.monotonic() >= self._next_recovery:
+            self._next_recovery = time.monotonic() + 15
+            self.recover_pending_jobs()
         jobs = self.repository.list_pending_jobs()
         if not jobs:
             return False
@@ -521,7 +541,9 @@ class SupportSessionService:
         self, record: SupportSessionRecord, job: SupportTurnJob, error: str, *, stage: str | None = None
     ) -> None:
         record = self.repository.get(record.public.session_id)
-        if record.public.generation.job_id != job.job_id:
+        if (record.public.generation.job_id != job.job_id
+                or record.public.generation.status != GenerationStatus.PENDING
+                or self.repository.get_job(job.job_id).attempts != job.attempts):
             return
         now = utc_now()
         public = record.public.model_copy(
@@ -575,14 +597,19 @@ class SupportSessionService:
         now = utc_now()
         recovered = 0
         for job in self.repository.list_active_jobs():
-            if (now - job.updated_at).total_seconds() < self.stale_job_seconds:
+            # Unclaimed turns stay queued. A live thinking model can legitimately
+            # spend longer on a turn than the threshold for abandoned jobs.
+            if job.status != JobStatus.RUNNING:
+                continue
+            alive = _worker_alive(job)
+            if alive or (alive is None and (now - job.updated_at).total_seconds() < self.stale_job_seconds):
                 continue
             try:
                 record = self.repository.get(job.session_id)
                 if record.public.generation.job_id == job.job_id:
-                    self._mark_failed(record, job, "generation_interrupted_by_restart")
+                    self._mark_failed(record, job, "generation_interrupted_by_restart", stage="interrupted")
                     recovered += 1
-            except (KeyError, SupportSessionNotFoundError, SupportOperationError):
+            except (KeyError, SupportSessionNotFoundError, SupportSessionConflictError, SupportOperationError):
                 continue
         return recovered
 
@@ -624,6 +651,8 @@ class SupportSessionService:
             update={
                 "status": JobStatus.PENDING,
                 "attempts": job.attempts + 1,
+                "worker_pid": None,
+                "worker_host": None,
                 "updated_at": now,
                 "error": None,
             }

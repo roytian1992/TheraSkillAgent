@@ -15,6 +15,8 @@ SUPERVISION_PACKAGES = {
     'resources/tsa-supervision-zh-en.zip': 'd308a1d21d18f6bab75df5b7dd702a87dd464e74df726ff46ff0b7b3b11e9c34',
     'resources/tsa-supervision-bge-m3.zip': '091f0a5f6b57f1f5cffefbff2ef9ee19074c1c34d92bb0732e56b520e73472b9',
 }
+DEMO_PACKAGE = {'resources/tsa-simulation-demo-v2.zip': 'd810ad1ef74c86e99e0beb33696a41954cd85cbe9b942d890cb6deb6e1a492c0'}
+DISTRIBUTED_PACKAGES = {**SUPERVISION_PACKAGES, **DEMO_PACKAGE}
 SECRET = re.compile(r'(?:(?<![A-Za-z0-9])sk-(?:proj-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)')
 EXCLUDED_PARTS = {'__pycache__', 'node_modules', 'dist', '.pytest_cache', '.venv', 'artifacts', 'data', 'state', 'sessions', 'memories', 'logs'}
 
@@ -33,8 +35,8 @@ def inventory(root=ROOT):
             raise ValueError(f'symlink not permitted in source inventory: {relative}')
         data = path.read_bytes()
         checksum = hashlib.sha256(data).hexdigest()
-        if relative in SUPERVISION_PACKAGES:
-            if checksum != SUPERVISION_PACKAGES[relative]:
+        if relative in DISTRIBUTED_PACKAGES:
+            if checksum != DISTRIBUTED_PACKAGES[relative]:
                 raise ValueError(f'unexpected supervision archive: {relative}')
             expected = f'{checksum}  {path.name}\n'
             if path.with_name(path.name + '.sha256').read_text() != expected:

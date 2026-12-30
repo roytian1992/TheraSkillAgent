@@ -123,6 +123,24 @@ def test_personal_support_request_is_not_routed_to_synthetic_dialogue(monkeypatc
     assert authored.task_type == "synthetic_construction"
 
 
+@pytest.mark.parametrize("primary", ["therapy-response-reviewer", "emotional-support"])
+def test_chinese_assistant_starter_selects_review_skill_without_overriding_safety(monkeypatch, primary) -> None:
+    raw = {"primary_skill": primary, "task_type": "response_review", "risk_level": "none_observed"}
+    monkeypatch.setattr("domains.theraskill.theraskill_llm.chat_json_with_repair", lambda *a, **kw: raw)
+    engine = LLMSupportEngine.__new__(LLMSupportEngine)
+    engine.client = object()
+    engine.routing_prompt = "route"
+    engine.max_runtime_prompt_tokens = 12000
+    record = SimpleNamespace(workflow="support", output_language="zh")
+    starter = "请评阅以下已去标识化会谈中的治疗师回应，指出有效之处、潜在问题和可替代的表达，并说明依据。"
+    decision, _ = engine._route(record, starter, None, [])
+    assert (decision.task_type, decision.primary_skill) == ("response_review", "therapy-response-reviewer")
+    personal, _ = engine._route(record, "同学们都去参加活动，我不知道怎么拒绝。", None, [])
+    assert (personal.task_type, personal.primary_skill) == ("support", "emotional-support")
+    urgent, _ = engine._route(record, starter + "我今晚打算自杀。", None, [])
+    assert urgent.primary_skill == "risk-triage"
+
+
 def test_public_evidence_summary_exposes_source_and_boundary() -> None:
     summary = LLMSupportEngine._public_evidence_summary({
         "retrieval_config": {"version": "hybrid-test"},

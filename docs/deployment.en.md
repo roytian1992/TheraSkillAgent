@@ -2,12 +2,13 @@
 
 [中文](deployment.zh.md) · [Offline installation](deployment_offline.en.md) · [Resource installation](resource_installation.en.md) · [User guide](user_guide.en.md)
 
-This guide covers `0.6.0rc4.dev4` on `feature/skill-grounding`. Keep your checkout, writable workspace and model weights in separate directories. The examples use Bash or zsh and `$HOME/TheraSkill-bilingual` for the workspace.
+This guide covers `0.6.0rc4.dev7` on `release/bilingual-retrieval`. Keep your checkout, writable workspace and model weights in separate directories. The examples use Bash or zsh and `$HOME/TheraSkill-bilingual` for the workspace.
 
 | Goal | Requirements |
 |---|---|
 | Open the workbench, inspect settings, import and verify resources | Application and built web assets |
-| Find supervision principles by Chinese or English queries and tags | Both ZIPs, the selected hybrid index and local BGE-M3 |
+| Browse by tag, topic, Skill or step | Install the supervision pair and activate its index. Models may be offline |
+| Search using a question in Chinese or English | The active pair and a matching BGE-M3 service |
 | Run support conversations, simulations or generate course feedback | A configured chat model and the knowledge or scenarios needed for the task |
 | Rerank retrieved candidates | Optional local M3 reranker, disabled by default |
 
@@ -20,7 +21,7 @@ Choose a source or wheel installation. For an offline Ubuntu 22.04 x86_64 server
 Use Python 3.11 or 3.12, Node.js 22.x starting at 22.12, and npm. Build all four web apps from the repository root. Only Python is required at runtime.
 
 ```bash
-git clone --single-branch --branch feature/skill-grounding \
+git clone --single-branch --branch release/bilingual-retrieval \
   https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
 cd TheraSkillAgent-bilingual
 git rev-parse HEAD
@@ -40,7 +41,7 @@ Run these commands from the delivery directory. The wheel includes four web apps
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install ./theraskill_agent-0.6.0rc4.dev4-py3-none-any.whl
+python -m pip install ./theraskill_agent-0.6.0rc4.dev7-py3-none-any.whl
 ```
 
 ### Existing Python 3.9 virtual environment on macOS
@@ -72,6 +73,13 @@ theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge t
 ```
 
 The expected index ID is `idx_77cd0068762c4be64bc5ee22`. It covers 362 supervision principles, 1,842 situation keys, 647 bilingual tag pairs and 2,690 vectors. Of the 62 candidate Skill cards, 60 have explicit links to principles. The workbench also supports importing the knowledge and index ZIPs separately, verifying them and selecting the index.
+
+The optional practice archive contains one fictional case with Chinese and English views. Open **Simulation** again after the first installation. If multiple packs are installed, check whether a different scenario directory was explicitly selected.
+
+```bash
+(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
+theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
+```
 
 ## 4. Connect the models
 
@@ -108,9 +116,12 @@ llm:
   model: your-model-id
   base_url: http://127.0.0.1:8002/v1
   api_key: ""
+  assistant_timeout_seconds: 60
 ```
 
-`theraskill-agent provider list` inspects the configuration. `theraskill-agent provider check --kind llm --live` sends one real test request. In the workbench, testing checks the connection without writing settings. The combined test-and-save action requires both connections to pass. Leaving the key field empty preserves an existing key.
+`theraskill-agent provider list` inspects the configuration. `theraskill-agent provider check --kind llm --live` sends one real test request. In the workbench, testing checks the connection without writing settings. The combined test-and-save action requires both connections to pass. Each service card also has a separate test. A blank key keeps the current one for the same service. After changing scheme, host or port, enter a key if needed. Saving a blank field removes the previous key.
+
+By default an assistant request waits for the shorter of the general timeout and 60 seconds. For slow reasoning services, set the assistant request timeout separately under **Models & connections**. `llm.assistant_timeout_seconds` accepts integer seconds from 1 to 3600. A task may involve several requests. Time a de-identified example before choosing a value.
 
 ## 5. Start and verify the workbench
 
@@ -136,7 +147,7 @@ Stop this application instance. Back up the workspace, including `configs/`, `da
 ```bash
 git branch --show-current
 git status --short
-git pull --ff-only origin feature/skill-grounding
+git pull --ff-only origin release/bilingual-retrieval
 source .venv/bin/activate
 python -m pip install -e .
 npm ci
