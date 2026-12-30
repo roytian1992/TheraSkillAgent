@@ -12,6 +12,8 @@ The current release was exercised in an isolated project using complete user pat
 
 The acceptance project had no separate simulation package installed, so the Training Studio correctly showed zero available scenarios. Simulation resources are installed separately from knowledge and index resources. Install a scenario ZIP and restart the workbench before starting practice. A registry-only entry without its case bundle may be listed for catalog work, but opening its patient dossier now returns an actionable installation message instead of an internal server error.
 
+I also sent one fictional supervision prompt through the local Qwen3.8-27B service. The submit endpoint returned `202` in about 48 ms, and the asynchronous response completed in about 90 seconds. Diagnostics reported about 53.2 seconds for routing, 1.5 seconds for retrieval, and 35.9 seconds for response generation. This is a single local observation, not a latency guarantee. Deterministic checks and retrieval are suitable for immediate interaction. Slower generation keeps a job state that can be reopened from the session.
+
 ![Manual acceptance: workbench](images/user-guide/manual-home-20261230.png)
 
 ![Manual acceptance: knowledge search](images/user-guide/manual-knowledge-search-20261230.png)
