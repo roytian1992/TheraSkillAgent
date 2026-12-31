@@ -8,8 +8,8 @@ Examples:
     --plan-output work/demo.plan.json --dry-run
 
   python scripts/run_dynamic_extraction.py \
-    --source data.jsonl --plan work/demo.plan.json \
-    --model-config configs/model_config.local.yaml \
+    --source examples/input/cpsycoune_demo.json --plan work/demo.plan.json \
+    --model-config "$MODEL_CONFIG" \
     --output work/units.jsonl --manifest work/manifest.json
 """
 

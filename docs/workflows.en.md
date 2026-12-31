@@ -20,8 +20,6 @@ Task type, status, and keyword filters work together with pagination. Trial extr
 
 This view combines skill workflows, extraction, expert review/content generation, and course scenario batches. Simulation sessions, micro-practice, standalone patient generation, transcript analysis, and index jobs remain in their respective workspaces. If one source is unavailable, the page identifies it while keeping the other sources accessible.
 
-Automated tests use temporary directories and synthetic API responses. For manual acceptance runs, start an isolated project as described in the [deployment guide](deployment.en.md). Test labels come from explicit record metadata, never from guessing based on a task's title.
-
 ## Interactive skill tasks
 
 Open Automated tasks, describe a goal and supply text, a local path or an uploaded file. Select an installed skill or let the model select from the catalog. The executor reads the complete `SKILL.md` and asks the model to choose a registered tool, ask a question or finish. Reference files can be read through a tool.
@@ -38,36 +36,36 @@ The CLI shares the same task store:
 theraskill-agent task create skill --goal 'Organize this text and preserve its source' \
   --language en --inputs '{"text":"Example text","skill":"transcript-normalizer"}'
 theraskill-agent task list
-theraskill-agent task show TASK_ID
-theraskill-agent task respond TASK_ID --values '{"answer":"Additional information"}'
-theraskill-agent task retry TASK_ID
-theraskill-agent task cancel TASK_ID
+```
+
+Set `TASK_ID` to the ID shown in the list. Pick the single command that applies to its current state. Supply the requested fields for `respond`. Use `cancel` only to stop the task.
+
+```bash
+theraskill-agent task show "${TASK_ID:?Set the selected task ID}"
+theraskill-agent task respond "$TASK_ID" --values '{"answer":"Additional information"}'
+theraskill-agent task retry "$TASK_ID"
+theraskill-agent task cancel "$TASK_ID"
 ```
 
 Creation and resume commands run until completion, failure or a pause for interaction. Service tasks can be inspected in the browser. Stale concurrent edits return a conflict and require a refresh.
 
 ## Source to active knowledge
 
-Choose knowledge extraction in Automated tasks:
+Choose knowledge extraction in **Automated tasks** for general structured knowledge. The bilingual supervision library requires a specific schema, tags and step links. Mixing generic extraction records into it will fail. Follow [editing and rebuilding](knowledge_and_indexes.en.md#3-edit-and-rebuild) to revise its principles. Use a separate workspace for unrelated materials.
 
 1. Inspect and sample the source. The model proposes task-specific fields, evidence fields and rules from the actual samples.
 2. Edit the schema/plan and confirm a sample run.
 3. Inspect actual outputs, evidence and provenance before confirming full extraction. Return to the plan or request replanning when necessary.
 4. Review the full result and confirm handoff to expert governance.
 5. Complete candidate structuring, deduplication, adjudication, validation and a preview release. Evaluate the preview against a baseline and obtain human review before promotion.
-6. Return to the original task with a promoted release containing every candidate from this task. Supply the base knowledge JSONL matching the active index. The workflow verifies its fingerprint, merges the base corpus with the published delta, and builds a new index.
+6. Return to the original task with a promoted release containing every candidate from this task. If a general index is active, supply its matching base knowledge JSONL. The workflow verifies its fingerprint, merges the base corpus with the published delta, and builds a new index.
 7. Evaluate the candidate index against a baseline, review the report, then enter its ID and explicitly confirm activation in the original task.
 
 Sample and full runs have separate durable child jobs. Repeated dispatch uses stable request IDs. Source changes prevent continued extraction under the old plan. Governance, promotion and activation remain explicit actions.
 
 **Knowledge & indexes** also supports independent import, construction, verification and search. A device with no active index can bootstrap its first selection. Changing an existing selection requires a passing reviewed report through the UI, tasks and CLI. File integrity verification and behavioral evaluation are separate checks. Restoring the previous active selection does not create a new candidate.
 
-```bash
-theraskill-agent knowledge activate --index CANDIDATE_DIRECTORY_ID \
-  --behavior-report REVIEWED_REPORT_ID
-theraskill-agent skill install /path/to/candidate --overwrite \
-  --behavior-report REVIEWED_REPORT_ID
-```
+Each operation needs its own reviewed report. Activate an index with the matching report in **Manage versions**. For a skill replacement, check the candidate directory and skill report in **Automated tasks**. In the CLI use `knowledge activate` or `skill install` with the corresponding report ID in `--behavior-report`.
 
 ## Pre-release checks and gates
 
@@ -97,9 +95,9 @@ Workflow forms offer file uploads, installed resource/release/report selectors a
 
 Behavior cases can be edited as forms. Engineering checks include actual completion, required tools, all required evidence families and consumption of scripted clarification answers. Saved reports retain actual execution traces. Runtime source fingerprints also bind reports to the code under evaluation.
 
-The retrieval panel uses the production skill search path, 13 editable default cases, 1–4 concurrent requests and 1–10 repetitions. Inspect channel warnings, hard-filter checks and P50/P95. Optional human grades range from 0 to 3; identify the annotator and export the case/judgment JSON to preserve them. Unjudged Recall/nDCG are unavailable. Small samples are not latency guarantees. English-only synthetic-construction coverage is a known data gap, shown explicitly.
+The retrieval panel uses the production skill search path, 13 editable default cases, 1–4 concurrent requests and 1–10 repetitions. Inspect channel warnings, hard-filter checks and P50/P95. Optional human grades range from 0 to 3; identify the annotator and export the case/judgment JSON to preserve them. Unjudged Recall/nDCG are unavailable. Small samples are not latency guarantees.
 
-Upload a skill ZIP to inspect readiness before installation, or run `theraskill-agent skill check SKILL_NAME`. A missing adapter is actionable and never triggers dependency installation. `skill.run_script` requires explicit approval, accepts contained Python scripts only and records complete output files. It executes locally with permissions of the application user; it is not an operating-system sandbox. Context-budget pauses preserve history; answer the requested budget question to continue.
+Upload a skill ZIP to inspect readiness before installation, or run `theraskill-agent skill check transcript-normalizer`. A missing adapter is actionable and never triggers dependency installation. `skill.run_script` requires explicit approval, accepts contained Python scripts only and records complete output files. It executes locally with permissions of the application user; it is not an operating-system sandbox. Context-budget pauses preserve history; answer the requested budget question to continue.
 
 ## Evidence checks and recovery
 
@@ -133,8 +131,10 @@ Skill improvement uses the selected Skill, its references, input text and failur
 
 The support assistant summarizes messages as they leave its recent context window and persists the summarized-message position. Short-message conversations therefore retain earlier context without repeatedly summarizing all history.
 
-### Stored state and current limits
+### Where to check progress
 
-Back up the existing application data directory. New state includes patient/course stage checkpoints, transcript review runs/jobs, extraction failure traces and expert generation checkpoints. These contain source or synthetic case content and stay with local application data, outside the Git source release.
+- Open recent jobs in the transcript workspace to recover progress and completed windows.
+- Expert studio displays the current stage while a job runs. When it finishes, expand the stage history to see which steps reused earlier results.
+- Track index builds and verification in **Knowledge & indexes**. Review course generation and coverage checks on the course page.
 
-Transcript jobs appear in the transcript page's recent-job list; they are not yet aggregated into the global Tasks Center. Expert intermediate checkpoints support retry, while its page shows the completed stage trace rather than live stage progress. Course coverage currently uses one bounded whole-batch review; exceeding its context budget leaves it needing review. This upgrade does not add an independent semantic verifier to every real-time patient utterance, redesign complex query understanding, or automate acceptance of Skill behavior evaluations.
+Include checkpoints and task records in the [workspace backup](deployment.en.md#6-update-and-recover). They may contain source materials and session text. Keep them separate from the source code.

@@ -2,7 +2,7 @@
 
 ## 中文
 
-本目录供心理咨询技能训练与督导研究的本地开发使用。知识和索引两份 ZIP 共享同一个知识源摘要。先按[安装说明](../docs/resource_installation.zh.md)配置 BGE‑M3，再在新的工作区安装。知识与索引均可通过工作台或命令行验证。
+本目录供心理咨询技能训练与督导研究的本地开发使用。知识和索引两份 ZIP 共享同一个知识源摘要。先[安装应用](../docs/deployment.zh.md)，再按[资源说明](../docs/resource_installation.zh.md)导入并启用。浏览标签无需启动模型。自然语言查询需要匹配的 BGE‑M3 服务。
 
 | 文件 | 内容 |
 |---|---|
@@ -19,7 +19,7 @@
 
 ## English
 
-The knowledge and index ZIPs are paired local development resources for psychotherapy training and supervision research. Follow the [installation guide](../docs/resource_installation.en.md) for a fresh workspace. Each archive has a SHA‑256 sidecar.
+The knowledge and index ZIPs are paired local development resources for psychotherapy training and supervision research. [Install the app](../docs/deployment.en.md), then [add the resources](../docs/resource_installation.en.md). You can browse by tag offline. For natural-language queries, connect the matching BGE-M3 service. Each archive has a SHA‑256 sidecar.
 
 The optional `tsa-simulation-demo-v2.zip` provides one fictional teaching case in both languages. Open Simulation again after installing it.
 

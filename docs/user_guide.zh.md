@@ -1,8 +1,8 @@
 # TheraSkillAgent 图文使用指南
 
-[English](user_guide.en.md) · [首次安装](resource_installation.zh.md) · [部署与模型配置](deployment.zh.md) · [全部文档](README.md)
+[English](user_guide.en.md) · [安装应用](deployment.zh.md) · [安装知识与场景](resource_installation.zh.md) · [全部文档](README.md)
 
-适用于 `0.6.0rc4.dev7`。本指南用虚构案例演示如何练习会谈、对照原话评阅回应、为学员安排课程和管理督导知识。
+本指南用虚构案例演示如何练习会谈、对照原话评阅回应、为学员安排课程和管理督导知识。
 
 ## 1. 从工作台开始
 

@@ -1,8 +1,8 @@
 # TheraSkillAgent illustrated user guide
 
-[中文](user_guide.zh.md) · [First installation](resource_installation.en.md) · [Deployment and models](deployment.en.md) · [All guides](README.md)
+[中文](user_guide.zh.md) · [Install the app](deployment.en.md) · [Install resources](resource_installation.en.md) · [All guides](README.md)
 
-For `0.6.0rc4.dev7`. This guide uses fictional material to walk through counseling practice, review against a transcript, course assignments and supervision knowledge.
+This guide uses fictional material to walk through counseling practice, review against a transcript, course assignments and supervision knowledge.
 
 ## 1. Start at the workbench
 

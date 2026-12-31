@@ -2,7 +2,7 @@
 
 [English](deployment.en.md) · [离线安装](deployment_offline.zh.md) · [资源安装](resource_installation.zh.md) · [使用指南](user_guide.zh.md)
 
-本文适用于 `release/bilingual-retrieval` 分支的 `0.6.0rc4.dev7`。建议分开保存代码、可写工作区和模型权重。以下命令面向 Bash 或 zsh，工作区示例为 `$HOME/TheraSkill-bilingual`。
+GitHub 默认分支为 `main`。以下命令适用于 Bash。代码或安装包、可写工作区和模型权重可以分别放在自己选择的目录。端口使用随应用提供的默认值。
 
 | 需要的功能 | 运行条件 |
 |---|---|
@@ -16,70 +16,57 @@
 
 源码和 wheel 任选一种。无网的 Ubuntu 22.04 x86_64 服务器可直接使用[离线安装包](deployment_offline.zh.md)。
 
-### 从 Git 安装
+### 从 Git 或源码 ZIP 安装
 
-使用 Python 3.11 或 3.12、Node.js 22.12 以上的 22.x 版本和 npm。在仓库根目录一次构建四个网页。常规运行只需 Python。
+推荐使用 Python 3.11 或 3.12、Node.js 22.x（至少 22.12）和 npm。用 `python3 --version` 检查解释器，必要时将下文的 `python3` 换成本机对应命令。常规运行无需 Node.js。
+
+新克隆时，先在任意空目录打开终端。末尾的 `.` 指当前目录，命令会跟随仓库默认分支。输出应显示 `main...origin/main`。
 
 ```bash
-git clone --single-branch --branch release/bilingual-retrieval \
-  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
-cd TheraSkillAgent-bilingual
-git rev-parse HEAD
-python3.12 -m venv .venv
+git clone https://github.com/roytian1992/TheraSkillAgent.git .
+git status --short --branch
+```
+
+若已解压源码 ZIP 或已经克隆，直接进入含有 `pyproject.toml` 和 `package-lock.json` 的根目录。从这里安装应用并构建四个网页。
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 npm ci
 npm run build
 ```
 
-源码 ZIP 用户可直接进入解压后的仓库根目录，从创建虚拟环境开始。制作 wheel 时，先完成网页构建，再执行 `python -m pip install build` 和 `python -m build`。缺少任一网页或入口引用的脚本、样式时，构建会停止。
-
 ### 从 wheel 安装
 
-在交付目录执行。wheel 内含四个网页，模型启动脚本在 `scripts/TheraSkill/`，双语资源在 `resources/`。单独取得 wheel 时，可从相同提交的源码补齐这两个目录。
+在只含一个应用 wheel 的交付目录中执行。wheel 已含四个网页。若只取得 wheel，请从匹配的交付包或源码中补齐 `resources/` 和 `scripts/TheraSkill/`，供导入资源和启动本地模型使用。
 
 ```bash
-python3.12 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install ./theraskill_agent-0.6.0rc4.dev7-py3-none-any.whl
+python -m pip install ./theraskill_agent-*-py3-none-any.whl
 ```
-
-### macOS 上已有 Python 3.9 虚拟环境
-
-退出旧环境。用 `python3.12 -m venv .venv312` 新建目录，再执行 `source .venv312/bin/activate` 和 `python --version`。确认是新解释器后，继续上面的安装步骤。macOS 可以用 `shasum -a 256` 代替 `sha256sum`。
 
 ## 2. 初始化独立工作区
 
-首次安装请选择空目录。在以后每个应用终端中重新激活虚拟环境并导出同一个 `THERASKILL_AGENT_ROOT`。也可在子命令之前传 `--project /绝对路径`。
+在上一步的目录中继续。可预先将 `THERASKILL_AGENT_ROOT` 设为自选的绝对路径。未设置时，以下示例在当前目录旁创建同名加 `-workspace` 的目录，需要对上级目录有写权限。首次安装用空目录，已有用户应指向原来的工作区。
 
 ```bash
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+export THERASKILL_AGENT_ROOT="${THERASKILL_AGENT_ROOT:-${PWD}-workspace}"
 theraskill-agent project init "$THERASKILL_AGENT_ROOT"
 theraskill-agent status --json
 ```
 
-检查返回的 `version` 和 `project_root`。`project init` 仅补齐缺少的模板。知识、索引、状态和本机配置保存在工作区。旧工作区的配置会继续生效，升级时应核对实际的模型参数。
+检查 `version` 和 `project_root`。应用只补齐缺少的模板。知识、索引、任务和本机配置保存在工作区。以后每次启动都在应用目录激活 `.venv` 并导出相同的工作区路径。移动源码或更换安装目录后，请显式指定原工作区。单条命令也可使用 `theraskill-agent --project "$THERASKILL_AGENT_ROOT" status --json`。
 
-## 3. 安装双语知识和索引
+## 3. 安装知识、索引与场景
 
-从包含 `resources/` 的目录执行。校验、安装和完整性验证均可离线完成。最后一条命令用于**首次启用空工作区**。已有活动索引时，请按[版本切换流程](knowledge_and_indexes.zh.md)提交效果对比和复核记录。
+按[资源安装指南](resource_installation.zh.md)选择一种方式。
 
-```bash
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
-theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
-theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
-theraskill-agent index verify --index tsa-supervision-bge-m3
-theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
-```
+- **[命令行](resource_installation.zh.md#5-命令行安装)**　在包含 `resources/` 的目录校验并导入知识和索引。需要练习案例时再安装场景包。
+- **[网页](resource_installation.zh.md#2-在网页安装资源)**　先按第 5 步启动工作台，打开「知识与索引 → 添加知识」，逐个导入 ZIP、验证并启用。按标签浏览可在连接模型之前完成。
 
-本版索引标识为 `idx_77cd0068762c4be64bc5ee22`，含 362 条督导原则、1,842 个情境入口、647 对中英文标签和 2,690 个向量。62 张候选 Skill 卡中有 60 张已关联原则。也可以在工作台「知识与索引」分别导入知识包和索引包，验证后启用。
-
-练习用的虚构场景可单独安装。场景包提供同一案例的中英文版本。首次安装后重新打开「情景训练」即可查看。在有多个场景包的工作区，检查是否已明确选择其他场景目录。
-
-```bash
-(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
-theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
-```
+首次启用后应看到 362 条原则。已有活动索引的工作区请按[版本切换流程](knowledge_and_indexes.zh.md)处理。
 
 ## 4. 连接模型
 
@@ -87,10 +74,11 @@ theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.z
 
 索引已预计算。自然语言查询仍需编码。随包配置指向 `http://127.0.0.1:18193/v1/embeddings`，使用 BGE-M3、CLS 池化和 1,024 维归一化向量。[资源安装指南](resource_installation.zh.md)列出了权重摘要、配置及其他端点的重建步骤。
 
-若没有已匹配的服务，在**独立模型环境**中准备完整本地模型目录，并在另一终端从源码或交付目录运行以下命令。参考环境为 PyTorch 2.7.1、sentence-transformers 5.2.0、transformers 4.53.3、FastAPI 0.115.9、Uvicorn 0.40.0。脚本仅在 CPU 上加载本地权重，前台运行，需保持该终端打开。
+若没有已匹配的服务，在**独立模型环境**中准备完整本地模型目录，并在另一终端从源码或交付目录运行以下命令。参考环境为 PyTorch 2.7.1、sentence-transformers 5.2.0、transformers 4.53.3、FastAPI 0.115.9、Uvicorn 0.40.0。将 `BGE_MODEL_DIR` 设为该模型目录的绝对路径。脚本在 CPU 上加载本地权重，需保持该终端打开。
 
 ```bash
-python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+python scripts/TheraSkill/serve_local_bge.py \
+  --model-dir "${BGE_MODEL_DIR:?请先设置本机 BGE-M3 权重目录}" --port 18193
 ```
 
 回到**应用环境**测试。第一条查询检验英文别名，预期命中 `T33`。第二条检验双语标签交集和 Skill 步骤，预期命中 `A1`。
@@ -105,7 +93,7 @@ theraskill-agent index search --runtime --index tsa-supervision-bge-m3 \
   --filters '{"tags_all":["willingness","试行"],"skill_step":"assent-outcome.1"}'
 ```
 
-若使用可选重排，另开一个终端启动服务，并在启动工作台前导出 `THERASKILL_SUPERVISION_RERANK_PORT=18194`。见[重排和严格模式](knowledge_and_indexes.zh.md)与[检索验证](retrieval_validation.zh.md)。
+若使用可选重排，另开一个终端启动服务，并在启动工作台前导出 `THERASKILL_SUPERVISION_RERANK_PORT=18194`。见[本地重排与情境判断](knowledge_and_indexes.zh.md#6-可选的本地重排)。
 
 ### 对话模型
 
@@ -142,20 +130,35 @@ curl -fsS http://127.0.0.1:5176/api/resources/readiness
 
 ## 6. 更新与恢复
 
-先停止本次应用，备份工作区及其 `configs/`、`data/`、`state/`、`skills/local/` 和 `artifacts/`。在源码根目录确认分支正确、工作树干净，再更新并重建网页。
+先停止应用并备份整个工作区，包括 `configs/`、`data/`、`state/`、`skills/local/` 和 `artifacts/`。Git 用户在源码根目录运行 `git status --short --branch`。先保存本地改动，确认工作树干净。
+
+### 曾经只克隆过其他分支
+
+仅当本地没有跟踪 `origin/main` 时执行一次。以下命令假设远端名为 `origin`。若已有 `main` 缺少上游，可切换后用 `git branch --set-upstream-to=origin/main main` 设置。目录名可保持原样，分支由 Git 管理。
 
 ```bash
-git branch --show-current
-git status --short
-git pull --ff-only origin release/bilingual-retrieval
+git remote set-branches --add origin main
+git fetch origin
+git switch main
+git status --short --branch
+```
+
+### 日常更新
+
+确认当前是 `main...origin/main` 后，按当前上游快进更新。若 Git 提示分叉，请先核对本地提交。使用自定义工作区时，运行前恢复原来的 `THERASKILL_AGENT_ROOT`。最后一行仅用于已安装配套索引的工作区。
+
+```bash
+git pull --ff-only
 source .venv/bin/activate
 python -m pip install -e .
 npm ci
 npm run build
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+export THERASKILL_AGENT_ROOT="${THERASKILL_AGENT_ROOT:-${PWD}-workspace}"
 theraskill-agent status --json
 theraskill-agent index verify --index tsa-supervision-bge-m3
 ```
+
+使用 wheel 或源码 ZIP 时，请在独立目录安装新版并指向备份后的原工作区。再次启动前核对 `project_root`。
 
 更新代码与切换知识版本分开操作。已安装同一资源时直接验证即可。新版本应先在独立工作区验证，再根据[工作流说明](workflows.zh.md)切换。恢复时将已验证的应用版本与同一时间的工作区备份配对使用。
 

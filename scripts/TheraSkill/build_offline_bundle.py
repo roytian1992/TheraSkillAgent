@@ -110,20 +110,23 @@ def build_bundle(output: Path, runtime_archive: Path, version: str) -> Path:
         (staging / "README.md").write_text(
             f"""# TheraSkillAgent offline bundle {version}
 
-This ZIP installs the application without network access or a preinstalled
-Python 3.11+ interpreter. It includes a relocatable Python runtime, its Linux
-shared libraries, Python wheels, four web apps, the paired bilingual knowledge
-and BGE-M3 index ZIPs, the fictional bilingual practice case and CPU model launchers. Supply model weights and a
-separate model environment. No clinical records or credentials are included.
+## 中文
 
-On Ubuntu 22.04 x86_64, run `sha256sum -c SHA256SUMS`, then
-`./install_offline.sh --target "$HOME/TheraSkill-bilingual"`.
-Follow the offline guide to install the resource ZIPs and activate the paired index
-in that new workspace. Start the UI using
-`"$HOME/TheraSkill-bilingual/start_offline.sh" --host 127.0.0.1 --port 5176`.
+适用于 Ubuntu 22.04 x86_64。已解压的用户请从[离线安装指南](docs/deployment_offline.zh.md)
+的内部文件校验步骤开始。按需选择安装目录，随后安装配套的知识、索引和虚构练习案例。
+参见[图文使用指南](docs/user_guide.zh.md)和[全部文档](docs/README.md)。
 
-See `docs/deployment_offline.en.md` or `docs/deployment_offline.zh.md`.
-The illustrated guides are `docs/user_guide.en.md` and `docs/user_guide.zh.md`.
+## English
+
+For Ubuntu 22.04 x86_64. With this archive extracted, start at the internal
+checksum step in the [offline guide](docs/deployment_offline.en.md). Choose an
+installation directory, then install the paired knowledge and index archives
+and the optional fictional practice case. See the [illustrated guide](docs/user_guide.en.md)
+and [all guides](docs/README.md).
+
+The bundle provides Python, Linux libraries, application and dependency wheels,
+four built web apps and CPU model launchers. Supply the model environment and
+weights separately. No clinical records or credentials are included.
 """,
             encoding="utf-8",
         )

@@ -76,8 +76,6 @@ cp "$BUNDLE_DIR/start_offline.sh" "$TARGET/start_offline.sh"
 chmod 755 "$TARGET/start_offline.sh"
 mkdir -p "$TARGET/docs"
 cp -a "$BUNDLE_DIR/docs/." "$TARGET/docs/"
-cp "$BUNDLE_DIR/docs/deployment_offline.en.md" "$TARGET/OFFLINE_DEPLOYMENT.en.md"
-cp "$BUNDLE_DIR/docs/deployment_offline.zh.md" "$TARGET/OFFLINE_DEPLOYMENT.zh.md"
 chmod 600 "$TARGET/configs/theraskill/providers.local.example.yaml"
 
 cat <<EOF
@@ -90,6 +88,5 @@ Open http://127.0.0.1:5176/ and use Models & connections to configure and test
 the existing LLM and embedding services. The workbench can start before model
 configuration; model-backed tasks need the relevant connection to pass its test.
 Install the paired ZIPs in $BUNDLE_DIR/resources/ to enable bilingual retrieval.
-See $TARGET/docs/deployment_offline.en.md or .zh.md for model and resource setup.
-Illustrated guides: $TARGET/docs/user_guide.en.md and user_guide.zh.md.
+Setup and illustrated guides: "$TARGET/docs/README.md"
 EOF

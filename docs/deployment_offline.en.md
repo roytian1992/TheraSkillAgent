@@ -2,31 +2,41 @@
 
 [中文](deployment_offline.zh.md) · [Source and wheel installation](deployment.en.md) · [Resource settings](resource_installation.en.md)
 
-The `0.6.0rc4.dev7` bundle targets **Ubuntu 22.04 x86_64**. It includes CPython 3.12.7, Linux shared libraries, application and dependency wheels, four built web apps, the bilingual knowledge and index ZIPs, a fictional bilingual case, model launchers and guides in both languages. The installer uses its own Python and `pip --no-index`. The host needs Bash, tar, unzip and sha256sum.
+The offline bundle targets **Ubuntu 22.04 x86_64**. It includes CPython 3.12.7, Linux shared libraries, application and dependency wheels, four built web apps, the bilingual knowledge and index ZIPs, a fictional bilingual case, model launchers and guides in both languages. The installer uses its own Python and `pip --no-index`. The host needs Bash, tar, unzip and sha256sum.
 
 Provide model weights, a separate model environment, credentials and any simulation data you need. Installing the app, verifying resources and opening the workbench all work without a model connection.
 
 ## 1. Extract and install in a new directory
 
-Keep the offline ZIP and its `.sha256` file together. The examples use separate directories for the extracted `BUNDLE` and the app installation at `THERASKILL_AGENT_ROOT`. The installer rechecks the internal files.
+Open Bash in a directory with one offline ZIP and its matching `.sha256` file. The example extracts into a new directory named after the ZIP. To choose a different location, set `BUNDLE` to an absolute path that does not exist yet. If you have already extracted the archive, go to the directory containing `install_offline.sh` and skip the first block.
 
 ```bash
-ARCHIVE=TheraSkillAgent-0.6.0rc4.dev7-ubuntu22.04-x86_64.zip
-sha256sum -c "$ARCHIVE.sha256"
-export BUNDLE="$HOME/TheraSkill-offline-dev7"
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
-unzip -q "$ARCHIVE" -d "$BUNDLE"
-cd "$BUNDLE"
-sha256sum -c SHA256SUMS
-bash ./install_offline.sh --target "$THERASKILL_AGENT_ROOT"
+archives=("$PWD"/TheraSkillAgent-*-ubuntu22.04-x86_64.zip)
+if [[ ${#archives[@]} == 1 && -f "${archives[0]}" ]]; then
+  ARCHIVE="${archives[0]}"
+  BUNDLE="${BUNDLE:-${ARCHIVE%.zip}}"
+  sha256sum -c "$ARCHIVE.sha256" &&
+    mkdir -- "$BUNDLE" &&
+    unzip -q "$ARCHIVE" -d "$BUNDLE" &&
+    cd "$BUNDLE"
+else
+  echo "Expected exactly one offline ZIP in this directory" >&2
+fi
 ```
 
-## 2. Install the resource pair and optional scenario
-
-Continue in the extracted bundle using the installed CLI. In a new terminal, set the two directory variables again. The final command is for first activation in an empty workspace.
+Check that verification succeeded and the current directory contains `SHA256SUMS`. Keep the installation and its data separate from the extracted bundle. You may set `THERASKILL_AGENT_ROOT` to an empty directory using its absolute path. The default is a sibling of the extracted folder with `-workspace` appended to its name. Record the `Project` path printed by the installer.
 
 ```bash
-cd "$BUNDLE"
+export THERASKILL_AGENT_ROOT="${THERASKILL_AGENT_ROOT:-${PWD}-workspace}"
+sha256sum -c SHA256SUMS &&
+  bash ./install_offline.sh --target "$THERASKILL_AGENT_ROOT"
+```
+
+## 2. Install knowledge, the index and an optional case
+
+Continue in the extracted directory. In a new terminal, return to this directory and set `THERASKILL_AGENT_ROOT` to the `Project` path printed by the installer. The last command is for first activation.
+
+```bash
 CLI="$THERASKILL_AGENT_ROOT/.runtime/bin/theraskill-agent"
 "$CLI" --project "$THERASKILL_AGENT_ROOT" status --json
 "$CLI" --project "$THERASKILL_AGENT_ROOT" knowledge install --archive resources/tsa-supervision-zh-en.zip
@@ -45,11 +55,11 @@ For a practice scenario, install the optional ZIP. Open **Simulation** again to 
 
 ## 3. Connect BGE-M3 and the chat model
 
-If a matching BGE-M3 service is unavailable, activate the model environment in another terminal. Run the following command with a complete local weight directory. Keep the process running. Match the revision and endpoint to the [prebuilt index](resource_installation.en.md).
+If a matching BGE-M3 service is unavailable, open a second terminal in the extracted directory. Activate the model environment and set `BGE_MODEL_DIR` to the absolute path of the complete local weight directory. Keep the process running. Match the revision and endpoint to the [prebuilt index](resource_installation.en.md).
 
 ```bash
-cd "$HOME/TheraSkill-offline-dev7"
-python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+python scripts/TheraSkill/serve_local_bge.py \
+  --model-dir "${BGE_MODEL_DIR:?Set the local BGE-M3 weights directory}" --port 18193
 ```
 
 Return to the app terminal from step 2. The following check calls the local embedding service and should retrieve `T33`.

@@ -87,9 +87,7 @@
     "docs/user_guide.zh.md",
     "docs/workflows.en.md",
     "docs/workflows.zh.md",
-    "docs/images/user-guide/**/*",
-    "docs/retrieval_validation.zh.md",
-    "docs/retrieval_validation.en.md"
+    "docs/images/user-guide/**/*"
   ],
   "exclude": [
     "**/__pycache__/**",

@@ -1,13 +1,13 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev7** · [使用文档](docs/README.md) · [双语督导原则与 Skill 卡](resources/README.md)
+> [快速开始](#快速开始) · [使用文档](docs/README.md) · [双语督导原则与 Skill 卡](resources/README.md) · [版本记录](CHANGELOG.md)
 
 TheraSkillAgent 是面向心理咨询训练的本地工作台。学员可以练习会谈，教师可以设计课程、查看原话和复核反馈。团队可以把去标识化的材料整理成可检索的督导知识。
 
-[图文使用指南](docs/user_guide.zh.md) · [首次安装](docs/resource_installation.zh.md) · [部署与模型配置](docs/deployment.zh.md) · [离线安装](docs/deployment_offline.zh.md) · [English](README.md)
+[图文使用指南](docs/user_guide.zh.md) · [安装应用](docs/deployment.zh.md) · [安装知识与场景](docs/resource_installation.zh.md) · [离线安装](docs/deployment_offline.zh.md) · [English](README.md)
 
 ![工作台与八个专业工作区](docs/images/user-guide/workbench.png)
 
-首次使用可从「情景训练」打开小林的虚构案例，或在「知识与索引」按 `同伴压力` 浏览材料。向助手发送去标识化的片段后，可以检查它选择了哪项任务、检索了哪些候选依据，再打开原文判断是否适用。
+[装好资源](docs/resource_installation.zh.md)后，可从「情景训练」打开小林的虚构案例，或在「知识与索引」按 `同伴压力` 浏览材料。向助手发送去标识化的片段后，可以检查它选择了哪项任务、检索了哪些候选依据，再打开原文判断是否适用。
 
 ## 它解决什么问题
 
@@ -51,7 +51,7 @@ flowchart LR
 
 ## 从备课到练习与反馈
 
-在「课程与学习进展」中，可以先和课程 Agent 讨论教学目标，再从双语课程起点调整目标、知识卡与短练习，最后分配已审核的模拟案例。学员先练一段回应，再进入完整会谈，保存反思，并查看对应自己原话的反馈。课程 Agent 的交互边界和确认流程见[课程 Agent 设计](docs/learning.zh.md)。
+在「课程与学习进展」中，可以先和课程 Agent 讨论教学目标，再从双语课程起点调整目标、知识卡与短练习，最后分配已审核的模拟案例。学员先练一段回应，再进入完整会谈，保存反思，并查看对应自己原话的反馈。
 
 平台配置的 LLM 按目标逐项评阅，结合课程量规和适用的检索知识，校验对话及知识引文；未观察到的行为不强行打分。教师判断独立保留，进展同时记录提示条件、案例难度和量规版本。详见[课程与学习指南](docs/learning.zh.md)。
 
@@ -105,89 +105,46 @@ flowchart LR
 
 ## 快速开始
 
-以下命令面向首次安装。使用 Python 3.11 或 3.12 和 Node.js 22.12+，从仓库根目录构建四个网页。macOS 可用 `shasum -a 256` 替代 `sha256sum`。已有 Python 3.9 环境时，参见[macOS 环境设置](docs/deployment.zh.md#macos-上已有-python-39-虚拟环境)。
+从 Git 安装推荐使用 Python 3.11 或 3.12、Node.js 22.x（至少 22.12）和 npm。若已下载安装包，请直接阅读 [wheel 部署](docs/deployment.zh.md) 或 [Ubuntu 离线安装](docs/deployment_offline.zh.md)。
 
-[源码与 wheel 部署](docs/deployment.zh.md) · [Ubuntu 22.04 离线包](docs/deployment_offline.zh.md) · [资源安装与重建](docs/resource_installation.zh.md)
+### 1. 取得源码
+
+在自己选定的空目录里打开终端。末尾的 `.` 表示当前目录。Git 默认检出 `main`。已有源码时，从仓库根目录继续下一步。已有安装请按[更新说明](docs/deployment.zh.md#6-更新与恢复)操作。
 
 ```bash
-git clone --single-branch --branch release/bilingual-retrieval \
-  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
-cd TheraSkillAgent-bilingual
-git rev-parse HEAD
-python3.12 -m venv .venv
+git clone https://github.com/roytian1992/TheraSkillAgent.git .
+git status --short --branch
+```
+
+### 2. 启动工作台
+
+确认 `python3 --version` 符合要求。以下命令使用已有的 `THERASKILL_AGENT_ROOT`。未设置时，工作区与源码目录同级，名称在源码目录名后加 `-workspace`。可提前将变量设为任意可写的绝对路径。请记下 `status` 返回的 `project_root`，以后继续使用同一目录。
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 npm ci
 npm run build
-
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+export THERASKILL_AGENT_ROOT="${THERASKILL_AGENT_ROOT:-${PWD}-workspace}"
 theraskill-agent project init "$THERASKILL_AGENT_ROOT"
 theraskill-agent status --json
-
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256 && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
-theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
-theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
-theraskill-agent index verify --index tsa-supervision-bge-m3
-theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
-theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
-
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-打开 [工作台](http://127.0.0.1:5176/)。启用资源后，在「知识与索引」把问题留空，在标签框输入 `peer pressure` 并查找。按条件浏览可独立运行。自然语言检索需要[匹配的 BGE-M3 服务](docs/deployment.zh.md#4-连接模型)。在「模型与连接」配置对话模型后再开始练习。
+### 3. 导入知识和练习案例
 
-每次重新打开终端时，请激活虚拟环境并导出相同的 `THERASKILL_AGENT_ROOT`。已有活动索引的工作区请按[版本管理说明](docs/knowledge_and_indexes.zh.md)切换。
+打开[工作台](http://127.0.0.1:5176/)，在「知识与索引 → 添加知识」依次选择 `resources/` 中的[知识、索引与可选场景](resources/README.md)。按[图文说明](docs/resource_installation.zh.md)验证并启用索引。
 
-## 模型配置
+- **浏览知识**　问题留空，在标签框输入 `peer pressure` 并点「浏览条目」。应看到条目 `T33`。浏览无需模型。
+- **自然语言检索**　按[模型配置](docs/deployment.zh.md#4-连接模型)接入与索引匹配的 BGE-M3。
+- **练习会谈**　在「模型与连接」测试对话模型，进入「情景训练」打开已安装的虚构案例。
 
-对话和向量检索分别配置。配套索引使用下方的本地 BGE-M3 参数。其他端点可按[资源安装说明](docs/resource_installation.zh.md)从同一知识源重建索引。
-
-```yaml
-active:
-  llm: local_llm
-  embedding: local_embedding
-
-llm:
-  model: 你的LLM模型名
-  base_url: https://你的LLM服务/v1
-  api_key: ""
-
-embedding:
-  model: bge-m3
-  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
-  base_url: http://127.0.0.1:18193/v1
-  endpoint: http://127.0.0.1:18193/v1/embeddings
-  encoding_format: base64
-  workers: 1
-  batch_size: 32
-```
-
-本机配置放在工作区的 `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.local.yaml`。对话模型使用 OpenAI 兼容接口，本地 BGE-M3 服务返回 1024 维向量。
-
-也可以使用 CLI 检查配置：
-
-```bash
-theraskill-agent provider list
-theraskill-agent provider check --kind llm --live
-theraskill-agent provider check --kind embedding --live
-```
-
-## 知识资源和索引
-
-仓库内的 `examples/knowledge/demo.jsonl` 是一个小型格式示例，可以在没有模型的情况下建立词法索引：
-
-```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
-theraskill-agent index verify --index demo-v1
-theraskill-agent index search --index demo-v1 --query uncertainty
-```
-
-[双语督导知识包与索引](resources/README.md)含 362 条候选原则、1,842 个场景入口、647 对中英文标签和预计算的 BGE-M3 向量。应用提供 62 张候选 Skill 卡。训练材料仍待专家复核。
-
-在[知识与索引](docs/knowledge_and_indexes.zh.md)页面可查看标签命中原因和关联步骤。也可在[情景训练](docs/simulated_patients.zh.md)直接编写模拟病例。
+更多操作见[知识与索引](docs/knowledge_and_indexes.zh.md)、[图文使用指南](docs/user_guide.zh.md)和[全部文档](docs/README.md)。
 
 ## 开发和验证
+
+检索校验、冻结版本和指标解释见[检索验证](benchmarks/README.md)。自备材料的脚本示例见[知识抽取工具](extraction/README.zh.md)。
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'

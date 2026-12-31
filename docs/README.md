@@ -1,17 +1,28 @@
-# TheraSkillAgent · 使用文档 / Guides
+# TheraSkillAgent 使用文档 · Guides
 
-按资源安装指南启用双语督导知识和匹配索引。工作台可以从知识源重建索引，也可手动创建模拟患者。
+首次使用请先安装应用，再安装知识与场景。已有工作区时，更新应用前请记下 `theraskill-agent status --json` 显示的 `project_root`。
 
-Follow the resource guide for the bilingual supervision packages. The workbench can also build from source or create a simulated patient.
+For a new setup, install the application first, then add the resources. Before updating an existing installation, record the `project_root` shown by `theraskill-agent status --json`.
+
+## 安装与启动 · Setup
+
+| 中文 | English |
+|---|---|
+| [安装应用、连接模型、更新与恢复](deployment.zh.md) | [Install, connect models, update and recover](deployment.en.md) |
+| [Ubuntu 离线安装](deployment_offline.zh.md) | [Install offline on Ubuntu](deployment_offline.en.md) |
+| [导入知识、索引与虚构案例](resource_installation.zh.md) | [Install knowledge, indexes and the fictional case](resource_installation.en.md) |
+
+## 使用工作台 · Using the workbench
 
 | 中文 | English |
 |---|---|
 | [图文使用指南](user_guide.zh.md) | [Illustrated user guide](user_guide.en.md) |
-| [安装、启动与模型配置](deployment.zh.md) | [Installation and model configuration](deployment.en.md) |
-| [离线部署](deployment_offline.zh.md) | [Offline installation](deployment_offline.en.md) |
-| [首次安装与资源配置](resource_installation.zh.md) | [First installation and resource setup](resource_installation.en.md) |
-| [双语检索、知识索引与版本管理](knowledge_and_indexes.zh.md) | [Bilingual retrieval, indexes and versions](knowledge_and_indexes.en.md) |
 | [模拟患者与场景设计](simulated_patients.zh.md) | [Simulated patients and scenario design](simulated_patients.en.md) |
 | [课程、练习与反馈](learning.zh.md) | [Courses, practice and feedback](learning.en.md) |
+
+## 管理材料与任务 · Managing resources and tasks
+
+| 中文 | English |
+|---|---|
+| [按标签与技能检索、重建和切换索引](knowledge_and_indexes.zh.md) | [Search by tag and Skill, rebuild and switch indexes](knowledge_and_indexes.en.md) |
 | [工作流、证据检查与任务恢复](workflows.zh.md) | [Workflows, evidence checks and recovery](workflows.en.md) |
-| [双语督导检索验证](retrieval_validation.zh.md) | [Bilingual supervision retrieval validation](retrieval_validation.en.md) |

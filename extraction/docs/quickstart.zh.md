@@ -1,21 +1,8 @@
-# 抽取项目运行说明
+# 抽取脚本的输入与模型配置
 
-## 1. 准备输入
+先按[抽取工具说明](../README.zh.md)进入仓库内的 `extraction/` 并激活环境。示例使用随源码提供的短文本。自有数据放在独立目录，单文件使用 `--source`，数据集脚本按各自的 `--source-root` 设置。
 
-不要把原始数据复制进交付压缩包。将本地数据集放在项目根目录的 `datasets/` 下，或通过各 runner 的 `--source-root` 指向受控路径。
-
-## 2. 配置模型
-
-编辑 `configs/model_config.yaml`：
-
-- `model.name`：请求中使用的 served model name；
-- `model.base_url`：OpenAI-compatible `/v1` 地址；
-- `model.api_key`：本地 token；
-- `embedding`：如果要构建 dense index，配置 BGE-M3 endpoint。
-
-模型名称不写死在抽取逻辑里；更换模型只需换配置文件或通过 runner 的 `--model-config` 指向另一份配置。
-
-如果任务没有现成数据集模板，使用动态入口：
+## 预览计划
 
 ```bash
 python scripts/run_dynamic_extraction.py \
@@ -25,23 +12,18 @@ python scripts/run_dynamic_extraction.py \
   --dry-run
 ```
 
-检查计划中的目标、字段和证据规则后，再提供 `--model-config` 去掉
-`--dry-run` 执行。`--planner model` 可以让配置模型根据目标和样例提出
-schema，但仍必须人工检查计划。
+查看 `work/response_strategy.plan.json` 中的目标、字段和证据规则。预览使用本地模板。若需要模型提出字段，可在配置后选择 `--planner model`。两种计划都需先检查。
 
-## 3. 运行顺序
+## 连接模型
 
-1. 数据集预处理或确定性投影；
-2. CPsyCounD/CPsyCounE/ESConv 等 LLM 抽取；
-3. Simulation 候选构建和三类 simulation pattern 抽取；
-4. JSONL schema/manifest/QA 检查；
-5. DedupMerge 去重、冲突审阅和 Phase 6 release；
-6. 由单独的 Hermes 安装流程挂载 release。
-
-## 4. 最小验收
+将 `MODEL_CONFIG` 设为仓库外自选的配置文件绝对路径。首次配置时将模板复制到该位置，保留已有配置。
 
 ```bash
-python scripts/list_surfaces.py
-python -m compileall -q scripts
-pytest -q
+(umask 077 && cp -n configs/model_config.yaml "${MODEL_CONFIG:?请先指定本地配置文件的绝对路径}")
 ```
+
+在仅本人可读的本地副本中填写 `model.name`、`model.base_url` 和 `model.api_key`。独立脚本直接读取 `api_key`，仅设置模板中的 `api_key_env` 无法满足此项检查。请将含密钥的副本保留在仓库外。脚本通过 `--model-config "$MODEL_CONFIG"` 使用副本。工作台模型设置单独保存在应用工作区内。
+
+## 检查候选
+
+按[动态抽取说明](dynamic_extraction.zh.md)检查候选结构、原文证据和失败清单。小样本通过后再扩大范围。整理后的材料需经审核才能用于构建索引，已启用版本的替换流程见[知识与索引](../../docs/knowledge_and_indexes.zh.md)。

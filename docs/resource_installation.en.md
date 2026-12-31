@@ -1,25 +1,21 @@
-# TheraSkillAgent installation guide
+# Install supervision knowledge, indexes and practice cases
 
 [中文](resource_installation.zh.md) · [Illustrated user guide](user_guide.en.md) · [Deployment and models](deployment.en.md) · [Offline installation](deployment_offline.en.md)
 
-For `0.6.0rc4.dev7`. Start the workbench in a new workspace, install the resources and test browsing. Connect the models when you need semantic search or generated responses.
+First [install the app and initialize a workspace](deployment.en.md) or use the [Ubuntu offline bundle](deployment_offline.en.md). This guide installs the files from `resources/` using either the browser or the command line. Installation, verification and browsing by tag work offline.
 
-## 1. Start the workbench
+## 1. Open the workbench
 
-For the prebuilt wheel, open a terminal in the delivery directory containing the wheel and `resources/`. Use Python 3.11 or 3.12. With Python 3.11, replace `python3.12` in the first command. For a Git checkout, follow the [source build](deployment.en.md). An [offline installer](deployment_offline.en.md) is available for Ubuntu 22.04 x86_64.
+If the app is already running, open the [workbench](http://127.0.0.1:5176/). For source and wheel installations, activate `.venv` in the application directory and check that `THERASKILL_AGENT_ROOT` points to your workspace before running the commands below. For an offline installation, run `./start_offline.sh` in the installed directory.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install ./theraskill_agent-0.6.0rc4.dev7-py3-none-any.whl
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
-theraskill-agent project init "$THERASKILL_AGENT_ROOT"
+theraskill-agent status --json
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-Keep that terminal open and visit the [local workbench](http://127.0.0.1:5176/). For a remote host, run `ssh -N -L 5176:127.0.0.1:5176 user@server` on your own computer first. The browser file picker reads files from the computer running the browser.
+Browser uploads use files on the computer running the browser. For a remote host, see [port forwarding](deployment.en.md#5-start-and-verify-the-workbench). For command-line installation, skip to section 5.
 
-“Saved” means the application has read a model name and address. **Test connection** sends a live request. You can install the resources before connecting a model.
+![Knowledge and indexes on the home page](images/user-guide/en/workbench.png)
 
 ## 2. Install the resources in your browser
 
@@ -56,11 +52,34 @@ Check each item under **Getting ready**. Enter the actual names, base URLs and a
 | Practice a session | A case is available and your chat model generates a response |
 | Check skill requirements | View the installed task skills. The 62 Skill cards used for retrieval are counted separately |
 
-Next time, activate `.venv` in the delivery directory, export the same workspace variable and run `theraskill-agent ui --host 127.0.0.1 --port 5176`. Reusing the workspace keeps previous sessions and jobs available.
+## 5. Command-line installation
 
-## 5. Command-line installation and BGE-M3 configuration
+In the directory containing `resources/`, activate `.venv` and use the same `THERASKILL_AGENT_ROOT`. Check the two files first. On macOS you can replace `sha256sum` with `shasum -a 256`. For an offline bundle use the [offline commands](deployment_offline.en.md).
 
-Use both ZIPs in `resources/` and their SHA‑256 sidecars in a new workspace. The knowledge ZIP provides editable source content. The matching index already contains the vectors. New workspaces already use the settings below. For an existing workspace, check `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.yaml` and the adjacent `providers.local.yaml`. Local overrides take precedence. Queries check model, revision and endpoint.
+```bash
+(cd resources && sha256sum -c \
+  tsa-supervision-zh-en.zip.sha256 tsa-supervision-bge-m3.zip.sha256)
+```
+
+After both files show `OK`, run the following commands one at a time. Stop on any error. Use the last line only for first activation. Check existing packages with `theraskill-agent knowledge list`. To replace an active index, follow the [version-change procedure](knowledge_and_indexes.en.md).
+
+```bash
+theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
+theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
+theraskill-agent index verify --index tsa-supervision-bge-m3
+theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
+```
+
+Optionally install the fictional case and check it with `theraskill-agent simulation list`.
+
+```bash
+(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256) &&
+  theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
+```
+
+## 6. Check BGE-M3 settings
+
+The index contains precomputed vectors. Free-text search still encodes each query. The workspace file `configs/theraskill/providers.local.yaml` overrides `providers.yaml`. The supplied index uses these embedding settings.
 
 ```yaml
 embedding:
@@ -73,77 +92,29 @@ embedding:
   batch_size: 32
 ```
 
-The paired encoder uses normalized 1,024-dimensional BGE-M3 vectors and CLS pooling. The revision suffix is the SHA‑256 of `pytorch_model.bin`. Store the weights locally. The CPU service below uses a separate Python environment with torch and sentence-transformers.
+The index uses CLS pooling and normalized 1,024-dimensional vectors. The `revision` after `cls-sha256-` should match the SHA-256 of `pytorch_model.bin`. [Connect the matching service](deployment.en.md#4-connect-the-models) and test the English alias for `T33` and the bilingual tags and Skill step for `A1`.
+
+![Embedding settings in Models and connections. Addresses are examples](images/user-guide/en/provider.png)
+
+## 7. Bring your own resources
+
+When changing the embedding endpoint or weights, keep the knowledge source and [build, verify and test a new index](knowledge_and_indexes.en.md). Include installed indexes and edits in your workspace backup.
+
+You can build from your own JSONL or [create a practice scenario](simulated_patients.en.md) manually. For distribution across workspaces, the first ZIP member is `package.json` with `schema_version: theraskill_resource_package_v1`, a unique `package_id`, the `kind`, a checksummed `files` inventory and a `contract`.
+
+| Kind | Package contents |
+|---|---|
+| `knowledge` | `knowledge.jsonl` with stable record IDs and searchable content |
+| `index` | A verified index and `manifest.json` |
+| `simulation` | `scenarios/scenario_registry.jsonl` and referenced cases. Each entry has a unique `scenario_id` |
+
+From a source checkout, try packaging the authored examples below. The `CC0-1.0` license here applies to these examples. Use the actual license of your own materials.
 
 ```bash
-python scripts/TheraSkill/serve_local_bge.py --model-dir /path/to/bge-m3 --port 18193
+OUT="$(mktemp -d)"
+theraskill-agent knowledge pack --source examples/knowledge/demo.jsonl \
+  --output "$OUT/demo-knowledge.zip" --id demo-knowledge --kind knowledge --license CC0-1.0
+theraskill-agent simulation pack --source examples/simulation/demo \
+  --output "$OUT/demo-simulation.zip" --id demo-simulation --license CC0-1.0
+printf '%s\n' "$OUT"
 ```
-
-In a separate terminal with the application environment, run the following. On macOS use `shasum -a 256` in place of `sha256sum`.
-
-```bash
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256)
-theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
-theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
-theraskill-agent index verify --index tsa-supervision-bge-m3
-theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
-# Optional fictional training case
-(cd resources && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
-theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
-theraskill-agent index search --index tsa-supervision-bge-m3 --runtime \
-  --query "pressure to fit in" --filters '{"tag":"pressure to fit in"}'
-```
-
-Expect entry `T33` after the label resolves to 同伴压力 · peer pressure. The paired index ID is `idx_77cd0068762c4be64bc5ee22`. In an existing project, install and verify the candidate first. Switching an active version follows the project's comparison and review procedure.
-
-For a different endpoint, configure its real revision and address, install the knowledge ZIP and build a fresh index from it using the workbench or these commands.
-
-```bash
-theraskill-agent index plan --knowledge tsa-supervision-zh-en --mode hybrid
-theraskill-agent index build --knowledge tsa-supervision-zh-en --id supervision-local --mode hybrid --resume
-theraskill-agent index verify --index supervision-local
-```
-
-Search runs without the chat model. Dialogue and generation of formative feedback require an LLM. See [knowledge and indexes](knowledge_and_indexes.en.md) for reranking, strict mode and tags.
-
-## 6. Your own knowledge and simulation packages
-
-Run the commands for the resource you need. This example assumes a knowledge package with ID `my-knowledge-v1` and a fresh project with no active index. Check BGE-M3 before a hybrid build. Use `--mode lexical` for keyword retrieval without a model.
-
-```bash
-theraskill-agent knowledge install --archive ./my-knowledge.zip
-theraskill-agent index plan --knowledge my-knowledge-v1 --mode hybrid
-theraskill-agent index build --knowledge my-knowledge-v1 --id my-index --mode hybrid
-theraskill-agent index verify --index my-index
-theraskill-agent knowledge activate --index my-index --knowledge my-knowledge-v1
-theraskill-agent simulation install --archive ./my-simulation.zip
-```
-
-Reopen Simulation after installing the first pack. Authored cases can be created directly. Building from source creates a candidate general index. Replacing an active one requires a behavior comparison and human review. Use `knowledge list` and `simulation list` to check installed resources. See [general knowledge indexes](knowledge_and_indexes.en.md) for details.
-
-## 7. Custom package format
-
-For general knowledge, index and simulation ZIPs, the first archive member is `package.json`, with
-`schema_version: theraskill_resource_package_v1`, a unique `package_id`, a `kind`, a
-checksummed `files` inventory and a `contract`. The payloads remain independent:
-
-| Kind | Required payload | Record rule | Install command |
-| --- | --- | --- | --- |
-| `knowledge` | `knowledge.jsonl` | One JSON object per line with a stable `release_unit_id` (or a mapping supplied to the index builder) and searchable content | `theraskill-agent knowledge install` |
-| `index` | A verified index directory and `manifest.json` | Produced by the TheraSkillAgent index builder | `theraskill-agent knowledge install` |
-| `simulation` | `scenarios/scenario_registry.jsonl` plus JSON/JSONL/YAML/Markdown/text assets | Each registry line is an object with a nonempty `scenario_id`; referenced case and patient assets stay in the same package | `theraskill-agent simulation install` |
-
-Create independent custom packages with the CLI:
-
-```bash
-theraskill-agent knowledge pack --source ./my-knowledge.jsonl \
-  --output ./my-knowledge.zip --id my-knowledge-v1 --kind knowledge --license CC-BY-4.0
-theraskill-agent simulation pack --source ./my-simulation \
-  --output ./my-simulation.zip --id my-simulation-v1 --license CC-BY-4.0
-```
-
-`my-simulation` must contain `scenarios/scenario_registry.jsonl`. The installer
-checks the manifest, every file size and SHA-256, the registry JSON and its
-`scenario_id` values before atomically moving the package into its own resource
-directory. It never builds a knowledge index from a simulation package. Resource
-versions are immutable; publish a new ID for a revision.

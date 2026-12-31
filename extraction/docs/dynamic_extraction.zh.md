@@ -11,7 +11,7 @@
 ```json
 {
   "goal": "抽取适合情景模拟的来访者状态变化",
-  "source": {"path": "data/dialogues.jsonl"},
+  "source": {"path": "examples/input/cpsycoune_demo.json"},
   "unit_definition": "以一次完整咨询片段为单位",
   "language": "zh",
   "target_schema": {
@@ -41,7 +41,7 @@
 3. 计划通过校验后，执行器对每条记录调用配置的 OpenAI-compatible 模型。
 4. 每条结果都生成 schema QA 和 evidence QA；失败记录单独保存。
 5. `manifest.json` 记录来源 SHA256、计划、模型和候选资格。
-6. 结果进入 Hermes 候选治理流程，经过去重、审核、回归验证后才可发布。
+6. 按[工作流说明](../../docs/workflows.zh.md)处理候选去重、专家复核和版本比较。
 
 ## 为什么保留可选模板
 

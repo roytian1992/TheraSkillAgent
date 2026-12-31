@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import tomllib
 import zipfile
 from urllib.parse import unquote, urlsplit
@@ -78,38 +79,98 @@ def test_offline_bundle_writes_the_outer_checksum_used_by_install_guide(tmp_path
             (out / "theraskill_agent-test.whl").write_bytes(b"test")
 
     monkeypatch.setattr(builder, "run", fake_run)
-    monkeypatch.setattr(builder, "copy_public_guides", lambda _: None)
     monkeypatch.setattr(builder, "copy_retrieval_files", lambda _: None)
     runtime = tmp_path / "runtime.tar.gz"
     runtime.write_bytes(b"runtime")
     bundle = builder.build_bundle(tmp_path / "demo.zip", runtime, "test")
     checksum = tmp_path / "demo.zip.sha256"
     assert checksum.read_text() == f"{hashlib.sha256(bundle.read_bytes()).hexdigest()}  demo.zip\n"
+    with zipfile.ZipFile(bundle) as z:
+        intro = z.read("README.md").decode()
+        _check_portable_guide("offline README", intro)
+        for lang in ("en", "zh"):
+            guide = f"docs/deployment_offline.{lang}.md"
+            assert f"]({guide})" in intro and guide in z.namelist()
+        assert all(href in z.namelist() for href in re.findall(r"\]\(([^)]+)\)", intro))
     bundle.unlink()
     with pytest.raises(ValueError, match="demo.zip.sha256"):
         builder.build_bundle(bundle, runtime, "test")
     assert not bundle.exists()
 
 
+def _check_portable_guide(doc, text):
+    # Reject machine-specific paths, placeholder paths and versioned checkout names.
+    forbidden = r"""(?ix)
+        (?:^|[\s'"`=(])(?:~/|\$HOME/|\$\{HOME\}/|/[a-z]:/|[a-z]:\\|
+            /(?:tmp|home|root|Users|mnt|path|absolute|project_[^/ ]+)/)
+        |(?:TheraSkill(?:Agent)?[-_](?:bilingual|offline-dev|knowledge_extraction_\d))
+        |(?:github\.com/roytian1992/TheraSkillAgent/(?:tree|blob)/|(?:^|[\s`])release/[\w-]+)
+    """
+    assert not (match := re.search(forbidden, text, re.M)), (doc, match.group())
+    for command in re.findall(r"(?:```|~~~)bash\n(.*?)\n(?:```|~~~)", text, re.S):
+        result = subprocess.run(["bash", "-n"], input=command, text=True, capture_output=True)
+        assert result.returncode == 0, (doc, result.stderr)
+
+
+def _check_local_links(doc, root):
+    text = doc.read_text(encoding="utf-8")
+    _check_portable_guide(doc, text)
+    for href in re.findall(r"\]\(([^\s)]+)\)", text):
+        target = urlsplit(href)
+        if target.scheme:
+            assert target.scheme in ("https", "http", "mailto"), (doc, href)
+            continue
+        path = (doc.parent / unquote(target.path)).resolve() if target.path else doc
+        assert path.is_relative_to(root) and path.is_file(), (doc, href)
+        if target.fragment:
+            headings = re.findall(r"^#+\s+(.+)$", path.read_text(encoding="utf-8"), re.M)
+            anchors = {re.sub(r"[^\w -]", "", title).lower().replace(" ", "-") for title in headings}
+            assert unquote(target.fragment) in anchors, (doc, href)
+
+
 def test_public_docs_and_offline_guides_resolve_local_links(tmp_path):
     config = json.loads((ROOT / "releases/source-allowlist.json").read_text())
-    public = [Path(name) for name in config["include"] if name.startswith("docs/") and name.endswith(".md")]
-    assert len(public) == 19
-    assert all("*" not in str(path) for path in public)
+    public = {Path(name) for name in config["include"] if name.startswith("docs/") and name.endswith(".md")}
+    topics = {"deployment", "deployment_offline", "resource_installation", "knowledge_and_indexes",
+              "learning", "simulated_patients", "user_guide", "workflows"}
+    expected = {Path(f"docs/{topic}.{lang}.md") for topic in topics for lang in ("en", "zh")}
+    assert public == expected | {Path("docs/README.md")}
     copy_public_guides(tmp_path)
     for root in (ROOT, tmp_path):
-        docs = [root / path for path in public]
         index = (root / "docs/README.md").read_text(encoding="utf-8")
-        assert all(doc.name == "README.md" or f"]({doc.name})" in index for doc in docs)
-        if root == ROOT:
-            docs += [ROOT / name for name in ("README.md", "README.zh.md", "CHANGELOG.md",
-                                               "THIRD_PARTY_NOTICES.md", "resources/README.md")]
-        for doc in docs:
-            for href in re.findall(r"\]\(([^\s)]+)\)", doc.read_text(encoding="utf-8")):
-                target = urlsplit(href)
-                if target.scheme or not target.path:
-                    continue
-                assert (doc.parent / unquote(target.path)).is_file(), (doc, href)
+        assert all(f"]({doc.name})" in index for doc in expected)
+        for doc in public:
+            _check_local_links(root / doc, root)
+    for name in ("README.md", "README.zh.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md",
+                 "resources/README.md", "benchmarks/README.md", "views/theraskill/README.md",
+                 "examples/knowledge/README.md", "examples/simulation/README.md", "extraction/README.zh.md"):
+        _check_local_links(ROOT / name, ROOT)
+    for doc in (ROOT / "extraction/docs").glob("*.md"):
+        _check_local_links(doc, ROOT)
+
+
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_portable_checkout_and_workspace_examples(tmp_path, lang):
+    readme = (ROOT / ("README.md" if lang == "en" else "README.zh.md")).read_text()
+    source = (ROOT / f"docs/deployment.{lang}.md").read_text()
+    offline = (ROOT / f"docs/deployment_offline.{lang}.md").read_text()
+    for guide in (source, readme):
+        assert re.findall("^git clone .+$", guide, re.M) == [
+            "git clone https://github.com/roytian1992/TheraSkillAgent.git ."]
+    assert re.findall("^git pull .+$", source, re.M) == ["git pull --ff-only"]
+    assert "git switch main" in source
+    checkout = tmp_path / "自选目录 with spaces"
+    checkout.mkdir()
+    custom = tmp_path / "another workspace"
+    for guide in (source, readme, offline):
+        assignments = re.findall("^export THERASKILL_AGENT_ROOT=.+$", guide, re.M)
+        assert assignments
+        for command in set(assignments):
+            for env, expected in (({}, str(checkout) + "-workspace"),
+                                  ({"THERASKILL_AGENT_ROOT": str(custom)}, str(custom))):
+                result = subprocess.run(["bash", "-ec", command + '\nprintf "%s" "$THERASKILL_AGENT_ROOT"'],
+                                        env=env, cwd=checkout, check=True, capture_output=True, text=True)
+                assert result.stdout == expected
 
 
 def test_deployment_examples_match_release():
@@ -128,16 +189,18 @@ def test_deployment_examples_match_release():
         source = (ROOT / f"docs/deployment.{lang}.md").read_text()
         offline = (ROOT / f"docs/deployment_offline.{lang}.md").read_text()
         resource = (ROOT / f"docs/resource_installation.{lang}.md").read_text()
-        assert f"theraskill_agent-{__version__}-py3-none-any.whl" in source
-        assert f"TheraSkillAgent-{__version__}-ubuntu22.04-x86_64.zip" in offline
+        assert "theraskill_agent-*-py3-none-any.whl" in source
+        assert "TheraSkillAgent-*-ubuntu22.04-x86_64.zip" in offline
+        assert all(__version__ not in guide for guide in (source, offline, resource))
         assert embedding["revision"] in resource and embedding["endpoint"] in source
-        branch = re.search(r"git clone .*?--branch (\S+)", source).group(1)
-        assert f"git pull --ff-only origin {branch}" in source
-        for guide in (source, offline, resource):
-            assert f"--port {port}" in guide
+        assert f"](resource_installation.{lang}.md)" in source
+        for guide in (source, offline):
+            assert f"--port {port}" in guide and "BGE_MODEL_DIR" in guide
+        for guide in (resource, offline):
             for archive in SUPERVISION_PACKAGES:
                 assert f"knowledge install --archive {archive}" in guide
             assert "knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en" in guide
+            assert "simulation install --archive resources/tsa-simulation-demo-v2.zip" in guide
 
 
 def test_inventory_rejects_changed_archive_and_unrelated_large_files(tmp_path):

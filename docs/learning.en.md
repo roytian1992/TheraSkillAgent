@@ -1,5 +1,7 @@
 # Courses, practice and evidence-based feedback
 
+[中文](learning.zh.md) · [Illustrated guide](user_guide.en.md) · [All guides](README.md)
+
 Open **Courses & progress** from the workbench, or visit `/?workspace=learning`. This workspace connects course preparation, short exercises, simulated sessions and instructor feedback.
 
 ## Design a course with the Course Agent
@@ -70,12 +72,8 @@ Progress distinguishes case completion, teacher observations and repeated practi
 
 Next-step suggestions identify another practice, instructor review, supervision, or a later practice in a changed context. The current module does not schedule calendar reminders or certify clinical competence.
 
-## Operations and validation
+## Models and data
 
-Configure the LLM and embedding provider in the existing model settings. An index is optional for rubric-based feedback; install knowledge resources to add retrieval. Existing courses remain readable; historical approvals without a rubric fingerprint need a new review before they count against the current rubric.
+Configure the chat model and BGE-M3 in **Models & connections**. Rubric-only feedback works without an index. [Install the paired resources](resource_installation.en.md) to review retrieved evidence alongside the feedback.
 
-Back up the simulation SQLite database and its learning judge job directory, along with generated cases and course batch jobs. In the default deployment judge jobs are next to scenario batch jobs, named `<database-stem>_learning_judge_jobs`. No database reset is needed: new learning tables are created on startup.
-
-See [deployment](deployment.en.md).
-
-Design references: [WHO/UNICEF EQUIP](https://www.who.int/teams/mental-health-and-substance-use/treatment-care/equip-ensuring-quality-in-psychological-support/) informs the emphasis on observed helping skills and supervision. [LLM-as-judge research](https://arxiv.org/abs/2306.05685) motivates explicit rubrics and attention to judging biases; its benchmark results do not establish validity for counseling training.
+Before updating the application, [back up the workspace](deployment.en.md), including the simulation database, course jobs, feedback jobs and generated cases. Review the relevant cases again after a rubric change.

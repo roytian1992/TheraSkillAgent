@@ -1,6 +1,8 @@
 # 构建与复用模拟患者
 
-初次使用可在「知识与索引 → 添加知识 → 模拟场景」选择 `resources/tsa-simulation-demo-v2.zip`。重新打开「情景训练」即可查看小林。中文和英文页面展示同一个虚构案例。教师可以复制后修改，在学员视角核对公开信息。
+[English](simulated_patients.en.md) · [图文使用指南](user_guide.zh.md) · [全部文档](README.md)
+
+按[资源安装说明](resource_installation.zh.md)，初次使用可在「知识与索引 → 添加知识 → 模拟场景」选择 `resources/tsa-simulation-demo-v2.zip`。重新打开「情景训练」即可查看小林。中文和英文页面展示同一个虚构案例。教师可以复制后修改，在学员视角核对公开信息。
 
 在情景训练页切换到“研究员”或“教师”，使用“构建模拟患者”。可以只填写
 训练主题，让当前配置的 LLM 生成草稿，也可以展开档案直接填写并保存。
@@ -23,7 +25,7 @@
 
 ## 保存、修改与复用
 
-生成/手动保存后，场景持久保存在项目的 `data/theraskill/`：
+生成/手动保存后，场景持久保存在工作区的 `data/theraskill/`：
 
 - `simulation/generated_scenarios.jsonl`：场景注册信息、版本、审核状态和病例引用。
 - `simulation/generated_cases/`：不可覆盖的病例版本文件，内含完整档案及 Persona v2。

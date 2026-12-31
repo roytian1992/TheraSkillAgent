@@ -1,3 +1,3 @@
 # Synthetic demonstration knowledge
 
-Six self-authored bilingual records (three families), licensed CC0-1.0. These demonstrate indexing only; they are not clinical guidance or a validated therapeutic knowledge base. Approval here is fixture metadata only. Full Phase 6 knowledge is distributed separately.
+The six bilingual CC0-1.0 records in [demo.jsonl](demo.jsonl) illustrate the input format for a [lexical index](../../docs/knowledge_and_indexes.en.md). Their approval flags are fixture metadata. For training, use the [paired supervision resources](../../resources/README.md).

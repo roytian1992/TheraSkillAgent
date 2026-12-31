@@ -1,13 +1,13 @@
 # TheraSkillAgent
-> **0.6.0rc4.dev7** · [Documentation](docs/README.md) · [Bilingual principles and Skill cards](resources/README.md)
+> [Quick start](#quick-start) · [Documentation](docs/README.md) · [Bilingual principles and Skill cards](resources/README.md) · [Changelog](CHANGELOG.md)
 
 TheraSkillAgent is a local workbench for counseling and psychotherapy training. Learners practice conversations, instructors design courses and review feedback against the transcript, and teams build searchable supervision materials from de-identified sources.
 
-[Illustrated guide](docs/user_guide.en.md) · [First installation](docs/resource_installation.en.md) · [Deployment and models](docs/deployment.en.md) · [Offline installation](docs/deployment_offline.en.md) · [中文](README.zh.md)
+[Illustrated guide](docs/user_guide.en.md) · [Install the app](docs/deployment.en.md) · [Install resources](docs/resource_installation.en.md) · [Offline installation](docs/deployment_offline.en.md) · [中文](README.zh.md)
 
 ![The home page and eight workspaces](docs/images/user-guide/en/workbench.png)
 
-Try Lin’s fictional case in **Simulation**, or browse `peer pressure` in **Knowledge & indexes**. Send the assistant a de-identified excerpt, check which task it chose and open the retrieved passages to judge their relevance.
+After [installing the resources](docs/resource_installation.en.md), try Lin’s fictional case in **Simulation**, or browse `peer pressure` in **Knowledge & indexes**. Send the assistant a de-identified excerpt, check which task it chose and open the retrieved passages to judge their relevance.
 
 ## What it is for
 
@@ -51,7 +51,7 @@ Every step can be started from the browser workbench, CLI, or a skill. When a ta
 
 ## From course preparation to practice
 
-In **Courses & progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue. See the [Course Agent design](docs/learning.en.md) for the interaction and confirmation flow.
+In **Courses & progress**, start by discussing the teaching goal with the Course Agent, then adapt a bilingual teaching template, its objectives and knowledge cards, and assign approved simulated cases. Learners practise short responses before full sessions, save their reflections, and receive feedback tied to their own dialogue.
 
 The configured LLM judges one objective at a time using the course rubric and relevant retrieved knowledge. Source quotes are checked, unobserved behaviours remain unscored, and instructors record their decisions separately. Progress keeps track of support conditions, case difficulty and rubric versions. See the [teaching and learning guide](docs/learning.en.md).
 
@@ -107,89 +107,46 @@ Support respects explicit choices such as listening, declining an exercise or en
 
 ## Quick start
 
-For a new installation, use Python 3.11 or 3.12 and Node.js 22.12+. Build all four web apps from the repository root. On macOS use `shasum -a 256` in place of `sha256sum`. See the [macOS setup notes](docs/deployment.en.md#existing-python-39-virtual-environment-on-macos) if your environment uses Python 3.9.
+For a source install, we recommend Python 3.11 or 3.12, Node.js 22.x (22.12 or newer) and npm. For a downloaded package, follow the [wheel instructions](docs/deployment.en.md) or the [Ubuntu offline guide](docs/deployment_offline.en.md).
 
-[Source and wheel deployment](docs/deployment.en.md) · [Ubuntu 22.04 offline bundle](docs/deployment_offline.en.md) · [Resource installation and rebuild](docs/resource_installation.en.md)
+### 1. Get the source
+
+Open a terminal in an empty directory of your choice. The final `.` means the current directory. Git checks out the default branch, `main`. If you already have the source, continue from its root. For an existing installation, follow the [update instructions](docs/deployment.en.md#6-update-and-recover).
 
 ```bash
-git clone --single-branch --branch release/bilingual-retrieval \
-  https://github.com/roytian1992/TheraSkillAgent.git TheraSkillAgent-bilingual
-cd TheraSkillAgent-bilingual
-git rev-parse HEAD
-python3.12 -m venv .venv
+git clone https://github.com/roytian1992/TheraSkillAgent.git .
+git status --short --branch
+```
+
+### 2. Start the workbench
+
+Check `python3 --version` first. The commands use your existing `THERASKILL_AGENT_ROOT`. If unset, they create a sibling of your source directory with `-workspace` appended to its name. To choose a different location, set the variable to any writable absolute path first. Keep the `project_root` printed by `status` for future sessions.
+
+```bash
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
 npm ci
 npm run build
-
-export THERASKILL_AGENT_ROOT="$HOME/TheraSkill-bilingual"
+export THERASKILL_AGENT_ROOT="${THERASKILL_AGENT_ROOT:-${PWD}-workspace}"
 theraskill-agent project init "$THERASKILL_AGENT_ROOT"
 theraskill-agent status --json
-
-(cd resources && sha256sum -c tsa-supervision-zh-en.zip.sha256 && sha256sum -c tsa-supervision-bge-m3.zip.sha256 && sha256sum -c tsa-simulation-demo-v2.zip.sha256)
-theraskill-agent knowledge install --archive resources/tsa-supervision-zh-en.zip
-theraskill-agent knowledge install --archive resources/tsa-supervision-bge-m3.zip
-theraskill-agent index verify --index tsa-supervision-bge-m3
-theraskill-agent knowledge activate --index tsa-supervision-bge-m3 --knowledge tsa-supervision-zh-en
-theraskill-agent simulation install --archive resources/tsa-simulation-demo-v2.zip
-
 theraskill-agent ui --host 127.0.0.1 --port 5176
 ```
 
-Open the [workbench](http://127.0.0.1:5176/). In **Knowledge & indexes**, leave the question blank, enter `peer pressure` in the tag field and search. Browsing by metadata works locally. Free-text searches require a [matching BGE-M3 service](docs/deployment.en.md#4-connect-the-models). Configure a chat model under **Models & connections** before starting a practice session.
+### 3. Add knowledge and a practice case
 
-In each new terminal, activate the virtual environment and export the same `THERASKILL_AGENT_ROOT`. Follow the [versioning guide](docs/knowledge_and_indexes.en.md) when replacing an active index.
+Open the [workbench](http://127.0.0.1:5176/). In **Knowledge & indexes → Add knowledge**, select the [knowledge, index and optional case](resources/README.md) from `resources/`, one at a time. Follow the [illustrated instructions](docs/resource_installation.en.md) to verify and activate the index.
 
-## Model configuration
+- **Browse knowledge** — Leave the question blank, enter `peer pressure` in the tag field and select **Browse records**. Look for `T33`. Browsing works offline.
+- **Search in natural language** — [Connect a matching BGE-M3 service](docs/deployment.en.md#4-connect-the-models).
+- **Practise a session** — Test the chat model in **Models & connections** and open the installed fictional case in **Simulation**.
 
-Chat and embedding have separate provider blocks. For these precomputed resources use the exact local BGE-M3 settings below. See [resource setup](docs/resource_installation.en.md) to rebuild for another endpoint.
-
-```yaml
-active:
-  llm: local_llm
-  embedding: local_embedding
-
-llm:
-  model: your-llm-model
-  base_url: https://your-llm-service/v1
-  api_key: ""
-
-embedding:
-  model: bge-m3
-  revision: cls-sha256-b5e0ce3470abf5ef3831aa1bd5553b486803e83251590ab7ff35a117cf6aad38
-  base_url: http://127.0.0.1:18193/v1
-  endpoint: http://127.0.0.1:18193/v1/embeddings
-  encoding_format: base64
-  workers: 1
-  batch_size: 32
-```
-
-Keep machine-specific settings in `$THERASKILL_AGENT_ROOT/configs/theraskill/providers.local.yaml`. The chat provider uses an OpenAI-compatible API. The default local BGE-M3 service returns 1024-dimensional vectors.
-
-You can inspect or test providers from the CLI:
-
-```bash
-theraskill-agent provider list
-theraskill-agent provider check --kind llm --live
-theraskill-agent provider check --kind embedding --live
-```
-
-## Knowledge resources and indexes
-
-The repository includes `examples/knowledge/demo.jsonl`, a small format example that can be indexed lexically without a model:
-
-```bash
-theraskill-agent index plan --knowledge examples/knowledge/demo.jsonl --mode lexical
-theraskill-agent index build --knowledge examples/knowledge/demo.jsonl --id demo-v1 --mode lexical
-theraskill-agent index verify --index demo-v1
-theraskill-agent index search --index demo-v1 --query uncertainty
-```
-
-The [bilingual supervision resources](resources/README.md) contain 362 candidate principles, 1,842 scenario keys, 647 bilingual tag pairs and a matching BGE-M3 index. The app includes 62 candidate Skill cards. Training materials await expert review.
-
-Use the [knowledge workspace](docs/knowledge_and_indexes.en.md) to inspect matched tags and linked steps. The [Simulation workspace](docs/simulated_patients.en.md) also supports direct authoring.
+See [knowledge and indexes](docs/knowledge_and_indexes.en.md), the [illustrated guide](docs/user_guide.en.md) or [all guides](docs/README.md).
 
 ## Development and validation
+
+See [retrieval validation](benchmarks/README.md) for software checks, frozen fixtures and metric definitions. The [extraction tools](extraction/README.zh.md) include a local preview example in Chinese.
 
 ```bash
 python -m pip install -e '.[dev,retrieval]'

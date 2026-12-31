@@ -1,5 +1,7 @@
 # 课程、练习与有依据的反馈
 
+[English](learning.en.md) · [图文使用指南](user_guide.zh.md) · [全部文档](README.md)
+
 从工作台进入「课程与学习进展」，或打开 `/?workspace=learning`。这里把教师备课、短练习、模拟会谈和教学反馈连在一起。
 
 ## 协作式课程设计
@@ -70,12 +72,8 @@ AI 按课程目标逐项分析真实对话。教师记录目标评分、行为�
 
 下一步建议指向继续练习、教师复核、督导或之后换情境重练。当前不包含日历提醒和临床认证。
 
-## 部署与数据
+## 模型与数据
 
-继续在现有模型配置页管理 LLM 与 embedding。无索引时可按课程标准评阅，安装知识资源后增加检索依据。旧课程仍可读取；旧批准如果没有量规指纹，需要重新复核才能计入当前量规的通过记录。
+在「模型与连接」中配置对话模型和 BGE-M3。仅使用课程量规时可在没有索引的情况下评阅。按[资源安装指南](resource_installation.zh.md)启用配套资源后，可在反馈中核对检索依据。
 
-备份模拟会谈 SQLite 数据库、学习反馈任务目录、生成病例和课程批次任务。默认反馈目录位于病例批次目录旁，名为 `<数据库文件名主体>_learning_judge_jobs`。启动时自动创建新增数据表，不需要重置数据库。
-
-部署见[部署文档](deployment.zh.md)。
-
-设计参考：[WHO/UNICEF EQUIP](https://www.who.int/teams/mental-health-and-substance-use/treatment-care/equip-ensuring-quality-in-psychological-support/)支持按可观察助人技能训练与督导的方向；[LLM-as-judge 研究](https://arxiv.org/abs/2306.05685)提示需要明确标准并关注评分偏差，其通用基准结果不等于心理咨询教学评分已有效度验证。
+升级应用前请按[部署说明](deployment.zh.md)备份工作区，保留模拟会谈数据库、课程任务、反馈任务和生成的病例。若量规已有变化，请重新复核相关案例。
